@@ -8,6 +8,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppButton } from './app-button';
 import { ignoreTaps } from './tap-guard';
+import { radius, space } from './theme';
 
 type Props = PropsWithChildren<{
   title: string;
@@ -87,14 +88,14 @@ export function AppWindow({ title, about, actions, onClose, typing, children }: 
       <View onLayout={(event) => setHeight(event.nativeEvent.layout.height)} style={StyleSheet.absoluteFill}>
         {/* Every window has a button that closes it, and so does the phone's own Back. The screen reader would read this one before the title. */}
         <Pressable accessible={false} importantForAccessibility="no" onPress={onClose} style={[StyleSheet.absoluteFill, { backgroundColor: colors.backdrop }]} />
-        <View pointerEvents="box-none" style={[styles.space, typing && styles.high, { paddingTop: top + (typing ? height * 0.05 : 12), paddingBottom: Math.max(bottom, covered) + 8 }]}>
+        <View pointerEvents="box-none" style={[styles.space, typing && styles.high, { paddingTop: top + (typing ? height * 0.05 : space.m), paddingBottom: Math.max(bottom, covered) + space.s }]}>
           <View style={[styles.window, { backgroundColor: colors.elevation.level3 }]}>
             <ScrollView keyboardShouldPersistTaps="handled" style={styles.scroll} contentContainerStyle={styles.content}>
               <View>
-                <Text accessibilityRole="header" style={styles.title}>
+                <Text variant="headlineSmall" accessibilityRole="header">
                   {title}
                 </Text>
-                {about && <Text style={[styles.about, { color: colors.onSurfaceVariant }]}>{about}</Text>}
+                {about && <Text variant="bodyLarge" style={{ color: colors.onSurfaceVariant }}>{about}</Text>}
               </View>
               {children}
             </ScrollView>
@@ -112,12 +113,10 @@ export function AppWindow({ title, about, actions, onClose, typing, children }: 
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
-  space: { ...StyleSheet.absoluteFill, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 24 },
+  space: { ...StyleSheet.absoluteFill, justifyContent: 'center', alignItems: 'center', paddingHorizontal: space.xl },
   high: { justifyContent: 'flex-start' },
-  window: { width: '100%', maxWidth: 480, maxHeight: '100%', borderRadius: 28, overflow: 'hidden' },
+  window: { width: '100%', maxWidth: 480, maxHeight: '100%', borderRadius: radius.extraLarge, overflow: 'hidden' },
   scroll: { flexGrow: 0, flexShrink: 1 },
-  content: { paddingHorizontal: 24, paddingTop: 20, gap: 12 },
-  title: { fontSize: 24, lineHeight: 30, fontWeight: '500' },
-  about: { fontSize: 16, lineHeight: 22 },
-  actions: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end', gap: 8, paddingHorizontal: 12, paddingVertical: 10 },
+  content: { paddingHorizontal: space.xl, paddingTop: space.xl, gap: space.l },
+  actions: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end', gap: space.s, padding: space.m },
 });

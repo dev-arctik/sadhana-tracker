@@ -8,6 +8,7 @@ import { addMonths, monthOf } from '@/lib/dates';
 import { AppWindow } from '@/ui/app-window';
 import type { Step } from '@/ui/period-row';
 import { ignoreTaps } from '@/ui/tap-guard';
+import { iconButton, space } from '@/ui/theme';
 
 import { MonthCalendar } from './month-calendar';
 
@@ -42,15 +43,14 @@ export function DayPicker(props: Props) {
 
   return (
     <>
-      <IconButton icon="calendar-month-outline" size={24} iconColor={colors.onSurfaceVariant} accessibilityLabel="Choose a day" onPress={() => setOpen(true)} style={styles.button} />
+      <IconButton icon="calendar-month-outline" size={24} iconColor={colors.onSurfaceVariant} accessibilityLabel="Choose a day" onPress={() => setOpen(true)} style={iconButton} />
       {open && <CalendarWindow {...props} onClose={() => setOpen(false)} />}
     </>
   );
 }
 
 const styles = StyleSheet.create({
-  button: { width: 48, height: 48, margin: 0 },
   // Always as high as a month of six weeks. Otherwise the window changes its height and the arrow moves away from under the finger.
   // The sides take back some of the window's own space, so a day is wide enough to touch.
-  calendar: { minHeight: 378, marginHorizontal: -14 },
+  calendar: { minHeight: 378, marginHorizontal: -space.l },
 });

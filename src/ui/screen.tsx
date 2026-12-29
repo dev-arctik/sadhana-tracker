@@ -6,6 +6,7 @@ import { Text, useTheme } from 'react-native-paper';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useIgnoreTapsOnArrival } from './tap-guard';
+import { space } from './theme';
 
 type Props = PropsWithChildren<{
   title: string;
@@ -24,10 +25,10 @@ export function Screen({ title, subtitle, actions, fullWidth, children }: Props)
     <View style={[styles.fill, { backgroundColor: colors.background, paddingTop: top }]}>
       <View style={styles.header}>
         <View style={styles.fill}>
-          <Text accessibilityRole="header" style={styles.title}>
+          <Text variant="headlineMedium" accessibilityRole="header">
             {title}
           </Text>
-          {subtitle && <Text style={[styles.subtitle, { color: colors.onSurfaceVariant }]}>{subtitle}</Text>}
+          {subtitle && <Text variant="bodyLarge" style={{ color: colors.onSurfaceVariant }}>{subtitle}</Text>}
         </View>
         {actions}
       </View>
@@ -38,9 +39,7 @@ export function Screen({ title, subtitle, actions, fullWidth, children }: Props)
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
-  header: { flexDirection: 'row', alignItems: 'center', paddingLeft: 24, paddingRight: 12, paddingTop: 16, paddingBottom: 12 },
-  title: { fontSize: 30, lineHeight: 36, fontWeight: '600' },
-  subtitle: { fontSize: 16, lineHeight: 22 },
-  content: { flexGrow: 1, paddingBottom: 24, gap: 16 },
-  sides: { paddingHorizontal: 24 },
+  header: { flexDirection: 'row', alignItems: 'center', paddingLeft: space.xl, paddingRight: space.m, paddingTop: space.l, paddingBottom: space.m },
+  content: { flexGrow: 1, paddingBottom: space.xl, gap: space.l },
+  sides: { paddingHorizontal: space.xl },
 });

@@ -2,7 +2,7 @@
 // The bar for the daily goal: blue while rounds are left, marigold when the person's own goal is reached.
 import { StyleSheet, View } from 'react-native';
 
-import { useAppTheme } from '@/ui/theme';
+import { radius, useAppTheme } from '@/ui/theme';
 
 import { goalMet } from './summary';
 import type { Card } from './types';
@@ -19,5 +19,5 @@ export function ProgressBar({ card }: { card: Card }) {
 }
 
 const styles = StyleSheet.create({
-  bar: { height: 12, borderRadius: 6, overflow: 'hidden' },
+  bar: { height: 12, borderRadius: radius.full, overflow: 'hidden' },
 });

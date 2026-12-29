@@ -3,6 +3,8 @@
 import { StyleSheet, View } from 'react-native';
 import { Icon, Text, TouchableRipple, useTheme } from 'react-native-paper';
 
+import { space, TOUCH } from './theme';
+
 type Props = { icon?: string; title: string; text: string; add?: boolean; onPress?: () => void };
 
 export function ListRow({ icon, title, text, add, onPress }: Props) {
@@ -13,12 +15,12 @@ export function ListRow({ icon, title, text, add, onPress }: Props) {
       <View style={styles.row}>
         {icon && <Icon source={icon} size={24} color={colors.primary} />}
         <View style={styles.words}>
-          <Text style={styles.title}>{title}</Text>
-          <Text numberOfLines={3} style={[styles.text, { color: colors.onSurfaceVariant }]}>
+          <Text variant="bodyLarge" style={styles.title}>{title}</Text>
+          <Text variant="bodyMedium" numberOfLines={3} style={{ color: colors.onSurfaceVariant }}>
             {text}
           </Text>
         </View>
-        {add && <Text style={[styles.add, { color: colors.primary }]}>Add</Text>}
+        {add && <Text variant="titleMedium" style={{ color: colors.primary }}>Add</Text>}
         {!add && onPress && <Icon source="chevron-right" size={24} color={colors.onSurfaceVariant} />}
       </View>
     </TouchableRipple>
@@ -26,9 +28,7 @@ export function ListRow({ icon, title, text, add, onPress }: Props) {
 }
 
 const styles = StyleSheet.create({
-  row: { minHeight: 60, paddingHorizontal: 24, paddingVertical: 6, flexDirection: 'row', alignItems: 'center', gap: 16 },
+  row: { minHeight: TOUCH, paddingHorizontal: space.xl, paddingVertical: space.s, flexDirection: 'row', alignItems: 'center', gap: space.l },
   words: { flex: 1 },
-  title: { fontSize: 16, lineHeight: 22, fontWeight: '500' },
-  text: { fontSize: 14, lineHeight: 19 },
-  add: { fontSize: 16, lineHeight: 22, fontWeight: '600' },
+  title: { fontWeight: '500' },
 });

@@ -4,13 +4,15 @@ import type { PropsWithChildren, ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Text, useTheme } from 'react-native-paper';
 
+import { radius, space } from '@/ui/theme';
+
 export function RoundsBox({ action, children }: PropsWithChildren<{ action?: ReactNode }>) {
   const { colors } = useTheme();
 
   return (
     <View style={[styles.box, { backgroundColor: colors.elevation.level2 }]}>
       <View style={styles.top}>
-        <Text accessibilityRole="header" style={styles.title}>
+        <Text variant="titleMedium" accessibilityRole="header">
           Mala rounds
         </Text>
         {action}
@@ -21,7 +23,6 @@ export function RoundsBox({ action, children }: PropsWithChildren<{ action?: Rea
 }
 
 const styles = StyleSheet.create({
-  box: { marginHorizontal: 16, paddingHorizontal: 20, paddingVertical: 18, borderRadius: 24, gap: 14 },
-  top: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 12, alignItems: 'center', justifyContent: 'space-between' },
-  title: { fontSize: 18, lineHeight: 24, fontWeight: '600' },
+  box: { marginHorizontal: space.l, padding: space.l, borderRadius: radius.extraLarge, gap: space.l },
+  top: { flexDirection: 'row', flexWrap: 'wrap', columnGap: space.m, alignItems: 'center', justifyContent: 'space-between' },
 });

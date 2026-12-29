@@ -3,6 +3,8 @@
 import { StyleSheet, View } from 'react-native';
 import { Text, TouchableRipple, useTheme } from 'react-native-paper';
 
+import { radius, space, TOUCH } from './theme';
+
 type Props<Value> = { choices: { value: Value; label: string }[]; value: Value | null; onChoose: (value: Value) => void };
 
 export function ChoiceChips<Value extends string | number>({ choices, value, onChoose }: Props<Value>) {
@@ -20,7 +22,7 @@ export function ChoiceChips<Value extends string | number>({ choices, value, onC
             accessibilityState={{ selected: chosen }}
             onPress={() => onChoose(choice.value)}
             style={[styles.chip, { borderColor: colors.outline, backgroundColor: colors.background }, chosen && [styles.chosen, { borderColor: colors.primary, backgroundColor: colors.secondaryContainer }]]}>
-            <Text style={[styles.label, chosen && { color: colors.onSecondaryContainer }]}>
+            <Text variant="labelLarge" style={chosen && { color: colors.onSecondaryContainer }}>
               {choice.label}
             </Text>
           </TouchableRipple>
@@ -31,9 +33,8 @@ export function ChoiceChips<Value extends string | number>({ choices, value, onC
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  chip: { flexGrow: 1, minWidth: 64, minHeight: 48, borderRadius: 12, borderWidth: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8 },
+  row: { flexDirection: 'row', flexWrap: 'wrap', gap: space.s },
+  chip: { flexGrow: 1, minWidth: 64, minHeight: TOUCH, borderRadius: radius.medium, borderWidth: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space.s },
   // The space gets smaller by as much as the border grows, so nothing moves.
-  chosen: { borderWidth: 2, paddingHorizontal: 7 },
-  label: { fontSize: 15, lineHeight: 20, fontWeight: '500' },
+  chosen: { borderWidth: 2, paddingHorizontal: space.s - 1 },
 });

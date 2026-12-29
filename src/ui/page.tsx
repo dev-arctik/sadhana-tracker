@@ -7,6 +7,7 @@ import { IconButton, Text, useTheme } from 'react-native-paper';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useIgnoreTapsOnArrival } from './tap-guard';
+import { iconButton, space } from './theme';
 
 // A screen opened from a link has nothing behind it, so it goes to the Today tab instead.
 export function goBack() {
@@ -24,30 +25,27 @@ export function Page({ title, subtitle, action, footer, fullWidth, children }: P
   return (
     <KeyboardAvoidingView behavior="padding" style={[styles.fill, { backgroundColor: colors.background, paddingTop: top }]}>
       <View style={styles.header}>
-        <IconButton icon="arrow-left" size={24} iconColor={colors.onSurface} accessibilityLabel="Back" onPress={goBack} style={styles.back} />
+        <IconButton icon="arrow-left" size={24} iconColor={colors.onSurface} accessibilityLabel="Back" onPress={goBack} style={iconButton} />
         <View style={styles.fill}>
-          <Text accessibilityRole="header" style={styles.title}>
+          <Text variant="headlineSmall" accessibilityRole="header">
             {title}
           </Text>
-          {subtitle && <Text style={[styles.subtitle, { color: colors.onSurfaceVariant }]}>{subtitle}</Text>}
+          {subtitle && <Text variant="bodyMedium" style={{ color: colors.onSurfaceVariant }}>{subtitle}</Text>}
         </View>
         {action}
       </View>
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.content, !fullWidth && styles.sides, !footer && { paddingBottom: bottom + 24 }]}>
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.content, !fullWidth && styles.sides, !footer && { paddingBottom: bottom + space.xl }]}>
         {children}
       </ScrollView>
-      {footer && <View style={[styles.footer, { paddingBottom: bottom + 16 }]}>{footer}</View>}
+      {footer && <View style={[styles.footer, { paddingBottom: bottom + space.l }]}>{footer}</View>}
     </KeyboardAvoidingView>
   );
 }
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
-  header: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingLeft: 8, paddingRight: 12, paddingTop: 12, paddingBottom: 8 },
-  back: { width: 48, height: 48, margin: 0 },
-  title: { fontSize: 24, lineHeight: 30, fontWeight: '600' },
-  subtitle: { fontSize: 14, lineHeight: 19 },
-  content: { flexGrow: 1, paddingTop: 8, paddingBottom: 24 },
-  sides: { paddingHorizontal: 24, gap: 28 },
-  footer: { paddingHorizontal: 24, paddingTop: 12, gap: 8 },
+  header: { flexDirection: 'row', alignItems: 'center', gap: space.xs, paddingLeft: space.s, paddingRight: space.m, paddingTop: space.m, paddingBottom: space.s },
+  content: { flexGrow: 1, paddingTop: space.s, paddingBottom: space.xl },
+  sides: { paddingHorizontal: space.xl, gap: space.group },
+  footer: { paddingHorizontal: space.xl, paddingTop: space.m, gap: space.s },
 });

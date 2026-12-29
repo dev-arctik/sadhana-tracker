@@ -1,13 +1,40 @@
 // src/ui/theme.ts
-// The app's colours and font from the approved design, given to React Native Paper and to the navigation.
+// The look of the app in one place: colours, text sizes, corners and spaces. Screens take every size from here, so they stay alike.
+// The colours and the font are from the approved design, the sizes are the steps of Material 3.
 import { DarkTheme as NavDark, DefaultTheme as NavLight } from 'expo-router';
 import { useColorScheme } from 'react-native';
 import { configureFonts, MD3DarkTheme, MD3LightTheme, type MD3Theme, useTheme } from 'react-native-paper';
 
-const fonts = configureFonts({ config: { fontFamily: 'AnekLatin' } });
+// Material's space between letters is made for its own font, so it is left out.
+const scale = configureFonts({ config: { fontFamily: 'AnekLatin', letterSpacing: 0 } });
+
+// Material's text sizes with the design's bolder titles.
+const fonts = {
+  ...scale,
+  // The one size that is not in the scale: the rounds of today and the goal must be seen first.
+  hero: { ...scale.displayLarge, fontSize: 64, lineHeight: 72, fontWeight: '600' },
+  displayMedium: { ...scale.displayMedium, fontWeight: '600' },
+  headlineLarge: { ...scale.headlineLarge, fontWeight: '600' },
+  headlineMedium: { ...scale.headlineMedium, fontWeight: '600' },
+  headlineSmall: { ...scale.headlineSmall, fontWeight: '600' },
+  titleLarge: { ...scale.titleLarge, fontWeight: '600' },
+  titleMedium: { ...scale.titleMedium, fontWeight: '600' },
+  titleSmall: { ...scale.titleSmall, fontWeight: '600' },
+} as const;
+
+// Material's corners, by its own names.
+export const radius = { extraSmall: 4, small: 8, medium: 12, large: 16, largeIncreased: 20, extraLarge: 28, full: 999 } as const;
+
+// group is the space between the questions of a form, larger than anything inside one question.
+export const space = { xxs: 2, xs: 4, s: 8, m: 12, l: 16, xl: 24, group: 28 } as const;
+
+// Nothing that can be touched is smaller than this.
+export const TOUCH = 48;
+
+export const iconButton = { width: TOUCH, height: TOUCH, margin: 0 } as const;
 
 // Marigold is not a Material colour. It is used only when the person reaches their own goal.
-export type AppTheme = MD3Theme & { colors: { goalMet: string; onGoalMet: string } };
+export type AppTheme = MD3Theme & { colors: { goalMet: string; onGoalMet: string }; fonts: typeof fonts };
 
 export const useAppTheme = () => useTheme<AppTheme>();
 

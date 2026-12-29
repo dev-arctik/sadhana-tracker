@@ -9,6 +9,7 @@ import { AppButton } from './app-button';
 import { AppWindow } from './app-window';
 import { goBack, Page } from './page';
 import { DOUBLE_TAP, ignoreTaps } from './tap-guard';
+import { radius, space } from './theme';
 
 type Props = PropsWithChildren<{
   title: string;
@@ -61,14 +62,14 @@ export function EditPage({ title, subtitle, saveLabel, problem, edit, onSave, ch
       footer={
         <>
           {problem && (
-            <Text accessibilityLiveRegion="assertive" style={[styles.text, { color: colors.error }]}>
+            <Text variant="bodyLarge" accessibilityLiveRegion="assertive" style={{ color: colors.error }}>
               {problem}
             </Text>
           )}
           <AppButton look="filled" icon={saved ? 'check' : undefined} label={saved ? 'Saved' : saveLabel} onPress={save} />
         </>
       }>
-      {edit.restored && edit.changed && <Text style={[styles.text, styles.note, { backgroundColor: colors.secondaryContainer, color: colors.onSecondaryContainer }]}>{`You had not saved this yet. Touch “${saveLabel}” to keep it.`}</Text>}
+      {edit.restored && edit.changed && <Text variant="bodyLarge" style={[styles.note, { backgroundColor: colors.secondaryContainer, color: colors.onSecondaryContainer }]}>{`You had not saved this yet. Touch “${saveLabel}” to keep it.`}</Text>}
       {children}
       {leave && (
         <AppWindow
@@ -78,7 +79,7 @@ export function EditPage({ title, subtitle, saveLabel, problem, edit, onSave, ch
             { label: 'Stay', onPress: () => setLeave(null) },
             { label: 'Leave', onPress: leaveNow },
           ]}>
-          <Text style={styles.text}>What you changed on this screen will be lost.</Text>
+          <Text variant="bodyLarge">What you changed on this screen will be lost.</Text>
         </AppWindow>
       )}
     </Page>
@@ -86,6 +87,5 @@ export function EditPage({ title, subtitle, saveLabel, problem, edit, onSave, ch
 }
 
 const styles = StyleSheet.create({
-  text: { fontSize: 16, lineHeight: 22 },
-  note: { borderRadius: 12, paddingHorizontal: 16, paddingVertical: 12 },
+  note: { borderRadius: radius.medium, paddingHorizontal: space.l, paddingVertical: space.m },
 });

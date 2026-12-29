@@ -4,6 +4,7 @@ import { StyleSheet, View } from 'react-native';
 import { Icon, Text, TouchableRipple, useTheme } from 'react-native-paper';
 
 import { addDays, longDate, shortWeekday } from '@/lib/dates';
+import { radius, space } from '@/ui/theme';
 
 import { openDay } from './open-day';
 import { goalMet, sayDayRounds } from './summary';
@@ -24,7 +25,7 @@ function WeekDay({ day, today, rounds }: { day: string; today: string; rounds?: 
       onPress={() => openDay(day, today)}
       style={styles.touch}>
       <View style={styles.day}>
-        <Text maxFontSizeMultiplier={1.4} style={[styles.name, { color: colors.onSurfaceVariant }]}>{shortWeekday(day)}</Text>
+        <Text variant="labelMedium" maxFontSizeMultiplier={1.4} style={{ color: colors.onSurfaceVariant }}>{shortWeekday(day)}</Text>
         <View style={[styles.mark, met && { backgroundColor: colors.primary }, !met && isToday && { borderWidth: 2, borderColor: colors.outline }]}>
           {met && <Icon source="check" size={18} color={colors.onPrimary} />}
           {!met && !isToday && <View style={[styles.dot, { backgroundColor: colors.outlineVariant }]} />}
@@ -49,9 +50,8 @@ export function WeekStrip({ today }: { today: string }) {
 
 const styles = StyleSheet.create({
   week: { flexDirection: 'row' },
-  touch: { flex: 1, borderRadius: 12 },
-  day: { alignItems: 'center', gap: 6 },
-  name: { fontSize: 13, lineHeight: 16 },
-  mark: { width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center' },
-  dot: { width: 8, height: 8, borderRadius: 4 },
+  touch: { flex: 1, borderRadius: radius.medium },
+  day: { alignItems: 'center', gap: space.xs },
+  mark: { width: 30, height: 30, borderRadius: radius.full, alignItems: 'center', justifyContent: 'center' },
+  dot: { width: 8, height: 8, borderRadius: radius.full },
 });

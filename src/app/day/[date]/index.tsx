@@ -16,6 +16,7 @@ import { type CardDay, withCardDate } from '@/features/card/with-card-date';
 import { longDate } from '@/lib/dates';
 import { AppButton } from '@/ui/app-button';
 import { Page } from '@/ui/page';
+import { space } from '@/ui/theme';
 
 function PastDayScreen({ date, today }: CardDay) {
   const { colors } = useTheme();
@@ -36,9 +37,9 @@ function PastDayScreen({ date, today }: CardDay) {
         ) : (
           <>
             <View style={styles.numbers}>
-              {card.rounds !== null && <Text style={styles.done}>{card.rounds}</Text>}
-              <Text style={[styles.goal, { color: colors.onSurfaceVariant }]}>{card.rounds === null ? `Goal ${card.malaGoal} rounds` : `of ${card.malaGoal} rounds`}</Text>
-              <Text style={styles.line}>{sayRounds(card, 'short')}</Text>
+              {card.rounds !== null && <Text variant="displayMedium">{card.rounds}</Text>}
+              <Text variant="bodyLarge" style={[styles.goal, { color: colors.onSurfaceVariant }]}>{card.rounds === null ? `Goal ${card.malaGoal} rounds` : `of ${card.malaGoal} rounds`}</Text>
+              <Text variant="titleMedium">{sayRounds(card, 'short')}</Text>
             </View>
             <ProgressBar card={card} />
           </>
@@ -54,10 +55,8 @@ export default withCardDate(PastDayScreen);
 
 const styles = StyleSheet.create({
   // Takes back its own space, so the box keeps the height it has on the Today tab.
-  button: { marginVertical: -12, marginRight: -8 },
-  numbers: { flexDirection: 'row', alignItems: 'baseline', gap: 8 },
-  done: { fontSize: 44, lineHeight: 50, fontWeight: '600' },
-  goal: { flex: 1, fontSize: 16, lineHeight: 22 },
-  line: { fontSize: 16, lineHeight: 22, fontWeight: '600' },
-  divider: { marginTop: 14, marginBottom: 4 },
+  button: { marginVertical: -space.m, marginRight: -space.m },
+  numbers: { flexDirection: 'row', alignItems: 'baseline', gap: space.s },
+  goal: { flex: 1 },
+  divider: { marginTop: space.l, marginBottom: space.s },
 });

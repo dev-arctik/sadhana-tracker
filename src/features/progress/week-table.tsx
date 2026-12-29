@@ -42,13 +42,13 @@ function DayColumn({ day, today, sizes }: { day: string; today: string; sizes: S
       onPress={() => openDay(day, today)}
       style={{ width: sizes.day }}>
       <View>
-        <Text style={[styles.head, { height: sizes.head, color: isToday ? colors.onSurface : colors.onSurfaceVariant }, isToday && styles.today]}>{`${shortWeekday(day)}\n${dayNumber(day)}`}</Text>
+        <Text variant="labelMedium" style={[styles.head, { height: sizes.head, color: isToday ? colors.onSurface : colors.onSurfaceVariant }, isToday && styles.today]}>{`${shortWeekday(day)}\n${dayNumber(day)}`}</Text>
         <View style={[styles.cell, line]}>
           <DayMark state={dayState(card)} size={sizes.mark} label={card.rounds === null ? '–' : String(card.rounds)} />
         </View>
         {cells.map(({ name, short }) => (
           <View key={name} style={[styles.cell, line]}>
-            <Text numberOfLines={1} style={[styles.value, short === null && { color: colors.onSurfaceVariant }]}>
+            <Text variant="bodyMedium" numberOfLines={1} style={[short === null && { color: colors.onSurfaceVariant }]}>
               {short ?? '–'}
             </Text>
           </View>
@@ -70,7 +70,7 @@ export function WeekTable({ days, today, sides }: { days: string[]; today: strin
       <View importantForAccessibility="no-hide-descendants" style={{ width: sizes.names, paddingTop: sizes.head }}>
         {NAMES.map((name) => (
           <View key={name} style={[styles.name, { height: sizes.row, borderColor: colors.outlineVariant }]}>
-            <Text numberOfLines={1} style={styles.nameText}>
+            <Text variant="bodyMedium" numberOfLines={1} style={styles.nameText}>
               {name}
             </Text>
           </View>
@@ -89,9 +89,8 @@ export function WeekTable({ days, today, sides }: { days: string[]; today: strin
 const styles = StyleSheet.create({
   table: { flexDirection: 'row' },
   name: { borderTopWidth: 1, justifyContent: 'center' },
-  nameText: { fontSize: 14, fontWeight: '500' },
-  head: { fontSize: 13, lineHeight: 16, fontWeight: '500', textAlign: 'center' },
+  nameText: { fontWeight: '500' },
+  head: { textAlign: 'center' },
   today: { fontWeight: '700' },
   cell: { borderTopWidth: 1, alignItems: 'center', justifyContent: 'center' },
-  value: { fontSize: 13, textAlign: 'center' },
 });

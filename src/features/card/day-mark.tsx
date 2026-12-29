@@ -4,7 +4,7 @@
 import { StyleSheet, View } from 'react-native';
 import { Icon, Text } from 'react-native-paper';
 
-import { useAppTheme } from '@/ui/theme';
+import { radius, useAppTheme } from '@/ui/theme';
 
 import type { DayState } from './summary';
 
@@ -27,9 +27,9 @@ export function DayMark({ state, size, label, faint }: Props) {
   }[state] as { box?: object; text: string };
 
   return (
-    <View style={[styles.box, { width: size, height: size, borderRadius: size * 0.3 }, look.box]}>
+    <View style={[styles.box, { width: size, height: size, borderRadius: label === undefined ? radius.extraSmall : radius.small }, look.box]}>
       {label !== undefined && (
-        <Text maxFontSizeMultiplier={1.8} style={[styles.label, { color: faint ? colors.onSurfaceDisabled : look.text }]}>
+        <Text variant="titleSmall" maxFontSizeMultiplier={1.8} style={[styles.label, { color: faint ? colors.onSurfaceDisabled : look.text }]}>
           {label}
         </Text>
       )}
@@ -44,6 +44,6 @@ export function DayMark({ state, size, label, faint }: Props) {
 
 const styles = StyleSheet.create({
   box: { alignItems: 'center', justifyContent: 'center' },
-  label: { fontSize: 13, fontWeight: '600', textAlign: 'center' },
+  label: { textAlign: 'center' },
   corner: { position: 'absolute', top: 1, right: 2 },
 });

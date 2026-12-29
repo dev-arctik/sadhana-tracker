@@ -11,6 +11,7 @@ import { AppWindow } from '@/ui/app-window';
 import { CheckRow } from '@/ui/choice-list';
 import { EditPage } from '@/ui/edit-page';
 import { ListRow } from '@/ui/list-row';
+import { space } from '@/ui/theme';
 
 import { entriesToStore, type EntryKind, filledEntries, findProblem } from './entries';
 import { type Field, LIMITS, type Problem, TOO_MANY } from './limits';
@@ -130,7 +131,7 @@ export function EntriesPage<Filling extends object, Entry extends Filling>(props
             { label: none.keepLabel, onPress: () => setAsking(false) },
             { label: none.label, onPress: () => setNone(true) },
           ]}>
-          <Text style={styles.text}>{none.question}</Text>
+          <Text variant="bodyLarge">{none.question}</Text>
         </AppWindow>
       )}
     </EditPage>
@@ -138,9 +139,8 @@ export function EntriesPage<Filling extends object, Entry extends Filling>(props
 }
 
 const styles = StyleSheet.create({
-  form: { gap: 28 },
+  form: { gap: space.group },
   // The row has side space of its own, so the page's side space is taken back.
-  row: { marginHorizontal: -24, marginVertical: -10 },
-  text: { fontSize: 16, lineHeight: 22 },
-  actions: { alignItems: 'flex-start', marginLeft: -12 },
+  row: { marginHorizontal: -space.xl, marginVertical: -space.s },
+  actions: { alignItems: 'flex-start', marginLeft: -space.m },
 });

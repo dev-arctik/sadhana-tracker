@@ -4,6 +4,7 @@ import { StyleSheet, View } from 'react-native';
 import { Icon, Text, useTheme } from 'react-native-paper';
 
 import { useAllRounds } from '@/features/card/use-card';
+import { space } from '@/ui/theme';
 
 import { malaStreak, sayStreak } from './streak';
 
@@ -14,12 +15,11 @@ export function StreakLabel({ today }: { today: string }) {
   return (
     <View style={styles.row}>
       <Icon source="fire" size={20} color={streak === 0 ? colors.onSurfaceVariant : colors.tertiary} />
-      <Text style={styles.text}>{sayStreak(streak)}</Text>
+      <Text variant="titleMedium">{sayStreak(streak)}</Text>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  text: { fontSize: 16, lineHeight: 22, fontWeight: '600' },
+  row: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
 });

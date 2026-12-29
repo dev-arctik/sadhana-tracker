@@ -1,7 +1,6 @@
 // src/app/day/[date]/reading.tsx
 // Fill in the reading of one day: how long and which book.
 import { StyleSheet, View } from 'react-native';
-import { Text } from 'react-native-paper';
 
 import { type ReadingDraft, readingKind } from '@/features/card/entries';
 import { EntriesPage } from '@/features/card/entries-page';
@@ -11,7 +10,9 @@ import type { Reading } from '@/features/card/types';
 import { saveCard, useCard } from '@/features/card/use-card';
 import { type CardDay, withCardDate } from '@/features/card/with-card-date';
 import { ChoiceList } from '@/ui/choice-list';
+import { FieldLabel } from '@/ui/field-label';
 import { TextField } from '@/ui/text-field';
+import { space } from '@/ui/theme';
 
 const BOOKS = ['Bhagavad-gītā As It Is', 'Śrīmad-Bhāgavatam', 'Caitanya-caritāmṛta', 'The Nectar of Devotion'];
 
@@ -23,9 +24,7 @@ function BookChoice({ book, ownBook = book !== null && !BOOKS.includes(book), pr
 
   return (
     <View style={styles.books}>
-      <Text accessibilityRole="header" style={styles.question}>
-        Which book?
-      </Text>
+      <FieldLabel header label="Which book?" />
       <ChoiceList choices={[...BOOKS.map((name) => row(name, !ownBook && book === name, { book: name, ownBook: false })), row('Another book', ownBook, { book: '', ownBook: true })]} />
       {ownBook && <TextField label="Name of the book" max={LIMITS.book} problem={problem} value={book ?? ''} onChangeText={(name) => onChange({ book: name, ownBook: true })} autoFocus={book === ''} />}
     </View>
@@ -61,6 +60,5 @@ function ReadingScreen({ date, today }: CardDay) {
 export default withCardDate(ReadingScreen);
 
 const styles = StyleSheet.create({
-  books: { gap: 4 },
-  question: { fontSize: 18, lineHeight: 24, fontWeight: '600' },
+  books: { gap: space.xs },
 });

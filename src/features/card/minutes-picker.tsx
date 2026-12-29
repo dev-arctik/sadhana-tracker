@@ -6,6 +6,7 @@ import { Text, useTheme } from 'react-native-paper';
 import { ChoiceChips } from '@/ui/choice-chips';
 import { FieldLabel } from '@/ui/field-label';
 import { Stepper } from '@/ui/stepper';
+import { space } from '@/ui/theme';
 
 import { checkMinutes, LIMITS } from './limits';
 import { sayMinutes } from './summary';
@@ -47,7 +48,7 @@ export function MinutesPicker({ value, choices, zeroLabel, title, problem, onCha
             return problem;
           },
         }}>
-        <Text numberOfLines={1} adjustsFontSizeToFit style={[styles.time, value === null && { color: colors.onSurfaceVariant }, Boolean(problem) && { color: colors.error }]}>
+        <Text variant="displayMedium" numberOfLines={1} adjustsFontSizeToFit style={[value === null && { color: colors.onSurfaceVariant }, Boolean(problem) && { color: colors.error }]}>
           {value === null ? '– min' : sayMinutes(value)}
         </Text>
       </Stepper>
@@ -57,6 +58,5 @@ export function MinutesPicker({ value, choices, zeroLabel, title, problem, onCha
 }
 
 const styles = StyleSheet.create({
-  box: { gap: 16 },
-  time: { fontSize: 44, lineHeight: 52, fontWeight: '600' },
+  box: { gap: space.l },
 });

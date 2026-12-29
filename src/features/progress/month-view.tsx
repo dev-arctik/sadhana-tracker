@@ -10,6 +10,7 @@ import type { DayState } from '@/features/card/summary';
 import { useAllRounds } from '@/features/card/use-card';
 import { monthNumbers } from '@/features/streak/streak';
 import { monthName, monthOf } from '@/lib/dates';
+import { space } from '@/ui/theme';
 
 import { BigNumbers } from './big-numbers';
 import type { PeriodProps } from './types';
@@ -33,7 +34,7 @@ export function MonthView({ end, today, onMove }: PeriodProps) {
         {LEGEND.map(({ state, text }) => (
           <View key={state} style={styles.meaning}>
             <DayMark state={state} size={18} />
-            <Text style={styles.text}>{text}</Text>
+            <Text variant="bodyMedium">{text}</Text>
           </View>
         ))}
       </View>
@@ -48,7 +49,6 @@ export function MonthView({ end, today, onMove }: PeriodProps) {
 }
 
 const styles = StyleSheet.create({
-  legend: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 16, rowGap: 8 },
-  meaning: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  text: { fontSize: 14, lineHeight: 19 },
+  legend: { flexDirection: 'row', flexWrap: 'wrap', columnGap: space.l, rowGap: space.s },
+  meaning: { flexDirection: 'row', alignItems: 'center', gap: space.s },
 });

@@ -6,6 +6,7 @@ import { Text, TouchableRipple, useTheme } from 'react-native-paper';
 
 import { addMonths, dayNumber, longDate, monthName, monthOf, monthWeeks } from '@/lib/dates';
 import { PeriodRow, type Step } from '@/ui/period-row';
+import { radius, space, TOUCH } from '@/ui/theme';
 
 import { DayMark } from './day-mark';
 import { dayState, sayDayRounds } from './summary';
@@ -57,7 +58,7 @@ export function MonthCalendar({ month, today, selected, onMove, onChoose }: Prop
         {/* Each day says its own weekday, so the screen reader does not need this row. */}
         <View importantForAccessibility="no-hide-descendants" style={styles.week}>
           {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((name) => (
-            <Text key={name} maxFontSizeMultiplier={1.4} style={[styles.name, { color: colors.onSurfaceVariant }]}>
+            <Text key={name} variant="labelMedium" maxFontSizeMultiplier={1.4} style={[styles.name, { color: colors.onSurfaceVariant }]}>
               {name}
             </Text>
           ))}
@@ -73,10 +74,10 @@ export function MonthCalendar({ month, today, selected, onMove, onChoose }: Prop
 }
 
 const styles = StyleSheet.create({
-  month: { gap: 8 },
-  weeks: { gap: 2 },
+  month: { gap: space.s },
+  weeks: { gap: space.xxs },
   week: { flexDirection: 'row' },
-  name: { flex: 1, fontSize: 13, lineHeight: 16, textAlign: 'center' },
-  cell: { flex: 1, height: 48, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
-  ring: { padding: 1, borderWidth: 2, borderColor: 'transparent', borderRadius: 14 },
+  name: { flex: 1, textAlign: 'center' },
+  cell: { flex: 1, height: TOUCH, borderRadius: radius.medium, alignItems: 'center', justifyContent: 'center' },
+  ring: { padding: 1, borderWidth: 2, borderColor: 'transparent', borderRadius: radius.medium },
 });

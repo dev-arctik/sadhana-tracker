@@ -6,7 +6,7 @@ import { Text } from 'react-native-paper';
 
 import { longDate } from '@/lib/dates';
 import { Stepper } from '@/ui/stepper';
-import { useAppTheme } from '@/ui/theme';
+import { space, useAppTheme } from '@/ui/theme';
 
 import { ProgressBar } from './progress-bar';
 import { sayRounds } from './summary';
@@ -14,7 +14,7 @@ import type { Card } from './types';
 import { saveCard, stepRounds } from './use-card';
 
 export function RoundsCounter({ card, today }: { card: Card; today: string }) {
-  const { colors } = useAppTheme();
+  const { colors, fonts } = useAppTheme();
   const { date, rounds, malaGoal } = card;
   // Kept with its day, because this counter moves on to the next day at 2 am.
   const [problem, setProblem] = useState<{ date: string; message: string | null } | null>(null);
@@ -36,12 +36,12 @@ export function RoundsCounter({ card, today }: { card: Card; today: string }) {
         onMore={() => setProblem({ date, message: stepRounds(date, 1) })}
         question={{ title: 'Mala rounds', about: longDate(date, today), value: rounds, action: 'Save', hint: 'Leave it empty if you do not want to fill it in. Write 0 if you did none.', onSave: save }}>
         <View style={styles.number}>
-          <Text style={[styles.done, rounds === null && { color: colors.onSurfaceVariant }]}>{rounds ?? '–'}</Text>
-          <Text style={[styles.goal, { color: colors.onSurfaceVariant }]}>of {malaGoal}</Text>
+          <Text style={[fonts.hero, rounds === null && { color: colors.onSurfaceVariant }]}>{rounds ?? '–'}</Text>
+          <Text variant="bodyLarge" style={{ color: colors.onSurfaceVariant }}>of {malaGoal}</Text>
         </View>
       </Stepper>
       <ProgressBar card={card} />
-      <Text accessibilityLiveRegion="polite" style={[styles.line, message !== null && { color: colors.error }]}>
+      <Text variant="bodyLarge" accessibilityLiveRegion="polite" style={[styles.line, message !== null && { color: colors.error }]}>
         {message ?? sayRounds(card, 'full')}
       </Text>
     </>
@@ -49,8 +49,6 @@ export function RoundsCounter({ card, today }: { card: Card; today: string }) {
 }
 
 const styles = StyleSheet.create({
-  number: { flexDirection: 'row', alignItems: 'baseline', gap: 8 },
-  done: { fontSize: 64, lineHeight: 72, fontWeight: '600' },
-  goal: { fontSize: 18, lineHeight: 24 },
-  line: { fontSize: 16, lineHeight: 22, fontWeight: '500', textAlign: 'center' },
+  number: { flexDirection: 'row', alignItems: 'baseline', gap: space.s },
+  line: { fontWeight: '500', textAlign: 'center' },
 });

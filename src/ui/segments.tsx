@@ -3,6 +3,8 @@
 import { StyleSheet, View } from 'react-native';
 import { Text, TouchableRipple, useTheme } from 'react-native-paper';
 
+import { radius, space, TOUCH } from './theme';
+
 type Props<Value> = { choices: { value: Value; label: string }[]; value: Value; onChoose: (value: Value) => void };
 
 export function Segments<Value extends string>({ choices, value, onChoose }: Props<Value>) {
@@ -19,7 +21,7 @@ export function Segments<Value extends string>({ choices, value, onChoose }: Pro
             accessibilityState={{ selected: chosen }}
             onPress={() => onChoose(choice.value)}
             style={[styles.part, index > 0 && { borderLeftWidth: 1, borderColor: colors.outline }, chosen && { backgroundColor: colors.secondaryContainer }]}>
-            <Text style={[styles.label, chosen && { color: colors.onSecondaryContainer }]}>{choice.label}</Text>
+            <Text variant="titleMedium" style={chosen && { color: colors.onSecondaryContainer }}>{choice.label}</Text>
           </TouchableRipple>
         );
       })}
@@ -28,7 +30,6 @@ export function Segments<Value extends string>({ choices, value, onChoose }: Pro
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', borderWidth: 1, borderRadius: 25, overflow: 'hidden' },
-  part: { flex: 1, minHeight: 48, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8 },
-  label: { fontSize: 16, lineHeight: 22, fontWeight: '600' },
+  row: { flexDirection: 'row', borderWidth: 1, borderRadius: radius.full, overflow: 'hidden' },
+  part: { flex: 1, minHeight: TOUCH, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space.s },
 });

@@ -1,6 +1,5 @@
 // src/app/(tabs)/index.tsx
 // Today tab: the daily card of the current sadhana day with the mala streak, and a way to open earlier days.
-import { StyleSheet } from 'react-native';
 import { IconButton, useTheme } from 'react-native-paper';
 
 import { CardRows } from '@/features/card/card-rows';
@@ -15,6 +14,7 @@ import { StreakLabel } from '@/features/streak/streak-label';
 import { addDays, longDate } from '@/lib/dates';
 import { useToday } from '@/lib/use-today';
 import { Screen } from '@/ui/screen';
+import { iconButton } from '@/ui/theme';
 
 export default function TodayScreen() {
   const { colors } = useTheme();
@@ -28,7 +28,7 @@ export default function TodayScreen() {
       fullWidth
       actions={
         <>
-          <IconButton icon="chevron-left" size={28} iconColor={colors.onSurfaceVariant} accessibilityLabel="Previous day" onPress={() => openDay(addDays(today, -1), today)} style={styles.button} />
+          <IconButton icon="chevron-left" size={24} iconColor={colors.onSurfaceVariant} accessibilityLabel="Previous day" onPress={() => openDay(addDays(today, -1), today)} style={iconButton} />
           <DayPicker day={today} today={today} onChoose={(day) => openDay(day, today)} />
         </>
       }>
@@ -41,7 +41,3 @@ export default function TodayScreen() {
     </Screen>
   );
 }
-
-const styles = StyleSheet.create({
-  button: { width: 48, height: 48, margin: 0 },
-});

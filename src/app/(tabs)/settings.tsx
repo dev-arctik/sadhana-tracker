@@ -9,6 +9,7 @@ import { useToday } from '@/lib/use-today';
 import { ListRow } from '@/ui/list-row';
 import { Screen } from '@/ui/screen';
 import { openScreen } from '@/ui/tap-guard';
+import { space } from '@/ui/theme';
 
 export default function SettingsScreen() {
   const goal = useGoal(useToday());
@@ -16,14 +17,14 @@ export default function SettingsScreen() {
   return (
     <Screen title="Settings" fullWidth>
       <View>
-        <Text accessibilityRole="header" style={styles.title}>
+        <Text variant="titleMedium" accessibilityRole="header" style={styles.title}>
           My sadhana
         </Text>
         <ListRow title="Daily mala goal" text={goal === 1 ? '1 round' : `${goal} rounds`} onPress={() => openScreen('/goal')} />
       </View>
       <Divider style={styles.divider} />
       <View>
-        <Text accessibilityRole="header" style={styles.title}>
+        <Text variant="titleMedium" accessibilityRole="header" style={styles.title}>
           App
         </Text>
         <ListRow title={`Version ${nativeApplicationVersion}`} text={`Build ${nativeBuildVersion}`} />
@@ -33,6 +34,6 @@ export default function SettingsScreen() {
 }
 
 const styles = StyleSheet.create({
-  title: { fontSize: 18, lineHeight: 24, fontWeight: '600', paddingHorizontal: 24 },
-  divider: { marginHorizontal: 24 },
+  title: { paddingHorizontal: space.xl },
+  divider: { marginHorizontal: space.xl },
 });

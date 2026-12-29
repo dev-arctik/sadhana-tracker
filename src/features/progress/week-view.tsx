@@ -1,6 +1,5 @@
 // src/features/progress/week-view.tsx
 // The week on the Progress tab: seven days that end on the given day, the streak of now, and the reading time of those days.
-import { StyleSheet } from 'react-native';
 import { Text, useTheme } from 'react-native-paper';
 
 import { sayMinutes } from '@/features/card/summary';
@@ -28,7 +27,7 @@ export function WeekView({ end, today, sides, onMove }: PeriodProps & { sides: n
         onMove={onMove}
       />
       <WeekTable days={days} today={today} sides={sides} />
-      <Text style={[styles.text, { color: colors.onSurfaceVariant }]}>Times are in minutes unless marked h. Tap a day to fill or correct it. A day counts for your streak when you meet its goal, also when you fill it in later.</Text>
+      <Text variant="bodyMedium" style={{ color: colors.onSurfaceVariant }}>Times are in minutes unless marked h. Tap a day to fill or correct it. A day counts for your streak when you meet its goal, also when you fill it in later.</Text>
       <BigNumbers
         numbers={[
           { value: streak === 0 ? 'Not yet' : streak === 1 ? '1 day' : `${streak} days`, label: 'Mala streak' },
@@ -38,5 +37,3 @@ export function WeekView({ end, today, sides, onMove }: PeriodProps & { sides: n
     </>
   );
 }
-
-const styles = StyleSheet.create({ text: { fontSize: 14, lineHeight: 19 } });

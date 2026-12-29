@@ -7,6 +7,7 @@ import { Text, TextInput, useTheme } from 'react-native-paper';
 import { letters } from '@/lib/letters';
 
 import { FieldLabel } from './field-label';
+import { radius, space } from './theme';
 
 // The counter would only distract while there is plenty of room.
 const NEARLY_FULL = 0.9;
@@ -29,9 +30,9 @@ export function TextField({ label, max, problem, ...input }: Props) {
   return (
     <View style={styles.box}>
       <FieldLabel label={label} wrong={wrong} />
-      <TextInput mode="outlined" accessibilityLabel={problem ? `${label}. ${problem}` : label} error={wrong} outlineStyle={styles.outline} style={[styles.input, input.multiline && styles.tall]} contentStyle={input.multiline && styles.tallText} {...input} />
+      <TextInput mode="outlined" accessibilityLabel={problem ? `${label}. ${problem}` : label} error={wrong} outlineStyle={styles.outline} style={input.multiline && styles.tall} contentStyle={input.multiline && styles.tallText} {...input} />
       {count >= max * NEARLY_FULL && (
-        <Text accessibilityLabel={`${count} of ${max} letters`} style={[styles.counter, { color: isTooLong ? colors.error : colors.onSurfaceVariant }]}>
+        <Text variant="bodyMedium" accessibilityLabel={`${count} of ${max} letters`} style={[styles.counter, { color: isTooLong ? colors.error : colors.onSurfaceVariant }]}>
           {`${count} / ${max}`}
         </Text>
       )}
@@ -40,10 +41,10 @@ export function TextField({ label, max, problem, ...input }: Props) {
 }
 
 const styles = StyleSheet.create({
-  box: { gap: 6 },
-  outline: { borderRadius: 12 },
-  input: { fontSize: 16 },
-  tall: { minHeight: 116 },
-  tallText: { paddingTop: 14, paddingBottom: 14 },
-  counter: { fontSize: 14, lineHeight: 19, textAlign: 'right' },
+  box: { gap: space.s },
+  outline: { borderRadius: radius.medium },
+  // Without a line height of its own, the lines of a long note stand too close together.
+  tall: { minHeight: 120, lineHeight: 24 },
+  tallText: { paddingTop: space.l, paddingBottom: space.l },
+  counter: { textAlign: 'right' },
 });

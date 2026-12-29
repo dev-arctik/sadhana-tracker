@@ -1,7 +1,6 @@
 // src/app/day/[date]/phone-waste.tsx
 // Fill in the time wasted on the phone on one day.
 import { useState } from 'react';
-import { StyleSheet } from 'react-native';
 import { Text, useTheme } from 'react-native-paper';
 
 import { MinutesPicker } from '@/features/card/minutes-picker';
@@ -26,7 +25,7 @@ function PhoneWasteScreen({ date, today }: CardDay) {
 
   return (
     <EditPage title="Phone waste" subtitle={longDate(date, today)} saveLabel="Save phone waste" problem={problem} edit={edit} onSave={save}>
-      <Text style={[styles.intro, { color: colors.onSurfaceVariant }]}>{`Time on your phone ${date === today ? 'today' : 'that day'} that you wish you had used better.`}</Text>
+      <Text variant="bodyLarge" style={{ color: colors.onSurfaceVariant }}>{`Time on your phone ${date === today ? 'today' : 'that day'} that you wish you had used better.`}</Text>
       <MinutesPicker
         problem={minutes === null ? problem : null}
         value={minutes}
@@ -42,7 +41,3 @@ function PhoneWasteScreen({ date, today }: CardDay) {
 }
 
 export default withCardDate(PhoneWasteScreen);
-
-const styles = StyleSheet.create({
-  intro: { fontSize: 16, lineHeight: 22 },
-});

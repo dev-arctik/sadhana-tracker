@@ -9,6 +9,7 @@ import { longDate } from '@/lib/dates';
 import { AppButton } from '@/ui/app-button';
 import { AppWindow } from '@/ui/app-window';
 import { openScreen } from '@/ui/tap-guard';
+import { radius, space } from '@/ui/theme';
 
 import type { DraftPlace } from './draft-store';
 import { discardDraft, useDrafts } from './use-draft';
@@ -29,12 +30,12 @@ export function DraftNotice({ today }: { today: string }) {
 
   return (
     <View style={[styles.box, { backgroundColor: colors.secondaryContainer }]}>
-      <Text accessibilityRole="header" style={[styles.title, colour]}>
+      <Text variant="titleMedium" accessibilityRole="header" style={colour}>
         Not saved yet
       </Text>
       {(showAll ? drafts : drafts.slice(0, SHOWN)).map((draft) => (
         <View key={draft.path}>
-          <Text style={[styles.text, colour]}>{name(draft)}</Text>
+          <Text variant="bodyLarge" style={colour}>{name(draft)}</Text>
           <View style={styles.actions}>
             <AppButton label="Continue" spokenLabel={`Continue: ${name(draft)}`} onPress={() => openScreen(draft.path as Href)} />
             <AppButton label="Discard" spokenLabel={`Discard: ${name(draft)}`} look="quiet" onPress={() => setDiscarding(draft)} />
@@ -56,7 +57,7 @@ export function DraftNotice({ today }: { today: string }) {
               },
             },
           ]}>
-          <Text style={styles.text}>{`What you filled in but did not save will be lost: ${name(discarding)}.`}</Text>
+          <Text variant="bodyLarge">{`What you filled in but did not save will be lost: ${name(discarding)}.`}</Text>
         </AppWindow>
       )}
     </View>
@@ -64,9 +65,7 @@ export function DraftNotice({ today }: { today: string }) {
 }
 
 const styles = StyleSheet.create({
-  box: { marginHorizontal: 16, paddingHorizontal: 20, paddingTop: 16, paddingBottom: 4, borderRadius: 24, gap: 6 },
-  title: { fontSize: 18, lineHeight: 24, fontWeight: '600' },
-  text: { fontSize: 16, lineHeight: 22 },
-  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginLeft: -12 },
-  all: { alignSelf: 'flex-start', marginLeft: -12 },
+  box: { marginHorizontal: space.l, paddingHorizontal: space.l, paddingTop: space.l, paddingBottom: space.xs, borderRadius: radius.extraLarge, gap: space.xs },
+  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: space.s, marginLeft: -space.m },
+  all: { alignSelf: 'flex-start', marginLeft: -space.m },
 });

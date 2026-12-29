@@ -3,6 +3,8 @@
 import { StyleSheet, View } from 'react-native';
 import { Icon, Text, TouchableRipple, useTheme } from 'react-native-paper';
 
+import { space, TOUCH } from './theme';
+
 type Choice = { label: string; chosen: boolean; onPress: () => void };
 
 const ICONS = {
@@ -18,7 +20,7 @@ function Row({ role, label, chosen, onPress }: Choice & { role: keyof typeof ICO
     <TouchableRipple accessibilityRole={role} accessibilityState={{ checked: chosen }} accessibilityLabel={label} onPress={onPress}>
       <View style={styles.row}>
         <Icon source={chosen ? marked : blank} size={24} color={chosen ? colors.primary : colors.onSurfaceVariant} />
-        <Text style={styles.label}>{label}</Text>
+        <Text variant="bodyLarge" style={styles.label}>{label}</Text>
       </View>
     </TouchableRipple>
   );
@@ -44,7 +46,7 @@ export function ChoiceList({ choices }: { choices: Choice[] }) {
 
 const styles = StyleSheet.create({
   // The row has side space of its own, so the page's side space is taken back.
-  list: { marginHorizontal: -24 },
-  row: { minHeight: 48, paddingHorizontal: 24, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: 16 },
-  label: { flex: 1, fontSize: 16, lineHeight: 22 },
+  list: { marginHorizontal: -space.xl },
+  row: { minHeight: TOUCH, paddingHorizontal: space.xl, paddingVertical: space.s, flexDirection: 'row', alignItems: 'center', gap: space.l },
+  label: { flex: 1 },
 });

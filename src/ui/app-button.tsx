@@ -3,6 +3,8 @@
 import { type StyleProp, StyleSheet, View, type ViewStyle } from 'react-native';
 import { Icon, Text, TouchableRipple, useTheme } from 'react-native-paper';
 
+import { radius, space, TOUCH } from './theme';
+
 type Props = {
   label: string;
   // Read aloud instead of the label, when the same words are on several buttons.
@@ -22,15 +24,15 @@ export function AppButton({ label, spokenLabel = label, onPress, icon, look = 't
     <TouchableRipple borderless accessibilityRole="button" accessibilityLabel={spokenLabel} onPress={onPress} style={[styles.button, look === 'filled' && [styles.filled, { backgroundColor: colors.primary }], style]}>
       <View style={styles.inside}>
         {icon && <Icon source={icon} size={20} color={colour} />}
-        <Text style={[styles.label, { color: colour }]}>{label}</Text>
+        <Text variant="titleMedium" style={[styles.label, { color: colour }]}>{label}</Text>
       </View>
     </TouchableRipple>
   );
 }
 
 const styles = StyleSheet.create({
-  button: { minHeight: 48, minWidth: 48, borderRadius: 24, justifyContent: 'center', paddingHorizontal: 12, paddingVertical: 8 },
-  filled: { paddingHorizontal: 24 },
-  inside: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
-  label: { flexShrink: 1, fontSize: 16, lineHeight: 22, fontWeight: '600', textAlign: 'center' },
+  button: { minHeight: TOUCH, minWidth: TOUCH, borderRadius: radius.full, justifyContent: 'center', paddingHorizontal: space.m, paddingVertical: space.s },
+  filled: { paddingHorizontal: space.xl },
+  inside: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.s },
+  label: { flexShrink: 1, textAlign: 'center' },
 });

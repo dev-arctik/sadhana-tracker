@@ -5,6 +5,7 @@ import { StyleSheet, View } from 'react-native';
 import { IconButton, TouchableRipple, useTheme } from 'react-native-paper';
 
 import { NumberDialog, type NumberQuestion } from './number-dialog';
+import { radius, space } from './theme';
 
 type Props = {
   children: ReactNode;
@@ -22,7 +23,7 @@ export function Stepper({ children, valueLabel, lessLabel, moreLabel, onLess, on
   const { colors } = useTheme();
   // The question as it was when the window opened. A new day may start while the window is open, and the number still belongs to the old one.
   const [asked, setAsked] = useState<NumberQuestion | null>(null);
-  const button = { width: size, height: size, borderRadius: size / 2, margin: 0 };
+  const button = { width: size, height: size, borderRadius: radius.full, margin: 0 };
 
   return (
     <View style={styles.row}>
@@ -37,7 +38,7 @@ export function Stepper({ children, valueLabel, lessLabel, moreLabel, onLess, on
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
-  value: { flex: 1, borderRadius: 16, minHeight: 56, justifyContent: 'center' },
+  row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.s },
+  value: { flex: 1, borderRadius: radius.large, minHeight: 56, justifyContent: 'center' },
   center: { alignItems: 'center' },
 });

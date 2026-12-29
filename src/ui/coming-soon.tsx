@@ -3,6 +3,8 @@
 import { StyleSheet, View } from 'react-native';
 import { Icon, Text, useTheme } from 'react-native-paper';
 
+import { radius, space } from './theme';
+
 export function ComingSoon({ icon, title, text }: { icon: string; title: string; text: string }) {
   const { colors } = useTheme();
 
@@ -22,8 +24,8 @@ export function ComingSoon({ icon, title, text }: { icon: string; title: string;
 }
 
 const styles = StyleSheet.create({
-  box: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 8, paddingBottom: 48 },
-  circle: { width: 80, height: 80, borderRadius: 40, alignItems: 'center', justifyContent: 'center', marginBottom: 8 },
-  title: { fontWeight: '600', textAlign: 'center' },
+  box: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: space.s, paddingBottom: space.xl * 2 },
+  circle: { width: 80, height: 80, borderRadius: radius.full, alignItems: 'center', justifyContent: 'center', marginBottom: space.s },
+  title: { textAlign: 'center' },
   text: { textAlign: 'center', maxWidth: 300 },
 });
