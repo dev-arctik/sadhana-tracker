@@ -1,5 +1,5 @@
 # .github/workflows/check.yml
-# Runs on every change: checks the code, then proves that the Android app still builds.
+# Runs on every change: checks the code, tests the server database on a real Supabase, and proves that the Android app still builds.
 # The app file it keeps is signed with the public testing key, so it is for testing only and can never update a real release.
 name: Check
 
@@ -34,6 +34,23 @@ jobs:
       # The 2 am rule once more, in places where the clocks change during the year.
       - run: TZ=America/New_York npm test -- dates && TZ=Australia/Lord_Howe npm test -- dates
       - run: npx expo install --check
+
+  # A throwaway Supabase on GitHub's machine. It needs no secret and never touches the real project.
+  database:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+      - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
+        with:
+          version: 3.8.0
+      - run: node dev/write-streak-test.mjs
+      # Starts the database and applies everything in supabase/migrations.
+      - run: supabase db start
+      - run: supabase test db
 
   android:
     runs-on: ubuntu-latest

@@ -1,0 +1,21 @@
+// supabase/config.jsonc
+// Settings of a Supabase on a developer's computer or on GitHub's test machine. What is not named here has Supabase's usual value.
+// The real project is set by hand in the Supabase dashboard, because its Google secret must never be in this repository.
+{
+  "$schema": "https://supabase.com/schemas/config/v1.json",
+  "project_id": "sadhana-tracker",
+  "api": {
+    // The schema "private" must never be in this list.
+    "schemas": ["public"]
+  },
+  "db": {
+    "major_version": 17,
+    "seed": { "enabled": false }
+  },
+  "auth": {
+    "site_url": "sadhana://auth-callback",
+    "additional_redirect_urls": ["sadhana://auth-callback"],
+    // Google is the only way to sign in.
+    "email": { "enabled": false }
+  }
+}

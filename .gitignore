@@ -39,3 +39,10 @@ playwright-screenshots/
 
 # macOS
 .DS_Store
+
+# Made by dev/write-streak-test.mjs from shared/streak-cases.json
+/supabase/tests/070_streak.sql
+
+# Working files of the Supabase tool
+/supabase/.temp/
+/supabase/.branches/
