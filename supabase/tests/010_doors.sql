@@ -24,12 +24,12 @@ select matches(tests.sees(null, call), '^refused: permission denied', 'signed ou
   $$select public.create_profile('Nobody', 'devotee', 16::smallint, 'Asia/Kolkata')$$, $$select public.set_my_photo(null)$$, $$select * from public.photos_of('{}')$$,
   $$select public.change_role('mentor')$$, $$select public.set_mala_goal(gen_random_uuid(), 1::smallint, current_date)$$, $$select public.save_card(gen_random_uuid(), current_date, now(), '{}')$$, $$select public.my_cards(gen_random_uuid())$$,
   $$select * from public.new_comments()$$, $$select public.request_link(gen_random_uuid(), 'mentor', true)$$, $$select public.answer_link(gen_random_uuid(), true)$$,
-  $$select public.end_link(gen_random_uuid())$$, $$select * from public.my_links()$$, $$select * from public.search_people('das')$$,
+  $$select public.end_link(gen_random_uuid())$$, $$select * from public.my_links()$$, $$select * from public.my_devotees()$$, $$select public.cards_of(gen_random_uuid(), current_date, current_date)$$, $$select * from public.search_people('das')$$,
   $$select public.friend_profile(gen_random_uuid())$$, $$select public.streak_for(gen_random_uuid())$$, $$select public.delete_my_account()$$]) call;
 
 -- A new function has to be added here on purpose, together with its own tests.
 select is(string_agg(proname, ' ' order by proname),
-  'answer_link change_role create_profile delete_my_account end_link friend_profile my_cards my_links new_comments photos_of request_link save_card search_people set_mala_goal set_my_photo streak_for',
+  'answer_link cards_of change_role create_profile delete_my_account end_link friend_profile my_cards my_devotees my_links new_comments photos_of request_link save_card search_people set_mala_goal set_my_photo streak_for',
   'signed in: only these functions can be called')
   from pg_proc where pronamespace = 'public'::regnamespace and has_function_privilege('authenticated', oid, 'execute')
     and not exists (select 1 from pg_depend d where d.objid = pg_proc.oid and d.deptype = 'e');
