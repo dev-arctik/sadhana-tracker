@@ -25,10 +25,10 @@ export type SyncState = {
 
 export const NOTHING: SyncState = { waiting: 0, late: false, wrongDate: false, refused: null };
 
-// What is only on this phone: the days of cards and the newest goal. offline: the last try got no answer at all.
-export type Left = { days: string[]; goal: number | null; offline: boolean };
+// What is only on this phone: the days of cards and the newest goal. ready: how many of them a try could send now, because their day has come. offline: the last try got no answer at all.
+export type Left = { days: string[]; goal: number | null; ready: { cards: number; goals: number }; offline: boolean };
 
-export const NOTHING_LEFT: Left = { days: [], goal: null, offline: false };
+export const NOTHING_LEFT: Left = { days: [], goal: null, ready: { cards: 0, goals: 0 }, offline: false };
 
 export const isAllSent = ({ days, goal }: Left) => days.length === 0 && goal === null;
 

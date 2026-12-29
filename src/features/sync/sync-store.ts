@@ -105,7 +105,18 @@ export function createSyncStore(db: Db, owner: string, refresh: () => void, now:
     if (changed) refresh();
   }
 
+  const goalsToSend = () => db.getAllSync<Goal>(`SELECT starts_on AS startsOn, goal FROM mala_goals WHERE ${WAITS} AND starts_on <= ? ORDER BY starts_on`, [owner, today()]);
+
+  // The oldest first, so a long absence is filled in from its beginning.
+  const daysToSend = ({ refusedToo }: { refusedToo: boolean }) =>
+    db
+      .getAllSync<{ date: string }>(`SELECT card_date AS date FROM daily_cards WHERE ${WAITS} AND card_date <= ? AND (notice IS NOT 'refused' OR ?) ORDER BY card_date`, [owner, today(), Number(refusedToo)])
+      .map(({ date }) => date);
+
   return {
+    goalsToSend,
+    daysToSend,
+
     // What a sync could send now. since is the time of the oldest edit that waits.
     unsent(): { ready: number; goals: number; since: string | null } {
       return db.getFirstSync<{ ready: number; goals: number; since: string | null }>(
@@ -115,22 +126,15 @@ export function createSyncStore(db: Db, owner: string, refresh: () => void, now:
       )!;
     },
 
-    // Everything that is only on this phone, also cards that the server refused and those whose day has not come. goal is the one chosen last.
-    left(): { days: string[]; goal: number | null } {
+    // Everything that is only on this phone, also cards that the server refused and those whose day has not come. goal is the one chosen last, and ready counts what can be sent today.
+    left(): { days: string[]; goal: number | null; ready: { cards: number; goals: number } } {
       const days = db.getAllSync<{ date: string }>(`SELECT card_date AS date FROM daily_cards WHERE ${WAITS} ORDER BY card_date`, [owner]).map(({ date }) => date);
-      return { days, goal: db.getFirstSync<{ goal: number }>(`SELECT goal FROM mala_goals WHERE ${WAITS} ORDER BY starts_on DESC LIMIT 1`, [owner])?.goal ?? null };
+      const goal = db.getFirstSync<{ goal: number }>(`SELECT goal FROM mala_goals WHERE ${WAITS} ORDER BY starts_on DESC LIMIT 1`, [owner])?.goal ?? null;
+      return { days, goal, ready: { cards: daysToSend({ refusedToo: true }).length, goals: goalsToSend().length } };
     },
 
     // The latest day that the server did not take, so the person can be led to it.
     refusedDay: () => db.getFirstSync<{ date: string | null }>("SELECT max(card_date) AS date FROM daily_cards WHERE owner_id = ? AND needs_sync = 1 AND notice = 'refused'", [owner])!.date,
-
-    goalsToSend: () => db.getAllSync<Goal>(`SELECT starts_on AS startsOn, goal FROM mala_goals WHERE ${WAITS} AND starts_on <= ? ORDER BY starts_on`, [owner, today()]),
-
-    // The oldest first, so a long absence is filled in from its beginning.
-    daysToSend: ({ refusedToo }: { refusedToo: boolean }) =>
-      db
-        .getAllSync<{ date: string }>(`SELECT card_date AS date FROM daily_cards WHERE ${WAITS} AND card_date <= ? AND (notice IS NOT 'refused' OR ?) ORDER BY card_date`, [owner, today(), Number(refusedToo)])
-        .map(({ date }) => date),
 
     // Read at the last moment, so the newest edit is sent. Null when there is nothing to send any more.
     cardToSend(date: string): SentCard | null {

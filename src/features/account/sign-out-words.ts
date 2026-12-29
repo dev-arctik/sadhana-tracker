@@ -3,42 +3,46 @@
 import type { Left } from '@/features/sync/sync';
 import { dayList, dayRange } from '@/lib/dates';
 
-const sayDays = (days: string[], today: string) => {
-  if (days.length === 1) return `Your card for ${dayList(days, today)} is only on this phone.`;
-  if (days.length <= 3) return `Your cards for ${dayList(days, today)} are only on this phone.`;
-  return `${days.length} cards ${dayRange(days[0], days.at(-1)!, today, 'between')} are only on this phone.`;
-};
-
 const sayGoal = (goal: number) => `goal of ${goal} ${goal === 1 ? 'round' : 'rounds'}`;
 
-// What a try could send now. The server takes no card for a day that has not come yet. There can only be one when the phone's date was once ahead.
-export const sendable = ({ days, goal }: Left, today: string) => ({ cards: days.filter((day) => day <= today).length, goal });
-
-export function saySending(left: Left, today: string): string {
-  const { cards, goal } = sendable(left, today);
-  if (cards === 0 && goal !== null) return 'Sending your new goal';
-  return cards === 1 ? 'Sending 1 card' : `Sending ${cards} cards`;
+function sayWhat({ days, goal }: Left, today: string): string {
+  if (days.length > 3) return `${days.length} cards ${dayRange(days[0], days.at(-1)!, today, 'between')}${goal === null ? '' : `, and your new ${sayGoal(goal)},`} are only on this phone.`;
+  const cards = `Your ${days.length === 1 ? 'card' : 'cards'} for ${dayList(days, today)}`;
+  if (goal !== null) return `${cards} and your new ${sayGoal(goal)} are only on this phone.`;
+  return `${cards} ${days.length === 1 ? 'is' : 'are'} only on this phone.`;
 }
 
-export function sayLeft({ days, goal, offline }: Left, today: string): { title: string; text: string[] } {
+export function saySending({ ready }: Left): string {
+  if (ready.cards === 0) return 'Sending your new goal';
+  return ready.cards === 1 ? 'Sending 1 card' : `Sending ${ready.cards} cards`;
+}
+
+export function sayLeft(left: Left, today: string): { title: string; text: string[] } {
+  const { days, goal, ready, offline } = left;
   const isOne = days.length + (goal === null ? 0 : 1) === 1;
-  const [it, isAre, stays] = isOne ? ['it', 'is', 'stays'] : ['them', 'are', 'stay'];
-  const isAhead = goal === null && days.every((day) => day > today);
-  const why = isAhead ? `${isOne ? 'Its day has' : 'Their days have'} not come yet, so ${isOne ? 'it' : 'they'} cannot be sent.` : offline ? `There is no internet to send ${it}.` : `${isOne ? 'It' : 'They'} could not be sent right now.`;
-  const back = 'when you sign in here again with the same Google account.';
+  // Nothing here can be sent today. That only happens when the phone's date was once ahead.
+  const isAhead = ready.cards + ready.goals === 0;
+  const day = isOne ? 'that day has' : 'those days have';
+  const back = `when ${isAhead ? `${day} come and ` : ''}you ${isAhead ? 'are signed' : 'sign'} in here again with the same Google account.`;
   if (days.length === 0 && goal !== null) {
     return {
       title: 'Your new goal is not sent yet',
-      text: [`If you sign out now, your ${sayGoal(goal)} stays on this phone. It is sent ${back}`],
+      text: [`${isAhead ? 'It is for a day that has not come yet, so it cannot be sent. ' : ''}If you sign out now, your ${sayGoal(goal)} stays on this phone. It is sent ${back}`],
     };
   }
-  const cards = days.length === 1 ? 'this card' : 'these cards';
-  const things = goal === null ? `${cards} ${days.length === 1 ? 'is' : 'are'}` : `${cards} and your new goal are`;
+  const cards = days.length === 1 ? 'the card' : 'the cards';
+  const why = isAhead
+    ? `${isOne ? 'That day has' : 'Those days have'} not come yet, so ${goal === null ? cards : 'they'} cannot be sent.`
+    : offline
+      ? `There is no internet to send ${isOne ? 'it' : 'them'}.`
+      : `${isOne ? 'It' : 'They'} could not be sent right now.`;
+  const these = days.length === 1 ? 'this card' : 'these cards';
+  const things = goal === null ? `${these} ${days.length === 1 ? 'is' : 'are'}` : `${these} and your new goal are`;
   return {
     title: days.length === 1 ? '1 card is not sent yet' : `${days.length} cards are not sent yet`,
     text: [
-      `${sayDays(days, today)}${goal === null ? '' : ` Your new ${sayGoal(goal)} is not sent either.`} ${why}`,
-      `If you sign out now, ${isOne ? 'it' : 'they'} ${stays} on this phone. ${isOne ? 'It' : 'They'} ${isAre} sent ${back}`,
+      `${sayWhat(left, today)} ${why}`,
+      `If you sign out now, ${isOne ? 'it stays' : 'they stay'} on this phone. ${isOne ? 'It is' : 'They are'} sent ${back}`,
       `Do not remove the app before that, or ${things} lost.`,
     ],
   };

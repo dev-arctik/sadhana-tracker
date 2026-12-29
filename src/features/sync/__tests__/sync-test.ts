@@ -174,7 +174,7 @@ test('a card that the server refuses is shown, does not stop the others and is n
   phone.net.requests.length = 0;
   await phone.sync.wake();
   expect(phone.net.requests).not.toContain('save_card');
-  expect(await phone.sync.finish(1000)).toEqual({ days: [BEFORE], goal: null, offline: false });
+  expect(await phone.sync.finish(1000)).toEqual({ days: [BEFORE], goal: null, ready: { cards: 1, goals: 0 }, offline: false });
 
   phone.cards.updateCard(BEFORE, { reading: [{ minutes: 5, book: 'ab' }] });
   await phone.sync.wake();
@@ -387,7 +387,7 @@ test('with a date that is ahead the person is told, and older cards still go', a
   phone.clock.now = new Date(phone.clock.now.getTime() - 14 * 24 * 60 * 60 * 1000);
   expect(await phone.sync.wake()).toBeNull();
   expect(phone.sync.getState()).toMatchObject({ waiting: 0, wrongDate: false });
-  expect(await phone.sync.finish(1000)).toEqual({ days: [day(-9)], goal: 4, offline: false });
+  expect(await phone.sync.finish(1000)).toEqual({ days: [day(-9)], goal: 4, ready: { cards: 0, goals: 0 }, offline: false });
 });
 
 test('a goal that can never be stored is dropped, and the goal of the server counts', async () => {
@@ -408,10 +408,10 @@ test('before signing out the last cards are sent, and only for as long as a pers
   const phone = await phoneOn().signIn(person);
   phone.cards.updateCard(TODAY, { rounds: 5 });
   phone.net.online = false;
-  expect(await phone.sync.finish(1000)).toEqual({ days: [TODAY], goal: null, offline: true });
+  expect(await phone.sync.finish(1000)).toEqual({ days: [TODAY], goal: null, ready: { cards: 1, goals: 0 }, offline: true });
   phone.net.online = true;
   phone.net.before = () => new Promise(() => {});
-  expect(await phone.sync.finish(50)).toEqual({ days: [TODAY], goal: null, offline: false });
+  expect(await phone.sync.finish(50)).toEqual({ days: [TODAY], goal: null, ready: { cards: 1, goals: 0 }, offline: false });
   // Another try does not hang on the one that got stuck.
   const fresh = await phoneOn().signIn(person);
   fresh.cards.updateCard(TODAY, { rounds: 6 });

@@ -499,7 +499,7 @@ describe('signing out', () => {
     app.opened.cards!.updateCard(TODAY, { rounds: 16 });
     world.db.runSync('UPDATE daily_cards SET needs_sync = 0', []);
     world.db.runSync('UPDATE mala_goals SET needs_sync = 0', []);
-    world.sync.left = { days: [TODAY], goal: null, offline: true };
+    world.sync.left = { days: [TODAY], goal: null, ready: { cards: 1, goals: 0 }, offline: true };
     // The screen asks before it goes on, so nothing is gone yet.
     expect(await app.store.lastCards()).toEqual(world.sync.left);
     expect(app.store.getState().step).toBe('ready');

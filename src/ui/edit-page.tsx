@@ -1,5 +1,5 @@
 // src/ui/edit-page.tsx
-// A page with one Save button at the bottom. It shows what is wrong when saving is refused, and asks before unsaved changes are thrown away.
+// A page with one Save button at the bottom. It shows what is wrong when saving is refused, and asks before unsaved changes are thrown away or a change from another phone is replaced.
 import { useNavigation, usePreventRemove } from 'expo-router';
 import { type PropsWithChildren, useEffect, useState } from 'react';
 import { Text, useTheme } from 'react-native-paper';
@@ -26,6 +26,7 @@ export function EditPage({ title, subtitle, saveLabel, problem, edit, onSave, ch
   const navigation = useNavigation();
   const [saved, setSaved] = useState(false);
   const [leave, setLeave] = useState<{ go: () => void } | null>(null);
+  const [choosing, setChoosing] = useState(false);
 
   const allowLeaving = usePreventRemove(edit.changed, ({ repeat }) => setLeave({ go: repeat }));
 
@@ -39,6 +40,7 @@ export function EditPage({ title, subtitle, saveLabel, problem, edit, onSave, ch
   }, [saved, navigation]);
 
   function save() {
+    setChoosing(false);
     if (saved || !onSave()) return;
     ignoreTaps();
     edit.finish();
@@ -46,11 +48,12 @@ export function EditPage({ title, subtitle, saveLabel, problem, edit, onSave, ch
     setSaved(true);
   }
 
-  function leaveNow() {
-    const { go } = leave!;
+  // Throws away what was changed here and closes the page.
+  function leaveNow(go: () => void) {
     edit.finish();
     allowLeaving();
     setLeave(null);
+    setChoosing(false);
     go();
   }
 
@@ -65,11 +68,10 @@ export function EditPage({ title, subtitle, saveLabel, problem, edit, onSave, ch
               {problem}
             </Text>
           )}
-          <AppButton look="filled" icon={saved ? 'check' : undefined} label={saved ? 'Saved' : saveLabel} onPress={save} />
+          <AppButton look="filled" icon={saved ? 'check' : undefined} label={saved ? 'Saved' : saveLabel} onPress={edit.replaces ? () => setChoosing(true) : save} />
         </>
       }>
-      {edit.replaces && <Note text={`This was changed on another phone meanwhile. “${saveLabel}” replaces that with what you see here. To keep the other one, go back without saving.`} />}
-      {edit.restored && edit.changed && !edit.replaces && <Note text={`You had not saved this yet. Touch “${saveLabel}” to keep it.`} />}
+      {edit.restored && edit.changed && <Note text={`You had not saved this yet. Touch “${saveLabel}” to keep it.`} />}
       {children}
       {leave && (
         <AppWindow
@@ -77,9 +79,21 @@ export function EditPage({ title, subtitle, saveLabel, problem, edit, onSave, ch
           onClose={() => setLeave(null)}
           actions={[
             { label: 'Stay', onPress: () => setLeave(null) },
-            { label: 'Leave', onPress: leaveNow },
+            { label: 'Leave', onPress: () => leaveNow(leave.go) },
           ]}>
           <Text variant="bodyLarge">What you changed on this screen will be lost.</Text>
+        </AppWindow>
+      )}
+      {/* Asked at Save and not written on the page, where someone who has scrolled down would not see it. */}
+      {choosing && edit.replaces && (
+        <AppWindow
+          title="Which one do you want to keep?"
+          onClose={() => setChoosing(false)}
+          actions={[
+            { label: 'Keep the other', onPress: () => leaveNow(goBack) },
+            { label: 'Keep mine', onPress: save },
+          ]}>
+          <Text variant="bodyLarge">This was also changed on another phone after you began. Only one of the two can stay.</Text>
         </AppWindow>
       )}
     </Page>

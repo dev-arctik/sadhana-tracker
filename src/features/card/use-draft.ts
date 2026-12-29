@@ -12,7 +12,7 @@ export type EditState = {
   changed: boolean;
   // True when the screen opened with a draft from before.
   restored: boolean;
-  // True when the card was changed on another phone after the person began. Saving replaces that.
+  // True when the card was changed on another phone after the person began. Saving would replace that, so the page asks first.
   replaces: boolean;
   // Becomes another text when the form was filled again from a changed card.
   startedFrom: string;
