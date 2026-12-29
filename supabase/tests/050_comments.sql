@@ -23,7 +23,10 @@ select matches(tests.says('mentor', 'mentor', 'x', 'devotee'), '^refused: new ro
 select matches(tests.says('mentor', 'counsellor', 'x', 'counsellor'), '^refused: new row violates', 'nor in the name of another helper');
 select matches(tests.says('mentor', 'counsellor', 'x'), '^refused', 'nor into the conversation of another helper');
 select matches(tests.says('devotee', 'counsellor', 'x', 'counsellor'), '^refused: new row violates', 'the owner cannot invent words of the counsellor');
-select matches(tests.says('mentor', 'mentor', '   '), '^refused', 'an empty comment is refused');
+select matches(tests.says('mentor', 'mentor', words), '^refused', 'a comment is refused when it has ' || what) from (values
+  ('   ', 'only spaces'), (E'\n\n', 'only line breaks'), (U&'\200B\00A0', 'only invisible signs'), ('a' || repeat(' ', 1000), 'more than 1000 signs with the spaces'), ('a' || repeat(' ', 1000000) || 'b', 'a million spaces')) v (words, what);
+select is(tests.does('mentor', format('insert into public.comments (owner_id, card_date, helper_id, author_id, body) values (%L, %L, %L, %L, %L)', tests.id('devotee'), tests.day(1), tests.id('mentor'), tests.id('mentor'), E'Hare Krishna\n\nVery good')), '1', 'a comment can have several lines');
+select is(tests.does('mentor', 'delete from public.comments where body like ''Hare%'''), '1', 'and its writer can take it away');
 select matches(tests.says('mentor', 'mentor', repeat('a', 1001)), '^refused', 'a comment of 1001 letters is refused');
 select matches(tests.does('mentor', format('insert into public.comments (owner_id, card_date, helper_id, author_id, body, created_at) values (%L, %L, %L, %L, %L, %L)', tests.id('devotee'), tests.day(), tests.id('mentor'), tests.id('mentor'), 'x', '2020-01-01')), '^refused: permission denied', 'nobody can choose the time of a comment');
 

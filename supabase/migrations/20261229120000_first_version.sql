@@ -5,13 +5,21 @@
 -- ===== 1. Types and tables =====
 create schema if not exists private;
 
+-- One line without extra spaces, and without signs that nobody can see or that turn the direction of the text around.
+-- The joiners U+200C and U+200D stay, because Indian scripts and emoji need them. The app does the same (tidy in src/features/account/limits.ts).
+create function private.one_line(p_text text) returns text language sql immutable set search_path = '' as $$
+  select btrim(regexp_replace(
+    regexp_replace(p_text, '[\u0001-\u0008\u000e-\u001f\u007f-\u0084\u0086-\u009f\u00ad\u200b\u200e\u200f\u202a-\u202e\u2060-\u206f\u2800\u3164\ufeff]', '', 'g'),
+    '[\s\u0085\u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000]+', ' ', 'g')) $$;
+
 create type public.app_role as enum ('devotee', 'mentor', 'counsellor');
 create type public.link_kind as enum ('mentor', 'counsellor');
 create type public.link_status as enum ('pending', 'active', 'declined', 'cancelled', 'ended');
 
 create table public.profiles (
   id             uuid primary key references auth.users (id) on delete cascade,
-  display_name   text not null check (char_length(btrim(display_name)) between 2 and 60),
+  -- Limits always count the whole text that is stored, and not a shortened one. Otherwise spaces could make it as long as somebody likes.
+  display_name   text not null check (char_length(display_name) <= 60 and char_length(translate(display_name, U&'\200C\200D', '')) >= 2),
   -- Optional line that tells people with the same name apart. Empty is always stored as null.
   temple_or_city text check (char_length(temple_or_city) between 1 and 60),
   role           public.app_role not null default 'devotee',
@@ -86,7 +94,7 @@ create table public.seva_entries (
   owner_id    uuid not null,
   card_date   date not null,
   position    smallint not null check (position between 1 and 20),
-  description text not null check (char_length(btrim(description)) between 1 and 300),
+  description text not null check (char_length(description) <= 300 and btrim(description) <> ''),
   minutes     smallint check (minutes between 0 and 1440),
   primary key (owner_id, card_date, position),
   foreign key (owner_id, card_date) references public.daily_cards on delete cascade
@@ -122,7 +130,7 @@ create table public.comments (
   card_date  date not null,
   helper_id  uuid not null references public.profiles (id) on delete cascade,
   author_id  uuid not null,
-  body       text not null check (char_length(btrim(body)) between 1 and 1000),
+  body       text not null check (char_length(body) <= 1000 and private.one_line(body) <> ''),
   created_at timestamptz not null default now(),
   foreign key (owner_id, card_date) references public.daily_cards on delete cascade,
   check (owner_id <> helper_id),
@@ -189,15 +197,16 @@ language sql stable security definer set search_path = '' as $$
   ), 0);
 $$;
 
--- Keeps the temple or city on one line without extra spaces, however it is written.
-create function private.tidy_temple_or_city() returns trigger
+-- Keeps the name and the temple or city on one line, however they are written.
+create function private.tidy_profile() returns trigger
 language plpgsql set search_path = '' as $$
 begin
-  new.temple_or_city := nullif(btrim(regexp_replace(new.temple_or_city, '\s+', ' ', 'g')), '');
+  new.display_name := private.one_line(new.display_name);
+  new.temple_or_city := nullif(private.one_line(new.temple_or_city), '');
   return new;
 end $$;
-create trigger tidy_temple_or_city before insert or update of temple_or_city on public.profiles
-  for each row execute function private.tidy_temple_or_city();
+create trigger tidy_profile before insert or update of display_name, temple_or_city on public.profiles
+  for each row execute function private.tidy_profile();
 
 -- An unknown time zone would make every calculation of this person's day fail, also in the search of other people.
 create function private.check_time_zone() returns trigger
@@ -313,7 +322,7 @@ declare v_me uuid := auth.uid(); v_today date;
 begin
   if v_me is null then raise exception 'not_signed_in'; end if;
   insert into public.profiles (id, display_name, temple_or_city, role, time_zone)
-  values (v_me, btrim(p_name), p_temple_or_city, p_role, p_time_zone);
+  values (v_me, p_name, p_temple_or_city, p_role, p_time_zone);
   insert into public.friend_visibility (owner_id) values (v_me);
   v_today := private.sadhana_today(v_me);
   if exists (select 1 from jsonb_array_elements(p_past_goals) g where (g->>'starts_on')::date > v_today) then
@@ -630,7 +639,7 @@ grant insert, update, delete on public.mala_goals, public.daily_cards,
 grant insert (owner_id, card_date, helper_id, author_id, body), delete on public.comments to authenticated;
 grant insert on public.comment_reads to authenticated;
 grant execute on all functions in schema public to authenticated;
-grant execute on function private.is_active_helper(uuid), private.may_reply(date, uuid),
+grant execute on function private.one_line(text), private.is_active_helper(uuid), private.may_reply(date, uuid),
   private.set_my_photo(text), private.photos_of(uuid[]), private.create_profile(text, public.app_role, smallint, text, text, jsonb, text),
   private.change_role(public.app_role), private.request_link(uuid, public.link_kind, boolean),
   private.answer_link(uuid, boolean), private.end_link(uuid), private.my_links(), private.search_people(text),

@@ -45,7 +45,7 @@ select is(tests.does('devotee', format('update public.daily_cards set no_seva = 
 select is(tests.save('{"rounds": 1}', now(), -2), 'refused: date_in_future', 'a card of the day after tomorrow is refused');
 select matches(tests.save(card::jsonb), '^refused', 'refused: ' || left(card, 60)) from unnest(array[
   '{"rounds": 501}', '{"rounds": -1}', '{"phone_waste_minutes": 1441}', '{"wake_time": "25:00"}', '{"reading": [{"minutes": 1441}]}', '{"reading": [{"book": "Without a time"}]}',
-  '{"hearing": [{"minutes": 5, "link": "javascript:alert(1)"}]}', '{"seva": [{"description": "  "}]}',
+  '{"hearing": [{"minutes": 5, "link": "javascript:alert(1)"}]}', '{"seva": [{"description": "  "}]}', format('{"seva": [{"description": "a%s"}]}', repeat(' ', 300)),
   (select jsonb_build_object('reading', jsonb_agg('{"minutes": 1}'::jsonb))::text from generate_series(1, 21)), format('{"hearing": [{"minutes": 5, "notes": "%s"}]}', repeat('a', 2001))]) card;
 select is(tests.sees('devotee', format('select description from public.seva_entries where card_date = %L', tests.day())), '(Kitchen)', 'after a refusal the card is as it was');
 

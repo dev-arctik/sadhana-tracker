@@ -42,6 +42,13 @@ select is(tests.sees('newcomer', 'select temple_or_city is null from public.prof
 select is(tests.does('newcomer', $$update public.profiles set display_name = 'Nila Devi Dasi', temple_or_city = ' Pune  East ', is_visible = false, time_zone = 'Asia/Dubai'$$), '1', 'a person can change their own profile');
 select is(tests.sees('newcomer', 'select display_name, temple_or_city from public.profiles'), '("Nila Devi Dasi","Pune East")', 'and only their own changes');
 select is(tests.sees('stranger', 'select display_name from public.profiles'), '("Sita Dasi")', 'the profile of another person stays as it was');
+select matches(tests.does('newcomer', format('update public.profiles set display_name = %L', name)), '^refused', 'a name cannot be ' || what) from (values
+  (repeat('a', 61), '61 letters'), ('A' || repeat(' ', 100) || 'b' || repeat('c', 59), 'longer than 60 with spaces in it'), (E'\n\n\n', 'line breaks only'), (repeat(U&'\200B', 5), 'invisible signs only'),
+  (repeat(U&'\200D', 5), 'joiners only'), (U&'\00A0\2003\3000', 'special spaces only'), (U&'\3164\3164', 'letters without a shape only')) v (name, what);
+select is(tests.does('newcomer', format('update public.profiles set display_name = %L, temple_or_city = %L', written, written)) || ' ' ||
+    tests.sees('newcomer', 'select array[display_name, temple_or_city] = array[' || quote_literal(kept) || ', ' || quote_literal(kept) || '] from public.profiles'), '1 (t)', 'a name and a place are kept tidy when written with ' || what)
+  from (values ('  Damodara' || repeat(' ', 1000000) || 'Das  ', 'Damodara Das', 'a million spaces'), (E'Damodara Das\nYour counsellor', 'Damodara Das Your counsellor', 'a line break'),
+    (U&'Damodara\202E\2028Das\FEFF', 'Damodara Das', 'signs that turn the text around'), (U&'\0936\094D\0930\0940 \0915\094D\200D\0937', U&'\0936\094D\0930\0940 \0915\094D\200D\0937', 'a joiner between Hindi letters')) v (written, kept, what);
 select matches(tests.does('newcomer', $$update public.profiles set time_zone = 'Nowhere/Land'$$), '^refused: time zone', 'an unknown time zone is refused later too, or the search would fail for everybody');
 select matches(tests.does('newcomer', $$update public.profiles set role = 'counsellor'$$), '^refused: permission denied', 'the role cannot be changed past change_role');
 select matches(tests.does('newcomer', $$insert into public.profiles (id, display_name) values (gen_random_uuid(), 'Somebody')$$), '^refused: permission denied', 'nobody can write a profile directly');
