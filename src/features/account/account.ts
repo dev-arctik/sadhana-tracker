@@ -1,12 +1,15 @@
 // src/features/account/account.ts
-// Connects the account to the phone: the browser, the addresses the app is opened with, and the session that is renewed while the app is open.
+// Connects the account and the sync to the phone: the browser, the addresses the app is opened with, the internet, and the session that is renewed while the app is open.
 import { addEventListener, getLinkingURL } from 'expo-linking';
 import { getCalendars } from 'expo-localization';
+import { addNetworkStateListener } from 'expo-network';
 import { openAuthSessionAsync } from 'expo-web-browser';
 import { useSyncExternalStore } from 'react';
 import { AppState } from 'react-native';
 
-import { openStores, owners } from '@/features/card/stores';
+import { openStores, openSyncStore, owners } from '@/features/card/stores';
+import { createSync, type Sync } from '@/features/sync/sync';
+import { createSyncServer } from '@/features/sync/sync-server';
 import { server } from '@/lib/server';
 
 import { AccountProblem, createAccountServer, MESSAGES, RETURN_ADDRESS } from './account-server';
@@ -25,10 +28,18 @@ async function openBrowser(address: string): Promise<string | null> {
 // Some phones still use the old name of the Indian time zone, which not every server knows.
 const timeZone = () => (getCalendars()[0].timeZone ?? 'Asia/Kolkata').replace('Asia/Calcutta', 'Asia/Kolkata');
 
+// Null when the app was built without a server. Then the cards stay on this phone.
+export const sync: Sync | null = server && createSync(createSyncServer(server.client));
+
 export const account = createAccountStore({
   server: server && createAccountServer(server),
   owners,
   openStores,
+  sync: {
+    start: (person) => sync?.start(person, ...openSyncStore()),
+    stop: () => sync?.stop(),
+    finish: async (patience) => (await sync?.finish(patience)) ?? { cards: 0, goals: 0 },
+  },
   openBrowser,
   timeZone,
 });
@@ -42,6 +53,11 @@ if (server) {
   if (openedWith) void account.receive(openedWith);
   // In the background Android stops the timer that renews the session, so it starts again each time the app is opened.
   AppState.addEventListener('change', (state) => (state === 'active' ? auth.startAutoRefresh() : auth.stopAutoRefresh()));
+  // Leaving the app also counts, because an edit of the last seconds may not have been sent yet.
+  AppState.addEventListener('change', () => void sync!.wake());
+  addNetworkStateListener(({ isInternetReachable }) => {
+    if (isInternetReachable) void sync!.wake();
+  });
 }
 
 export const useAccount = () => useSyncExternalStore(account.subscribe, account.getState);

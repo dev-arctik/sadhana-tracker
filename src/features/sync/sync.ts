@@ -1,0 +1,204 @@
+// src/features/sync/sync.ts
+// Decides when to send and fetch, and in which order: fetch goals, send goals, send cards, fetch cards.
+// The order matters: a card is judged by the goal of its day, so the goals must be the same on both sides first.
+import type { CardStore } from '@/features/card/card-store';
+
+import type { SyncStore } from './sync-store';
+import { SyncProblem, type SyncServer, type Trouble } from './sync-server';
+
+// Several quick touches on the plus button become one card on its way.
+const AFTER_EDIT = 3000;
+const LATE = 24 * 60 * 60 * 1000;
+// The waits after failures in a row. The last one stays.
+const RETRY = [30, 60, 120, 300, 900].map((seconds) => seconds * 1000);
+
+export type SyncState = {
+  // Days that can be sent and are not yet.
+  waiting: number;
+  // One of them has been waiting for more than a day. A shorter time without internet is normal.
+  late: boolean;
+  // The server says that the phone's date is ahead. Only the person can correct it.
+  wrongDate: boolean;
+  // A day that the server did not take. It has to be looked at and saved again.
+  refused: string | null;
+};
+
+export const NOTHING: SyncState = { waiting: 0, late: false, wrongDate: false, refused: null };
+
+type Cards = Pick<CardStore, 'subscribe'>;
+
+// One account with its open cards. When the person signs out, it is stopped for good and writes nothing any more.
+type Job = { account: string; store: SyncStore; stopped: boolean; leave: () => void; tryRefused: boolean };
+
+class Stopped extends Error {}
+
+export function createSync(server: SyncServer) {
+  const listeners = new Set<() => void>();
+  let state = NOTHING;
+  let job: Job | null = null;
+  let running: Promise<Trouble | null> | null = null;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let failures = 0;
+  let wrongDate = false;
+
+  // The same object is kept until something changes, which is how React knows.
+  function look() {
+    const { ready = 0, since = null } = job?.store.unsent() ?? {};
+    const late = since !== null && Date.now() - Date.parse(since) > LATE;
+    const refused = job?.store.refusedDay() ?? null;
+    if (state.waiting === ready && state.late === late && state.wrongDate === wrongDate && state.refused === refused) return;
+    state = { waiting: ready, late, wrongDate, refused };
+    listeners.forEach((listener) => listener());
+  }
+
+  function plan(wait: number) {
+    clearTimeout(timer);
+    timer = setTimeout(() => void run(), wait);
+  }
+
+  async function exchange(mine: Job) {
+    const { account, store, tryRefused } = mine;
+    // After each answer: the person may have signed out while it was on its way.
+    async function ask<Answer>(question: Promise<Answer>): Promise<Answer> {
+      try {
+        return await question;
+      } finally {
+        if (mine.stopped) throw new Stopped();
+      }
+    }
+
+    let goals = await ask(server.goals(account));
+    store.takeGoals(goals);
+    // One after the other until none is left, because the person may choose again while the last choice is on its way.
+    for (let [goal] = store.goalsToSend(); goal; [goal] = store.goalsToSend()) {
+      try {
+        goals = await ask(server.sendGoal(account, goal));
+        store.takeGoals(goals, goal);
+      } catch (error) {
+        if (!(error instanceof SyncProblem)) throw error;
+        if (error.trouble === 'wrongDate') {
+          // All that follow start even later.
+          wrongDate = true;
+          break;
+        }
+        if (error.trouble !== 'refused') throw error;
+        store.dropGoal(goal, goals);
+      }
+    }
+
+    for (const date of store.daysToSend({ refusedToo: tryRefused })) {
+      const card = store.cardToSend(date);
+      if (!card) continue;
+      try {
+        store.takeAnswer(card, await ask(server.sendCard(account, card)));
+      } catch (error) {
+        if (!(error instanceof SyncProblem)) throw error;
+        if (error.trouble === 'wrongDate') wrongDate = true;
+        else if (error.trouble === 'refused') store.refuse(card);
+        else throw error;
+      }
+    }
+    mine.tryRefused = false;
+
+    const parts = server.cards(account, store.fetchedUntil());
+    for (let part = await ask(parts.next()); !part.done; part = await ask(parts.next())) store.takeCards(part.value);
+  }
+
+  async function work(mine: Job): Promise<Trouble | null> {
+    wrongDate = false;
+    try {
+      await exchange(mine);
+      failures = 0;
+      // Something was changed in the meantime, or waits for the right date.
+      const { ready, goals } = mine.store.unsent();
+      if (wrongDate) plan(RETRY.at(-1)!);
+      else if (ready + goals > 0) plan(AFTER_EDIT);
+      return wrongDate ? 'wrongDate' : null;
+    } catch (error) {
+      if (mine.stopped) return 'later';
+      if (!(error instanceof SyncProblem)) console.error(error);
+      plan(RETRY[Math.min(failures++, RETRY.length - 1)]);
+      return error instanceof SyncProblem ? error.trouble : 'later';
+    } finally {
+      if (!mine.stopped) look();
+    }
+  }
+
+  // One at a time. Whoever asks during a run waits for the same one.
+  function run(): Promise<Trouble | null> {
+    if (!job) return Promise.resolve(null);
+    if (running) return running;
+    clearTimeout(timer);
+    const now = work(job).finally(() => {
+      if (running === now) running = null;
+    });
+    running = now;
+    return now;
+  }
+
+  function stop() {
+    clearTimeout(timer);
+    if (!job) return;
+    job.stopped = true;
+    job.leave();
+    job = null;
+    // What is still on its way belongs to the account before. The next one does not wait for it.
+    running = null;
+    failures = 0;
+    wrongDate = false;
+    look();
+  }
+
+  return {
+    subscribe(listener: () => void) {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+
+    getState: () => state,
+
+    start(account: string, store: SyncStore, cards: Cards) {
+      stop();
+      const leave = cards.subscribe(() => {
+        look();
+        const { ready, goals } = store.unsent();
+        // During a run nothing has to be planned, it looks again at its end.
+        if (ready + goals > 0 && !running) plan(AFTER_EDIT);
+      });
+      job = { account, store, stopped: false, leave, tryRefused: true };
+      look();
+      void run();
+    },
+
+    stop,
+
+    // When the app is opened again or the internet is back.
+    wake: () => run(),
+
+    // Tries to send everything now, for as long as the person can be asked to wait. Returns what is left.
+    async finish(patience: number): Promise<{ cards: number; goals: number }> {
+      const mine = job;
+      if (!mine) return { cards: 0, goals: 0 };
+      const left = () => {
+        const { ready, refused, goals } = mine.store.unsent();
+        return { cards: ready + refused, goals };
+      };
+      let late = false;
+      let clock;
+      const limit = new Promise<void>((resolve) => {
+        clock = setTimeout(() => {
+          late = true;
+          resolve();
+        }, patience);
+      });
+      // A run that has already begun may miss the last edit, so there can be a second one.
+      for (let turn = 0; turn < 2 && !late && !mine.stopped && left().cards + left().goals > 0; turn++) await Promise.race([run(), limit]);
+      clearTimeout(clock);
+      return left();
+    },
+  };
+}
+
+export type Sync = ReturnType<typeof createSync>;

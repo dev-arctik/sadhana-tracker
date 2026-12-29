@@ -4,12 +4,12 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Divider, Text } from 'react-native-paper';
 
-import { AppWindow } from '@/ui/app-window';
 import { ListRow } from '@/ui/list-row';
 import { SIDE } from '@/ui/theme';
 
-import { account, useAccount } from './account';
+import { useAccount } from './account';
 import { ROLES } from './role-cards';
+import { SignOutWindow } from './sign-out';
 
 export function AccountRows() {
   const state = useAccount();
@@ -26,26 +26,9 @@ export function AccountRows() {
           My account
         </Text>
         <ListRow title={name} text={[ROLES[role].name, templeOrCity].filter(Boolean).join(', ')} />
-        <ListRow title="Sign out" text="Your cards stay on this phone" onPress={() => setAsking(true)} />
+        <ListRow title="Sign out" text="Your cards are kept in your account" onPress={() => setAsking(true)} />
       </View>
-      {asking && (
-        <AppWindow
-          title="Sign out?"
-          onClose={() => setAsking(false)}
-          actions={[
-            { label: 'Stay signed in', onPress: () => setAsking(false) },
-            {
-              label: 'Sign out',
-              onPress: () => {
-                setAsking(false);
-                account.signOut().catch(console.error);
-              },
-            },
-          ]}>
-          <Text variant="bodyLarge">Your cards stay on this phone. They are not sent anywhere yet, so you cannot see them on another phone.</Text>
-          <Text variant="bodyLarge">To open them again, sign in with the same Google account.</Text>
-        </AppWindow>
-      )}
+      {asking && <SignOutWindow onClose={() => setAsking(false)} />}
     </>
   );
 }

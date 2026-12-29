@@ -1,6 +1,7 @@
 // src/features/card/stores.ts
 // Opens the phone's database once, and the two stores of the person who uses the app now: saved cards, and drafts that are not saved yet.
 import { createOwners } from '@/features/account/owners';
+import { createSyncStore } from '@/features/sync/sync-store';
 import { openAppDatabase } from '@/lib/db/app-database';
 
 import { type CardStore, createCardStore } from './card-store';
@@ -20,3 +21,6 @@ export function openStores(owner: string): CardStore {
   draftStore = createDraftStore(db, owner);
   return cardStore;
 }
+
+// What sync needs to exchange the cards that are open now.
+export const openSyncStore = () => [createSyncStore(db, cardStore.owner, cardStore.refresh), cardStore] as const;

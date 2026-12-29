@@ -9,6 +9,9 @@ import type { CardValues, Draft, Hearing, Reading, Seva } from './types';
 
 export const LIMITS = { rounds: 500, minutes: 1440, goal: 200, entries: 20, book: 200, notes: 2000, link: 500, seva: 300 };
 
+// The number of rounds that an initiated devotee chants, used until the person has chosen a goal.
+export const DEFAULT_GOAL = 16;
+
 // A normal night is far shorter. With am and pm mixed up, a night of 4 hours or more becomes 16 hours or more.
 const LONGEST_SLEEP = 16 * 60;
 

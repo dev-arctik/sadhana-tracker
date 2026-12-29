@@ -30,6 +30,12 @@ afterEach(() => {
   jest.restoreAllMocks();
 });
 
+// A card as the server gives it back.
+const EMPTY = {
+  mala_goal: 9, rounds: null, wake_time: null, sleep_time: null, phone_waste_minutes: null, no_seva: false,
+  reading: [], hearing: [], seva: [], edited_at: '2026-12-20T12:00:00.000Z', updated_at: '2026-12-20T12:00:01.123456+00:00',
+};
+
 describe('without a server', () => {
   test('the app opens the cards of this phone and never asks to sign in', () => {
     const world = createWorld();
@@ -305,18 +311,19 @@ describe('the session', () => {
   });
 });
 
-describe('the cards on this phone', () => {
-  const filled = (world: ReturnType<typeof createWorld>) => {
-    world.clock.now = new Date(2026, 11, 20, 20, 0);
-    const cards = openCards(world.db, () => world.clock.now);
-    cards.updateCard('2026-12-20', { rounds: 16 });
-    world.clock.now = new Date(2026, 11, 25, 20, 0);
-    cards.setGoal(4);
-    cards.updateCard('2026-12-25', { rounds: 4 });
-    world.db.runSync("INSERT INTO drafts (owner_id, path, title, card_date, content) VALUES (?, '/goal', 'Goal', NULL, '8')", [cards.owner]);
-    world.clock.now = new Date(2026, 11, 29, 20, 0);
-  };
+// Cards, a goal and a draft from before anybody signed in.
+const filled = (world: ReturnType<typeof createWorld>) => {
+  world.clock.now = new Date(2026, 11, 20, 20, 0);
+  const cards = openCards(world.db, () => world.clock.now);
+  cards.updateCard('2026-12-20', { rounds: 16 });
+  world.clock.now = new Date(2026, 11, 25, 20, 0);
+  cards.setGoal(4);
+  cards.updateCard('2026-12-25', { rounds: 4 });
+  world.db.runSync("INSERT INTO drafts (owner_id, path, title, card_date, content) VALUES (?, '/goal', 'Goal', NULL, '8')", [cards.owner]);
+  world.clock.now = new Date(2026, 11, 29, 20, 0);
+};
 
+describe('the cards on this phone', () => {
   test('go to the first account, with their old goals and drafts, and the server hears every goal', async () => {
     const world = createWorld();
     filled(world);
@@ -362,11 +369,11 @@ describe('the cards on this phone', () => {
     expect(app.opened.drafts!.list()).toEqual([]);
     app.opened.cards!.updateCard('2026-12-20', { rounds: 1 });
     await app.store.signOut();
+    world.people.get(ANANDA)!.cards = [{ ...EMPTY, card_date: '2026-12-20', rounds: 16 }];
     app.as(ANANDA);
     await app.store.signIn();
     expect(app.store.getState()).toMatchObject({ step: 'ready', profile: { name: 'Ananda Das' } });
-    expect(app.opened.cards!.getCard('2026-12-20').rounds).toBe(16);
-    expect(app.opened.drafts!.list()).toHaveLength(1);
+    expect(app.opened.cards!.getCard('2026-12-20')).toMatchObject({ rounds: 16, malaGoal: 9 });
   });
 
   test('the wrong account can be left at the start without taking them', async () => {
@@ -482,17 +489,53 @@ describe('the start', () => {
   });
 });
 
+const count = (world: ReturnType<typeof createWorld>, table: string) => world.db.getFirstSync<{ n: number }>(`SELECT count(*) AS n FROM ${table}`, [])!.n;
+
 describe('signing out', () => {
-  test('works without internet and keeps the cards on the phone', async () => {
+  test('works without internet and takes the cards of this account off the phone', async () => {
     const world = createWorld();
     const app = world.startApp();
     await join(app);
     app.opened.cards!.updateCard(TODAY, { rounds: 16 });
+    world.sync.left = { cards: 1, goals: 0 };
+    // The screen asks before it goes on, so nothing is gone yet.
+    expect(await app.store.lastCards()).toEqual({ cards: 1, goals: 0 });
+    expect(app.store.getState().step).toBe('ready');
+    expect(app.opened.cards!.getCard(TODAY).rounds).toBe(16);
     world.net.online = false;
+    const seen: unknown[] = [];
+    app.store.subscribe(() => seen.push([app.store.getState().step, count(world, 'daily_cards')]));
     await app.store.signOut();
+    // The screens let go of the cards before those are deleted.
+    expect(seen).toEqual([['signIn', 1], ['signIn', 0]]);
     expect(app.store.getState()).toMatchObject({ step: 'signIn', busy: false, problem: null });
+    expect(world.sync.open).toBeNull();
     expect(world.phone.has('session')).toBe(false);
     expect(world.startApp().store.getState().step).toBe('signIn');
-    expect(world.db.getFirstSync('SELECT rounds FROM daily_cards', [])).toEqual({ rounds: 16 });
+    expect(['owners', 'daily_cards', 'mala_goals'].map((table) => count(world, table))).toEqual([0, 0, 0]);
+  });
+
+  test('leaves cards alone that belong to no account yet', async () => {
+    const world = createWorld();
+    filled(world);
+    const app = world.startApp();
+    await app.store.signIn();
+    await app.store.signOut();
+    expect(count(world, 'daily_cards')).toBe(2);
+  });
+
+  test('when the server ends the session, the cards stay for the next sign-in', async () => {
+    const world = createWorld();
+    const app = world.startApp();
+    await join(app);
+    app.opened.cards!.updateCard(TODAY, { rounds: 16 });
+    expect(world.sync.open).toBe(ANANDA);
+    await app.client.auth.signOut({ scope: 'local' });
+    await settled();
+    expect(app.store.getState().step).toBe('signIn');
+    expect(world.sync.open).toBeNull();
+    expect(count(world, 'daily_cards')).toBe(1);
+    await app.store.signIn();
+    expect(app.opened.cards!.getCard(TODAY).rounds).toBe(16);
   });
 });

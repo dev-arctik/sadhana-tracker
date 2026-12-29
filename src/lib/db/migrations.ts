@@ -1,7 +1,7 @@
 // src/lib/db/migrations.ts
 // Every change to the database on the phone, in order. The database remembers how many it has had, so an update runs only the new ones.
 // Never edit an entry that has been released: add a new one at the end instead.
-// Columns and limits follow the data model in docs/tech-overview.md. Only needs_sync and the tables owners, drafts and start_answers exist on the phone alone.
+// Columns and limits follow the data model in docs/tech-overview.md. Only needs_sync, notice, fetched_until and the tables owners, drafts and start_answers exist on the phone alone.
 
 import type { Db } from './types';
 
@@ -108,6 +108,13 @@ export const migrations: string[] = [
     account_id TEXT PRIMARY KEY NOT NULL,
     content    TEXT NOT NULL
   ) STRICT;
+  `,
+
+  // 5. Sending and fetching. notice is what the person should know about a day after that (see card-table.ts).
+  // fetched_until is the updated_at of the last card that came from the server, exactly as the server wrote it.
+  `
+  ALTER TABLE daily_cards ADD COLUMN notice TEXT CHECK (notice IN ('refused', 'replaced'));
+  ALTER TABLE owners ADD COLUMN fetched_until TEXT;
   `,
 ];
 

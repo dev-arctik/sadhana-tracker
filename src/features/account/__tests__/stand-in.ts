@@ -24,7 +24,9 @@ export function createWorld() {
   const auth = createStandInAuth(() => Date.now());
   // loseAnswer: the server does its work, but the phone never hears of it. renewing: a renewal of the session waits for this.
   const net = { online: true, broken: false, loseAnswer: false, renewing: null as Promise<void> | null, requests: [] as string[] };
-  const people = new Map<string, { profile: Row; goals: Row[]; photo: string | null }>();
+  const people = new Map<string, { profile: Row; goals: Row[]; photo: string | null; cards?: Row[] }>();
+  // Sync has its own tests with the real database. Here it only says what is left to send.
+  const sync = { open: null as string | null, left: { cards: 0, goals: 0 } };
   const db = openNodeDb();
   prepareDatabase(db);
   const phone = new Map<string, string>();
@@ -45,6 +47,8 @@ export function createWorld() {
     const reply = (value: unknown, status = 200) => new Response(value === null ? null : JSON.stringify(value), { status, headers: { 'content-type': 'application/json' } });
     if (url.pathname === '/rest/v1/profiles') return reply(known ? [known.profile] : []);
     if (url.pathname === '/rest/v1/mala_goals') return reply(known?.goals ?? []);
+    // All cards come in the first part.
+    if (url.pathname === '/rest/v1/rpc/my_cards') return reply(body.p_after ? [] : (known?.cards ?? []));
     if (url.pathname === '/rest/v1/rpc/create_profile') {
       if (!user) return reply({ message: 'not_signed_in' }, 403);
       if (known) return reply({ code: '23505', message: 'duplicate key value' }, 409);
@@ -86,6 +90,7 @@ export function createWorld() {
         opened.drafts = createDraftStore(db, owner);
         return opened.cards;
       },
+      sync: { start: (account) => void (sync.open = account), stop: () => void (sync.open = null), finish: async () => sync.left },
       openBrowser: (address) => browser.answer(address),
       now: () => clock.now,
     });
@@ -95,5 +100,5 @@ export function createWorld() {
     return { store, client, browser, as, opened };
   }
 
-  return { auth, net, people, db, phone, clock, startApp };
+  return { auth, net, people, sync, db, phone, clock, startApp };
 }

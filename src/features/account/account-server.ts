@@ -2,6 +2,8 @@
 // Everything the account needs from Supabase: signing in, the profile and signing out. Each failure is turned into a sentence the person can act on.
 import type { AuthError } from '@supabase/supabase-js';
 
+import { createSyncServer, SyncProblem } from '@/features/sync/sync-server';
+import type { ServerCard } from '@/features/sync/types';
 import type { Server } from '@/lib/connect';
 
 import type { Goal, Profile, Role } from './types';
@@ -48,6 +50,8 @@ export function createAccountServer({ client, url, key, storage, storageKey, fet
     console.error(error);
     return new AccountProblem(MESSAGES.serverDown);
   }
+
+  const { goals: loadGoals, cards: loadCards } = createSyncServer(client);
 
   // Asked before the browser opens. The browser's own error page would leave the person stranded outside the app.
   async function mustAnswer() {
@@ -99,18 +103,21 @@ export function createAccountServer({ client, url, key, storage, storageKey, fet
       return result.data.user.id;
     },
 
-    // Null when this account has not finished the start on any phone.
-    async loadProfile(account: string): Promise<{ profile: Profile; goals: Goal[] } | null> {
+    // The profile with all goals and cards. Null when this account has not finished the start on any phone.
+    async loadAccount(account: string): Promise<{ profile: Profile; goals: Goal[]; cards: ServerCard[] } | null> {
       const profile = await client.from('profiles').select('display_name, temple_or_city, role').eq('id', account).maybeSingle();
       if (profile.error) throw sayData(profile);
       if (!profile.data) return null;
-      const goals = await client.from('mala_goals').select('starts_on, goal').eq('owner_id', account).order('starts_on');
-      if (goals.error) throw sayData(goals);
       const { display_name, temple_or_city, role } = profile.data;
-      return {
-        profile: { name: display_name, templeOrCity: temple_or_city, role: role as Role },
-        goals: goals.data.map(({ starts_on, goal }) => ({ startsOn: starts_on, goal })),
-      };
+      try {
+        const goals = await loadGoals(account);
+        const cards: ServerCard[] = [];
+        for await (const part of loadCards(account, null)) cards.push(...part);
+        return { profile: { name: display_name, templeOrCity: temple_or_city, role: role as Role }, goals, cards };
+      } catch (error) {
+        if (!(error instanceof SyncProblem)) throw error;
+        throw new AccountProblem(error.trouble === 'offline' ? MESSAGES.offline : MESSAGES.serverDown);
+      }
     },
 
     // Makes the account with everything from the start in one step, so there is never half an account. False when it was made before.

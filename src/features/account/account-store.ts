@@ -1,10 +1,12 @@
 // src/features/account/account-store.ts
 // Knows where the person is: signing in, at the start, or at their cards. It opens the right set of cards before any card is shown.
 import type { CardStore } from '@/features/card/card-store';
+import { DEFAULT_GOAL } from '@/features/card/limits';
+import type { Sync } from '@/features/sync/sync';
 
 import { AccountProblem, type AccountServer, MESSAGES, readReturn } from './account-server';
 import { tidy } from './limits';
-import { DEFAULT_GOAL, type Owners } from './owners';
+import type { Owners } from './owners';
 import type { Profile, StartAnswers } from './types';
 
 export type AccountState =
@@ -19,11 +21,16 @@ type Parts = {
   server: AccountServer | null;
   owners: Owners;
   openStores: (owner: string) => Pick<CardStore, 'setGoal'>;
+  // Sends and fetches the cards of the open account.
+  sync: { start: (account: string) => void } & Pick<Sync, 'stop' | 'finish'>;
   // Shows Google's page. Gives back the address it returned to, or null when the person closed it.
   openBrowser: (address: string) => Promise<string | null>;
   timeZone?: () => string;
   now?: () => Date;
 };
+
+// How long the person waits for the last cards to be sent before the app asks what to do.
+const LAST_CARDS = 20000;
 
 const signIn = (change: Partial<Extract<AccountState, { step: 'signIn' }>> = {}): AccountState => ({ step: 'signIn', busy: false, retry: false, problem: null, ...change });
 
@@ -33,7 +40,7 @@ function say(error: unknown): string {
   return MESSAGES.failed;
 }
 
-export function createAccountStore({ server, owners, openStores, openBrowser, timeZone = () => 'Asia/Kolkata', now = () => new Date() }: Parts) {
+export function createAccountStore({ server, owners, openStores, sync, openBrowser, timeZone = () => 'Asia/Kolkata', now = () => new Date() }: Parts) {
   const listeners = new Set<() => void>();
   let state: AccountState = signIn();
   // Android can hand over the same return address twice, from the browser and from the system. The code in it works only once.
@@ -45,24 +52,26 @@ export function createAccountStore({ server, owners, openStores, openBrowser, ti
     listeners.forEach((listener) => listener());
   }
 
-  function open(owner: string, profile: Profile | null, newGoal?: number) {
+  // Without an account, the cards of a phone without a server are opened.
+  function open(account: string | null, owner: string, profile: Profile | null, newGoal?: number) {
     const cards = openStores(owner);
     // The same way as in Settings, so today's card gets the new goal too.
     if (newGoal !== undefined) cards.setGoal(newGoal);
+    if (account) sync.start(account);
     set({ step: 'ready', profile });
   }
 
   // A known account opens at once and without internet. Only a new one has to be looked up.
   async function enter(account: string) {
     const known = owners.find(account);
-    if (known) return open(known.owner, known.profile);
+    if (known) return open(account, known.owner, known.profile);
     set(signIn({ busy: true, retry: true }));
     try {
-      const found = await server!.loadProfile(account);
+      const found = await server!.loadAccount(account);
       if (found) {
         // The answers are still here when the server made the account but its answer was lost. Then the goal is the one just chosen, and today's card needs it too.
         const chosen = owners.readAnswers(account)?.goal;
-        open(owners.claim(account, found.profile, found.goals), found.profile, found.goals.at(-1)?.goal === chosen ? chosen : undefined);
+        open(account, owners.claim(account, found.profile, found.goals, found.cards), found.profile, found.goals.at(-1)?.goal === chosen ? chosen : undefined);
       } else set({ step: 'start', account });
     } catch (error) {
       set(signIn({ retry: true, problem: say(error) }));
@@ -91,11 +100,12 @@ export function createAccountStore({ server, owners, openStores, openBrowser, ti
     await returned!.done;
   }
 
-  if (!server) open(owners.local(), null);
+  if (!server) open(null, owners.local(), null);
   else {
     const account = server.signedIn();
     if (account) void enter(account);
     server.onSignedOut(() => {
+      sync.stop();
       if (!leaving && (state.step !== 'signIn' || state.retry)) set(signIn({ problem: MESSAGES.ended }));
     });
   }
@@ -129,13 +139,28 @@ export function createAccountStore({ server, owners, openStores, openBrowser, ti
       }
     },
 
+    // Tries to send what is left. When it returns nothing, everything is on the server and signing out loses nothing.
+    lastCards: () => sync.finish(LAST_CARDS),
+
+    // Takes the cards of this account off the phone. What is not on the server is then gone, so the screen asks first.
     async signOut() {
+      const account = server!.signedIn();
       leaving = true;
+      sync.stop();
+      // The cards must not be on the screen any more when they go.
+      set(signIn({ busy: true }));
+      try {
+        // First the cards. If Android closes the app right here, the account is still signed in and fetches them again.
+        if (account) owners.remove(account);
+      } catch (error) {
+        // A full phone must not keep anybody signed in.
+        console.error(error);
+      }
       try {
         await server!.signOut();
-        set(signIn());
       } finally {
         leaving = false;
+        set(signIn());
       }
     },
 
@@ -160,7 +185,7 @@ export function createAccountStore({ server, owners, openStores, openBrowser, ti
         const isNew = await server!.createProfile(profile, answers.photo, answers.goal, goals, timeZone());
         // Made before, for example when the connection broke just after the server had stored it. What the server has is what counts.
         if (!isNew) await enter(account);
-        else open(owners.claim(account, profile, goals), profile, goals.at(-1)?.goal === answers.goal ? undefined : answers.goal);
+        else open(account, owners.claim(account, profile, goals), profile, goals.at(-1)?.goal === answers.goal ? undefined : answers.goal);
         return null;
       } catch (error) {
         return say(error);

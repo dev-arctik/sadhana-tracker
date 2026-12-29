@@ -1,13 +1,14 @@
 // src/features/account/owners.ts
 // Decides whose cards are shown. The phone keeps one separate set of cards, goals and drafts for each account that was used on it.
 // Cards made before anyone signed in belong to nobody yet. They go to the first account that finishes signing in.
+import { DEFAULT_GOAL } from '@/features/card/limits';
+import { takeCards } from '@/features/sync/sync-store';
+import type { ServerCard } from '@/features/sync/types';
 import { sadhanaDay } from '@/lib/dates';
 import type { Db } from '@/lib/db/types';
 
 import { fittingGoals } from './limits';
 import type { Goal, Profile, StartAnswers } from './types';
-
-export const DEFAULT_GOAL = 16;
 
 export function createOwners(db: Db, now: () => Date = () => new Date()) {
   const nobodys = () => db.getFirstSync<{ id: string }>('SELECT id FROM owners WHERE account_id IS NULL ORDER BY rowid LIMIT 1', [])?.id ?? null;
@@ -55,7 +56,8 @@ export function createOwners(db: Db, now: () => Date = () => new Date()) {
 
     // Gives the account its set: the one it had, or the one that belongs to nobody, or a new one.
     // Its goals become the given ones, which the server has. An older goal of this phone must not replace them later. Cards keep the goal they were made with.
-    claim(account: string, { name, templeOrCity, role }: Profile, goals: Goal[]): string {
+    // The cards that the server has come in at the same moment. An empty day on a new phone could otherwise be filled in and replace the full card.
+    claim(account: string, { name, templeOrCity, role }: Profile, goals: Goal[], cards: ServerCard[] = []): string {
       let owner = '';
       db.withTransactionSync(() => {
         const free = nobodys();
@@ -66,9 +68,15 @@ export function createOwners(db: Db, now: () => Date = () => new Date()) {
         for (const { startsOn, goal } of goals) {
           db.runSync('INSERT INTO mala_goals (owner_id, starts_on, goal, needs_sync) VALUES (?, ?, ?, 0)', [owner, startsOn, goal]);
         }
+        takeCards(db, owner, cards);
         db.runSync('DELETE FROM start_answers WHERE account_id = ?', [account]);
       });
       return owner;
+    },
+
+    // Cards, goals, drafts and the profile go with it. The answers of a start that is not finished stay for the next time.
+    remove(account: string) {
+      db.runSync('DELETE FROM owners WHERE account_id = ?', [account]);
     },
 
     readAnswers(account: string): StartAnswers | null {
