@@ -1,7 +1,6 @@
 // src/app/(tabs)/settings.tsx
 // Settings tab: the daily goal and the installed version for now. Sharing, reminder and account arrive in later phases.
 import { nativeApplicationVersion, nativeBuildVersion } from 'expo-application';
-import { router } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 import { Divider, Text } from 'react-native-paper';
 
@@ -9,6 +8,7 @@ import { useGoal } from '@/features/card/use-card';
 import { useToday } from '@/lib/use-today';
 import { ListRow } from '@/ui/list-row';
 import { Screen } from '@/ui/screen';
+import { openScreen } from '@/ui/tap-guard';
 
 export default function SettingsScreen() {
   const goal = useGoal(useToday());
@@ -19,7 +19,7 @@ export default function SettingsScreen() {
         <Text accessibilityRole="header" style={styles.title}>
           My sadhana
         </Text>
-        <ListRow title="Daily mala goal" text={goal === 1 ? '1 round' : `${goal} rounds`} onPress={() => router.navigate('/goal')} />
+        <ListRow title="Daily mala goal" text={goal === 1 ? '1 round' : `${goal} rounds`} onPress={() => openScreen('/goal')} />
       </View>
       <Divider style={styles.divider} />
       <View>

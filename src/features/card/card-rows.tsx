@@ -1,9 +1,9 @@
 // src/features/card/card-rows.tsx
 // The five rows below the rounds: reading, lecture hearing, seva, wake and sleep, phone waste. Each opens the screen to fill it in.
-import { router } from 'expo-router';
 import { View } from 'react-native';
 
 import { ListRow } from '@/ui/list-row';
+import { openScreen } from '@/ui/tap-guard';
 
 import { sayHearing, sayPhoneWaste, sayReading, saySevaRow, sayTimes } from './summary';
 import type { Card } from './types';
@@ -20,7 +20,7 @@ export function CardRows({ card }: { card: Card }) {
   return (
     <View>
       {rows.map(({ icon, title, pathname, text }) => (
-        <ListRow key={title} icon={icon} title={title} text={text ?? 'Not filled yet'} add={text === null} onPress={() => router.navigate({ pathname, params: { date: card.date } })} />
+        <ListRow key={title} icon={icon} title={title} text={text ?? 'Not filled yet'} add={text === null} onPress={() => openScreen({ pathname, params: { date: card.date } })} />
       ))}
     </View>
   );

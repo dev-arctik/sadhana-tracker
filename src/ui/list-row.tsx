@@ -14,7 +14,7 @@ export function ListRow({ icon, title, text, add, onPress }: Props) {
         {icon && <Icon source={icon} size={24} color={colors.primary} />}
         <View style={styles.words}>
           <Text style={styles.title}>{title}</Text>
-          <Text numberOfLines={1} style={[styles.text, { color: colors.onSurfaceVariant }]}>
+          <Text numberOfLines={3} style={[styles.text, { color: colors.onSurfaceVariant }]}>
             {text}
           </Text>
         </View>
