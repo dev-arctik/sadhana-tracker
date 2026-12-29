@@ -13,3 +13,14 @@ The app is being built and there is no release to download yet.
 - [What the app does](docs/overview.md)
 - [How it is built](docs/tech-overview.md)
 - [Build plan](docs/planning/android-mvp.md)
+
+## Run it on a computer
+
+You need Node 24, Java 17 and the Android SDK, plus an Android phone or emulator.
+
+```bash
+npm install
+npm run android
+```
+
+`npm run check` runs the type check and the code style check. The `android/` folder is generated, so change `app.config.ts` instead of editing files there.

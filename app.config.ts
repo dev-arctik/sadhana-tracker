@@ -1,0 +1,74 @@
+// app.config.ts
+// Settings Expo uses to build the Android app: name, permanent ID, icon, splash screen, font and version number.
+import type { ExpoConfig } from 'expo/config';
+
+import { version } from './package.json';
+
+const LOGO_BLUE = '#00344A';
+
+// Android compares this number to decide what is newer, so it must grow with every release (docs/tech-overview.md, Release path).
+function toVersionCode(name: string): number {
+  const [major, minor, patch] = name.split('.').map(Number);
+  if (![major, minor, patch].every(Number.isInteger) || minor > 99 || patch > 99) {
+    throw new Error(`Version "${name}" must look like 1.2.3, with the last two numbers below 100.`);
+  }
+  return major * 10000 + minor * 100 + patch;
+}
+
+const anekLatin = (folder: string) => `./node_modules/@expo-google-fonts/anek-latin/${folder}/AnekLatin_${folder}.ttf`;
+
+const config: ExpoConfig = {
+  name: 'Sadhana',
+  slug: 'sadhana-tracker',
+  scheme: 'sadhana',
+  version,
+  platforms: ['android'],
+  orientation: 'portrait',
+  userInterfaceStyle: 'automatic',
+  icon: './assets/images/icon.png',
+  android: {
+    // Permanent once real users have the app: changing it later means everyone installs again.
+    package: 'com.devarctik.sadhana',
+    versionCode: toVersionCode(version),
+    // Keeps the private sadhana data out of the phone's automatic Google Drive backup.
+    allowBackup: false,
+    // Added by the React Native template but never used here. People installing outside the Play Store look at this list, so keep it short.
+    blockedPermissions: [
+      'android.permission.READ_EXTERNAL_STORAGE',
+      'android.permission.WRITE_EXTERNAL_STORAGE',
+      'android.permission.SYSTEM_ALERT_WINDOW',
+    ],
+    adaptiveIcon: {
+      backgroundColor: LOGO_BLUE,
+      foregroundImage: './assets/images/android-icon-foreground.png',
+      monochromeImage: './assets/images/android-icon-monochrome.png',
+    },
+  },
+  plugins: [
+    'expo-router',
+    'expo-status-bar',
+    'expo-system-ui',
+    ['expo-splash-screen', { backgroundColor: LOGO_BLUE, image: './assets/images/splash-icon.png', imageWidth: 240 }],
+    [
+      'expo-font',
+      {
+        android: {
+          fonts: [
+            {
+              fontFamily: 'AnekLatin',
+              fontDefinitions: [
+                { path: anekLatin('400Regular'), weight: 400 },
+                { path: anekLatin('500Medium'), weight: 500 },
+                { path: anekLatin('600SemiBold'), weight: 600 },
+                { path: anekLatin('700Bold'), weight: 700 },
+              ],
+            },
+          ],
+        },
+      },
+    ],
+  ],
+  experiments: { typedRoutes: true, reactCompiler: true },
+};
+
+export default config;
