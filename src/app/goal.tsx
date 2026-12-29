@@ -50,7 +50,7 @@ export default function GoalScreen() {
             },
           }}>
           <Text style={fonts.hero}>{goal}</Text>
-          <Text variant="bodyLarge" style={{ color: colors.onSurfaceVariant }}>{unit}</Text>
+          <Text variant="bodyLarge" style={{ color: colors.onSurfaceVariant, textAlign: 'center' }}>{unit}</Text>
         </Stepper>
       </View>
       <View style={styles.common}>

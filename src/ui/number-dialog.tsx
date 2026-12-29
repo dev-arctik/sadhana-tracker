@@ -42,7 +42,8 @@ export function NumberDialog({ title, about, value, action, hint, onSave, onClos
         { label: 'Cancel', onPress: onClose },
         { label: action, onPress: save },
       ]}>
-      <TextInput mode="outlined" accessibilityLabel={title} value={text} onChangeText={setText} onSubmitEditing={save} keyboardType="number-pad" autoFocus selectTextOnFocus error={problem !== null} />
+      {/* 0 takes away the library's own limit, so the number grows with the phone's text size like everything else. */}
+      <TextInput mode="outlined" maxFontSizeMultiplier={0} accessibilityLabel={title} value={text} onChangeText={setText} onSubmitEditing={save} keyboardType="number-pad" autoFocus selectTextOnFocus error={problem !== null} />
       {help && (
         <HelperText type={problem ? 'error' : 'info'} padding="none" accessibilityLiveRegion="polite" style={[fonts.bodyMedium, styles.help]}>
           {help}

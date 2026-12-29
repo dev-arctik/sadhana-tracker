@@ -26,11 +26,14 @@ export function TextField({ label, max, problem, ...input }: Props) {
   const count = letters(input.value.trim());
   const isTooLong = count > max;
   const wrong = isTooLong || Boolean(problem);
+  // A label that is a question already ends with its own mark.
+  const spoken = problem ? `${label}${label.endsWith('?') ? '' : '.'} ${problem}` : label;
 
   return (
     <View style={styles.box}>
       <FieldLabel label={label} wrong={wrong} />
-      <TextInput mode="outlined" accessibilityLabel={problem ? `${label}. ${problem}` : label} error={wrong} outlineStyle={styles.outline} style={input.multiline && styles.tall} contentStyle={input.multiline && styles.tallText} {...input} />
+      {/* 0 takes away the library's own limit, so typed text grows with the phone's text size like everything else. */}
+      <TextInput mode="outlined" maxFontSizeMultiplier={0} accessibilityLabel={spoken} error={wrong} outlineStyle={styles.outline} style={input.multiline && styles.tall} contentStyle={input.multiline && styles.tallText} {...input} />
       {count >= max * NEARLY_FULL && (
         <Text variant="bodyMedium" accessibilityLabel={`${count} of ${max} letters`} style={[styles.counter, { color: isTooLong ? colors.error : colors.onSurfaceVariant }]}>
           {`${count} / ${max}`}
