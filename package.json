@@ -9,7 +9,9 @@
     "lint": "expo lint",
     "typecheck": "tsc --noEmit",
     "check": "npm run typecheck && npm run lint && npm test",
-    "test": "jest"
+    "test": "jest",
+    "test:db": "node dev/test-database.mjs",
+    "stand-in": "node dev/stand-in-server.mjs"
   },
   "engines": {
     "node": ">=22.13.0"
