@@ -2,15 +2,21 @@
 // The app's colours and font from the approved design, given to React Native Paper and to the navigation.
 import { DarkTheme as NavDark, DefaultTheme as NavLight } from 'expo-router';
 import { useColorScheme } from 'react-native';
-import { configureFonts, MD3DarkTheme, MD3LightTheme, type MD3Theme } from 'react-native-paper';
+import { configureFonts, MD3DarkTheme, MD3LightTheme, type MD3Theme, useTheme } from 'react-native-paper';
 
 const fonts = configureFonts({ config: { fontFamily: 'AnekLatin' } });
 
-export const lightTheme: MD3Theme = {
+// Marigold is not a Material colour. It is used only when the person reaches their own goal.
+export type AppTheme = MD3Theme & { colors: { goalMet: string } };
+
+export const useAppTheme = () => useTheme<AppTheme>();
+
+export const lightTheme: AppTheme = {
   ...MD3LightTheme,
   fonts,
   colors: {
     ...MD3LightTheme.colors,
+    goalMet: '#F2A01E',
     primary: '#00658A',
     onPrimary: '#FFFFFF',
     primaryContainer: '#C4E7FF',
@@ -33,11 +39,12 @@ export const lightTheme: MD3Theme = {
   },
 };
 
-export const darkTheme: MD3Theme = {
+export const darkTheme: AppTheme = {
   ...MD3DarkTheme,
   fonts,
   colors: {
     ...MD3DarkTheme.colors,
+    goalMet: '#FFB547',
     primary: '#7BD0FF',
     onPrimary: '#00344A',
     primaryContainer: '#004C69',

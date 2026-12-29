@@ -3,8 +3,12 @@
 import { Stack, ThemeProvider } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { PaperProvider } from 'react-native-paper';
+import { enGB, registerTranslation } from 'react-native-paper-dates';
 
 import { useAppThemes } from '@/ui/theme';
+
+// The date and time pickers show no words without this.
+registerTranslation('en-GB', enGB);
 
 export default function RootLayout() {
   const { paper, navigation } = useAppThemes();

@@ -23,4 +23,4 @@ npm install
 npm run android
 ```
 
-`npm run check` runs the type check and the code style check. The `android/` folder is generated, so change `app.config.ts` instead of editing files there.
+`npm run check` runs the type check, the code style check and the tests. The `android/` folder is generated, so change `app.config.ts` instead of editing files there.
