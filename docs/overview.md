@@ -1,5 +1,5 @@
 <!-- docs/overview.md
-Product overview of the planned sadhana tracker app: what it is, who uses it, and the product rules.
+Product overview of the sadhana tracker app: what it is, who uses it, what exists today, and the product rules.
 This is the one place that holds the numbered lists of proposals (P1...) and open questions (Q1...).
 -->
 
@@ -9,9 +9,9 @@ This is the one place that holds the numbered lists of proposals (P1...) and ope
 **Created:** 2026-12-29
 **Last modified:** 2026-12-29
 
-This describes a **planned** app. No code exists yet. "Sadhana Tracker" is a working name (see Q2).
+This describes the whole app as it is meant to be. Only part of it is built so far (see [What exists today](#what-exists-today)). "Sadhana Tracker" is a working name, and the app itself currently calls itself "Sadhana" (see Q2).
 
-Three labels are used in all project documents. **Decided** means the owner of the project said so. **Proposed** means it is a suggestion that has not been confirmed. **Open** means nobody has answered yet. Anything tagged "(Proposed)" below can still change.
+Three labels are used in all project documents. **Decided** means the owner of the project said so. **Proposed** means it is a suggestion that has not been confirmed. **Open** means nobody has answered yet. Anything tagged "(Proposed)" below can still change. **In use** is an extra note: the suggestion is already built into the app as proposed, but still waits for the owner's yes.
 
 ## What the app is
 
@@ -25,6 +25,16 @@ The main choices already made:
 - Supabase (a hosted database and sign-in service) as the backend, because there is no own server. (Decided)
 - Google, through Supabase, is the only way to sign in, so a person needs a Google account to use the app. (Decided, 2026-12-29)
 - Not on the Play Store. The code is in a public GitHub repository (an online project folder), the app files are downloaded from GitHub Releases, and the app says when an update exists. (Decided)
+
+## What exists today
+
+**Built:** the app's four tabs (Today, Progress, People, Settings) and the daily card. The card works without internet. Earlier days can be opened and filled in, and the daily goal can be changed in Settings. Typed but unsaved text is kept. Progress and People only show a "goes here" message for now.
+
+**Being built:** the mala streak, the Progress tab, and a replacement for the calendar.
+
+**Not started:** sign-in, sending cards to the server, links with mentors and counsellor, comments, sharing and visibility, search, the reminder, the update notice, backups and releases. There is no app file to download yet.
+
+The app has been checked on a virtual phone (a phone simulated on a computer), not on a real one. The status of each step is in the [build plan](planning/android-mvp.md#phases).
 
 ## Who uses it
 
@@ -52,7 +62,7 @@ One card per person per day. (Decided, except where tagged)
 | Wake time | When the person got up |
 | Sleep time | When the person went to bed, the night before that morning (Decided, 2026-12-29, P11) |
 | Phone waste | Time wasted on the phone |
-| Seva | Service done (the draft asks for a description, with minutes optional: see Q6) |
+| Seva | Service done: a description, with minutes optional (Proposed, in use, Q6). Or the choice "No seva today" (Decided, 2026-12-29) |
 
 ## User journeys
 
@@ -64,8 +74,8 @@ One card per person per day. (Decided, except where tagged)
 
 ### Every day
 
-1. Open today's card and fill it in. Items can be left empty. (Proposed, P17: empty means "not filled in", 0 means "did none")
-2. Save. The card is kept on the phone first, so no internet is needed. (Proposed, P1)
+1. Open today's card and fill it in. Items can be left empty. (Proposed, in use, P17: empty means "not filled in", 0 means "did none")
+2. Save. Rounds are saved at every touch, and the other items have a Save button. The card is kept on the phone first, so no internet is needed. (Proposed, in use, P1)
 3. See the mala streak.
 4. (Proposed, P5) Get an evening reminder if the card is empty, fill in or correct missed days, and look at week and month views.
 
@@ -97,24 +107,33 @@ Search works like Instagram: type a name, then see the profile and streak, unles
 
 ## Product rules
 
+### Seva
+
+- Seva has a "No seva today" choice. Empty seva still means "not filled in". (Decided, 2026-12-29)
+- On an earlier day the app says "No seva that day". (Proposed, in use)
+- When seva is ticked for others to see, they also see "no seva". (Proposed)
+
 ### Mala streak
 
 - Each person sets their own daily mala goal (some 16, some 4). (Decided)
 - A day counts when the person completes their own goal for that day. (Decided)
 - The goal can be changed in settings. People sometimes do more than the goal. (Decided)
 - The streak is the number of counting days in a row, ending today or yesterday, so an unfinished today does not break it. A day with no card, or below the goal, breaks it. (Proposed, T4)
-- (Proposed, P12) A new goal applies from today's card onwards, today included. Earlier days keep the goal they had.
+- (Proposed, in use, P12) A new goal applies from today's card onwards, today included. Earlier days keep the goal they had.
+- (Proposed, in use, P19) The goal starts at 16 until the person changes it.
 - (Proposed, P5) Extra rounds do not carry over to another day.
 - Filling a missed day repairs the streak, so a broken streak can be fixed later. (Decided, 2026-12-29, P6)
-- (Proposed, P6) There is no time limit on filling a missed day.
+- (Proposed, in use, P6) There is no time limit on filling a missed day. Any earlier day can be opened.
 
 ### Days and times
 
 - The day changes at 2 am, so filling the card at 12:40 am still counts for the day before. (Decided, 2026-12-29, P10)
-- (Proposed, P10) The 2 am is in the person's own time zone. The date is always shown and can be changed.
+- (Proposed, in use, P10) The 2 am is in the person's own time zone (the app reads the phone's own clock). The date is always shown, and another day can be opened.
 - Sleep time on a card is the night before that morning, so the whole card can be filled in one evening. (Decided, 2026-12-29, P11)
-- (Proposed, P11) A time of 12:00 noon or later belongs to the evening before the card date. A time before noon belongs to the card date itself. Example: slept 00:30 on 5 January and woke 05:00 on 5 January, so both go on the 5 January card.
+- (Proposed, in use, P11) A time of 12:00 noon or later belongs to the evening before the card date. A time before noon belongs to the card date itself. Example: slept 00:30 on 5 January and woke 05:00 on 5 January, so both go on the 5 January card.
 - The meaning of sleep time is decided and must not change once real data exists.
+- (Proposed, in use, P20) The app refuses a wake time that is not after the bed time, and a night of 16 hours or more, because am and pm are then most likely mixed up.
+- (Proposed, in use, P21) A reading or lecture entry needs a time. 0 is allowed.
 
 ### Visibility and sharing
 
@@ -184,40 +203,45 @@ Columns: **You**; **Helper** = your active mentor or counsellor; **Friend** = an
 
 An ID can appear both in the table above and in the one below, when only part of it is decided.
 
+Also decided (2026-12-29), without a P number: seva has a "No seva today" choice, and empty seva still means "not filled in". See [Seva](#seva).
+
 ## Proposed
 
 Suggestions that wait for a yes or no. The technical proposals T1 onwards are listed in the [technical overview](tech-overview.md#proposed-and-open).
 
 | ID | Proposal |
 |----|----------|
-| P1 | Build with Expo, TypeScript and React Native Paper, and keep data on the phone in SQLite (a small database inside the phone). |
+| P1 | Build with Expo, TypeScript and React Native Paper, and keep data on the phone in SQLite (a small database inside the phone). **In use.** |
 | P2 | The item checkboxes start unticked (the streak is separate: see Q9). With visibility off, the name (only the name) still appears in search. |
 | P3 | The old counsellor stays until the new one accepts, then the swap happens in one step. Other waiting counsellor requests are cancelled. The old counsellor's link ends and they do not become a mentor automatically. |
 | P4 | Either side can remove a link at any time. Access stops at the next request. What was already read or photographed cannot be taken back. |
-| P5 | Evening reminder on the phone if today's card is empty. Filling in or correcting missed days. Week and month views. Comments by a mentor or counsellor on a day. Extra rounds do not carry over. |
-| P6 | There is no time limit on filling a missed day. |
+| P5 | Evening reminder on the phone if today's card is empty. Filling in or correcting missed days. Week and month views. Comments by a mentor or counsellor on a day. Extra rounds do not carry over. **In use** only for filling in and correcting earlier days. |
+| P6 | There is no time limit on filling a missed day. **In use:** any earlier day can be opened. |
 | P8 | Friends see ticked items for the last 7 days only, plus the streak number. |
 | P9 | Ticking lecture hearing shares its notes and link too. Wake and sleep is one checkbox. The checkboxes then match the whiteboard: rounds, reading and book, lecture hearing, seva, wake and sleep, phone waste. |
-| P10 | The 2 am is in the person's own time zone. The date is always shown and can be changed. |
-| P11 | The noon rule: a sleep time of 12:00 or later belongs to the evening before; earlier belongs to the card date itself. |
-| P12 | A new goal applies from today's card onwards, today included. |
+| P10 | The 2 am is in the person's own time zone. The date is always shown and can be changed. **In use:** the phone's own clock; the date is always shown and another day can be opened. |
+| P11 | The noon rule: a sleep time of 12:00 or later belongs to the evening before; earlier belongs to the card date itself. **In use.** |
+| P12 | A new goal applies from today's card onwards, today included. **In use.** |
 | P13 | Mentor can only be linked as mentor; counsellor as counsellor or mentor; devotee as neither. Mentors and counsellors can have their own. Role can be changed in settings, but not while links exist that the new role could not have. |
 | P14 | Who may delete a comment (the owner or the writer). The writer loses access to it when the link ends. |
 | P15 | No push notifications (messages sent to the phone from a server) in the first version. Requests and comments show when the app is opened. The evening reminder is made by the phone itself. |
 | P16 | Delete my account in Settings removes profile, cards, links and comments. No export of own data in the first version. |
-| P17 | Empty and zero differ: empty means not filled in, 0 means did none. |
+| P17 | Empty and zero differ: empty means not filled in, 0 means did none. **In use.** |
 | P18 | How Google sign-in works in the first version: through the phone's browser, not Android's own account picker. |
+| P19 | The daily goal starts at 16 until the person changes it. **In use.** |
+| P20 | The app refuses a wake time that is not after the bed time, and a night of 16 hours or more, because am and pm are then most likely mixed up. **In use.** |
+| P21 | A reading or lecture entry needs a time. 0 is allowed. **In use.** |
 
 ## Open questions
 
 | ID | Question |
 |----|----------|
-| Q1 | Does the counsellor want hours and rounds, or marks? Raw values are stored, so marks can be worked out later without changing old data. |
-| Q2 | App name, Android package name (the app's permanent ID; changing it after release means everyone reinstalls), which GitHub account owns the repository, and which Supabase region. |
+| Q1 | Does the counsellor want hours and rounds, or marks? Raw values are stored, so marks can be worked out later without changing old data. **In use:** the app stores raw values. |
+| Q2 | App name and Android package name (the app's permanent ID; changing it after release means everyone reinstalls): the app uses "Sadhana" and `com.devarctik.sadhana` as working choices, to be confirmed before the first release. Which Supabase region is unanswered. The GitHub account is settled in practice: the [public repository](https://github.com/dev-arctik/sadhana-tracker) is under `dev-arctik`. |
 | Q3 | How are two people with the same name told apart in search? Many devotees share names. A temple or city line would help, but then what shows when visibility is off? |
 | Q4 | Anyone can register as counsellor or mentor with no proof. Is the devotee's own "accept" enough? |
 | Q5 | After a declined request, may the person ask again? Is a block button needed? The draft database allows asking again. |
-| Q6 | For seva, is a description with optional minutes right? The draft requires the description and makes minutes optional. |
+| Q6 | For seva, is a description with optional minutes right? The draft requires the description and makes minutes optional. **In use** as drafted. "No seva today" is decided (see [Seva](#seva)). |
 | Q7 | Will minors use the app? If yes, being findable by name by default needs a second look. |
 | Q8 | Who pays for and holds the accounts: Google developer verification ($25, or free for up to 50 devices), Supabase, GitHub, and the signing key backups? |
 | Q9 | The streak is visible by default. May a person untick it? The draft database has a streak checkbox, ticked at the start. |
