@@ -49,8 +49,9 @@ create table public.daily_cards (
   card_date           date not null check (card_date between '2000-01-01' and '2100-01-01'),
   mala_goal           smallint not null check (mala_goal between 1 and 200),
   rounds              smallint check (rounds between 0 and 500),
-  wake_time           time,
-  sleep_time          time,
+  -- Postgres also knows 24:00 as a time, which the phone does not.
+  wake_time           time check (wake_time < '24:00'),
+  sleep_time          time check (sleep_time < '24:00'),
   phone_waste_minutes smallint check (phone_waste_minutes between 0 and 1440),
   -- True only when the person said "No seva". False without seva entries still means "not filled in".
   no_seva             boolean not null default false,
@@ -379,9 +380,11 @@ declare
 begin
   if p_date > current_date + 1 then raise exception 'date_in_future'; end if;
   if v_no_seva and jsonb_array_length(coalesce(p_card->'seva', '[]')) > 0 then raise exception 'no_seva_with_entries'; end if;
-  -- The goal that applied on that date; before the first goal, use the first one.
-  select g.goal into v_goal from public.mala_goals g where g.owner_id = v_me
-  order by (g.starts_on <= p_date) desc, abs(g.starts_on - p_date) limit 1;
+  -- A new card gets the goal it has on the phone, so both judge the day in the same way. Without one, it is the goal that applied on that date, or before the first goal the first one.
+  -- A card that exists keeps its goal, because an old phone could otherwise bring back an old goal. Only set_mala_goal changes it.
+  v_goal := coalesce((p_card->>'mala_goal')::smallint, (
+    select g.goal from public.mala_goals g where g.owner_id = v_me
+    order by (g.starts_on <= p_date) desc, abs(g.starts_on - p_date) limit 1));
 
   insert into public.daily_cards as c
     (owner_id, card_date, mala_goal, rounds, wake_time, sleep_time, phone_waste_minutes, edited_at)

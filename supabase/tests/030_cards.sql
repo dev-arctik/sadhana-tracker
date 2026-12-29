@@ -56,6 +56,23 @@ select matches(tests.does('devotee', format('insert into public.mala_goals (owne
   from unnest(array['4714-11-24 BC', '-infinity', 'infinity']) day;
 select is(tests.sees('stranger', $$select mala_streak from public.search_people('damo')$$), '(0)', 'and the search of other people still works');
 
+select matches(tests.save(format('{"%s": "24:00"}', field)::jsonb), '^refused', field || ' cannot be 24:00') from unnest(array['wake_time', 'sleep_time']) field;
+select matches(tests.does('devotee', format('update public.daily_cards set %I = ''24:00'' where card_date = %L', field, tests.day())), '^refused', field || ' cannot be 24:00 by a direct write either')
+  from unnest(array['wake_time', 'sleep_time']) field;
+select is(tests.save('{"wake_time": "00:00", "sleep_time": "23:59"}'), '(t)', 'the first and the last minute of a day are allowed');
+
+-- The goal of a card.
+create function tests.goal_of(ago integer) returns text language sql as $$
+  select tests.sees('devotee', format('select mala_goal from public.daily_cards where card_date = %L', tests.day(ago))) $$;
+select is(tests.save('{"rounds": 8, "mala_goal": 8}', now(), 20), '(t)', 'a new card can bring its goal');
+select is(tests.goal_of(20), '(8)', 'and keeps it, although the goal of that day was 16');
+select is(tests.save('{"rounds": 9, "mala_goal": 4}', now(), 20), '(t)', 'a card that exists can be saved with another goal in it');
+select is(tests.goal_of(20), '(8)', 'but its goal stays');
+select is(tests.save('{"rounds": 9}', now(), 21), '(t)', 'a new card without a goal can be saved');
+select is(tests.goal_of(21), '(16)', 'and gets the goal of that day');
+select matches(tests.save(format('{"mala_goal": %s}', goal)::jsonb, now(), 22), '^refused', 'a goal of ' || goal || ' is refused') from unnest(array['0', '201', '"many"']) goal;
+select is(tests.does('devotee', format('delete from public.daily_cards where card_date in (%L, %L)', tests.day(20), tests.day(21))), '2', 'these cards go again');
+
 -- Goals.
 select is(tests.sees('devotee', format('select public.set_mala_goal(4::smallint, %L)', tests.day())), '("")', 'the goal can be changed');
 select is(tests.sees('devotee', 'select mala_goal from public.daily_cards order by card_date'), '(16) (4)', 'it counts from that day on, old cards keep theirs');
