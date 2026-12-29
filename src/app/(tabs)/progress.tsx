@@ -1,12 +1,47 @@
 // src/app/(tabs)/progress.tsx
-// Progress tab: will show the mala streak and the week and month views (phase 3 of the build plan).
-import { ComingSoon } from '@/ui/coming-soon';
+// Progress tab: the week or the month, back to any earlier one.
+import { useState } from 'react';
+import { StyleSheet, View } from 'react-native';
+
+import { MonthView } from '@/features/progress/month-view';
+import { WeekView } from '@/features/progress/week-view';
+import { addDays, addMonths, monthDays, monthOf } from '@/lib/dates';
+import { useToday } from '@/lib/use-today';
+import type { Step } from '@/ui/period-row';
 import { Screen } from '@/ui/screen';
+import { Segments } from '@/ui/segments';
+
+const VIEWS = [
+  { value: 'week', label: 'Week' },
+  { value: 'month', label: 'Month' },
+] as const;
+
+const SIDE = 16;
 
 export default function ProgressScreen() {
+  const today = useToday();
+  const [view, setView] = useState<'week' | 'month'>('week');
+  // One day decides what both views show, so changing the view stays at the same time. Null follows today, also past 2 am.
+  const [chosen, setChosen] = useState<string | null>(null);
+  const endOf = (day: string | null) => (day !== null && day < today ? day : today);
+
+  function move(step: Step) {
+    setChosen((now) => {
+      const day = view === 'week' ? addDays(endOf(now), 7 * step) : monthDays(addMonths(monthOf(endOf(now)), step)).at(-1)!;
+      return day < today ? day : null;
+    });
+  }
+
+  const period = { end: endOf(chosen), today, onMove: move };
+
   return (
-    <Screen title="Progress">
-      <ComingSoon icon="chart-bar" title="Your streak goes here" text="See how your week and month are going once you start filling your card." />
+    <Screen title="Progress" fullWidth>
+      <View style={styles.content}>
+        <Segments choices={[...VIEWS]} value={view} onChoose={setView} />
+        {view === 'week' ? <WeekView {...period} sides={SIDE * 2} /> : <MonthView {...period} />}
+      </View>
     </Screen>
   );
 }
+
+const styles = StyleSheet.create({ content: { paddingHorizontal: SIDE, gap: 16 } });

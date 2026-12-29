@@ -4,11 +4,15 @@ import { useSyncExternalStore } from 'react';
 
 import { ValueProblem } from './limits';
 import { cardStore as store } from './stores';
+import { total } from './summary';
 import type { CardValues } from './types';
 
 export const useCard = (date: string) => useSyncExternalStore(store.subscribe, () => store.getCard(date));
 
 export const useAllRounds = () => useSyncExternalStore(store.subscribe, store.getAllRounds);
+
+// The reading time of several days together. Null when none of them has any.
+export const useReadingMinutes = (days: string[]) => useSyncExternalStore(store.subscribe, () => total(days.flatMap((day) => store.getCard(day).reading)));
 
 export const useGoal = (date: string) => useSyncExternalStore(store.subscribe, () => store.getGoal(date));
 
