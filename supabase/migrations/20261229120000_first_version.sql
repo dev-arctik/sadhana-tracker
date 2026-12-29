@@ -165,6 +165,12 @@ language sql stable security definer set search_path = '' as $$
     or private.is_active_helper(p_person));
 $$;
 
+-- A mentor or a counsellor can be a mentor, and only a counsellor can be a counsellor.
+create function private.can_help(p_role public.app_role, p_kind public.link_kind) returns boolean
+language sql immutable set search_path = '' as $$
+  select coalesce(p_role = 'counsellor' or (p_role = 'mentor' and p_kind = 'mentor'), false);
+$$;
+
 -- The owner can only reply: the helper must have written in this conversation first, and the link must still be active.
 create function private.may_reply(p_card_date date, p_helper uuid) returns boolean
 language sql stable security definer set search_path = '' as $$
@@ -352,15 +358,16 @@ begin
     where f.owner_id = any (p_people) and private.may_see(f.owner_id);
 end $$;
 
--- A role change is refused while the person still has devotees the new role could not have.
+-- A role change is refused while the person still has devotees the new role could not have, or has asked for one.
+-- Requests from others do not count, or a stranger's request could keep somebody from changing their role. answer_link checks the role again.
 create function private.change_role(p_role public.app_role)
 returns void language plpgsql security definer set search_path = '' as $$
 declare v_me uuid := auth.uid();
 begin
   perform 1 from public.profiles where id = v_me for update;
   if exists (select 1 from public.mentor_links l
-             where l.helper_id = v_me and l.status in ('pending', 'active')
-               and (p_role = 'devotee' or (p_role = 'mentor' and l.kind = 'counsellor'))) then
+             where l.helper_id = v_me and (l.status = 'active' or (l.status = 'pending' and l.requested_by = v_me))
+               and not private.can_help(p_role, l.kind)) then
     raise exception 'end_links_first';
   end if;
   update public.profiles set role = p_role where id = v_me;
@@ -491,6 +498,7 @@ language sql stable security invoker set search_path = '' as $$
 $$;
 
 -- Either side starts a link. p_i_am_devotee says which side the caller is on.
+-- A refusal must not tell what a hidden profile hides: the role, or that there is a counsellor. Such a request waits like any other, and answer_link checks the rules.
 create function private.request_link(p_other uuid, p_kind public.link_kind, p_i_am_devotee boolean)
 returns uuid language plpgsql security definer set search_path = '' as $$
 declare
@@ -498,16 +506,18 @@ declare
   v_devotee uuid := case when p_i_am_devotee then v_me else p_other end;
   v_helper  uuid := case when p_i_am_devotee then p_other else v_me end;
   v_role public.app_role;
+  v_seen boolean;
   v_id uuid;
 begin
   if v_me is null then raise exception 'not_signed_in'; end if;
   -- Locks both people in a fixed order, so two actions at once cannot break the rules.
   perform 1 from public.profiles where id in (v_devotee, v_helper) order by id for update;
   select role into v_role from public.profiles where id = v_helper;
-  if v_role is null or v_role = 'devotee' or (p_kind = 'counsellor' and v_role <> 'counsellor') then
+  v_seen := private.may_see(p_other);
+  if v_role is null or (not private.can_help(v_role, p_kind) and (v_seen or v_helper = v_me)) then
     raise exception 'helper_role_not_allowed';
   end if;
-  if not p_i_am_devotee and p_kind = 'counsellor' and exists (
+  if v_seen and not p_i_am_devotee and p_kind = 'counsellor' and exists (
       select 1 from public.mentor_links where devotee_id = v_devotee and kind = 'counsellor' and status = 'active') then
     raise exception 'counsellor_place_taken';
   end if;
@@ -516,7 +526,8 @@ begin
   return v_id;
 end $$;
 
--- Only the side that did not ask can accept or decline.
+-- Only the side that did not ask can accept or decline. Declining always works. A refusal to accept is only ever about the one who answers, so it tells nobody else anything:
+-- the role is that of a helper who was asked, because a helper who asked cannot change the role while the request waits.
 create function private.answer_link(p_link uuid, p_accept boolean)
 returns void language plpgsql security definer set search_path = '' as $$
 declare v_me uuid := auth.uid(); l public.mentor_links;
@@ -531,6 +542,9 @@ begin
   if not p_accept then
     update public.mentor_links set status = 'declined', closed_at = now(), closed_by = v_me where id = p_link;
     return;
+  end if;
+  if not private.can_help((select role from public.profiles where id = l.helper_id), l.kind) then
+    raise exception 'helper_role_not_allowed';
   end if;
   if l.kind = 'counsellor' then
     -- A request the devotee did not start can never push out the present counsellor.
