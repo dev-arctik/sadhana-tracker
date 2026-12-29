@@ -1,0 +1,63 @@
+// src/app/day/[date]/index.tsx
+// The card of one earlier day. Rounds open for correction with a button, so an old day is not changed by accident.
+import { router } from 'expo-router';
+import { useState } from 'react';
+import { StyleSheet, View } from 'react-native';
+import { Button, Divider, Text, useTheme } from 'react-native-paper';
+
+import { CardRows } from '@/features/card/card-rows';
+import { DayPicker } from '@/features/card/day-picker';
+import { ProgressBar } from '@/features/card/progress-bar';
+import { RoundsBox } from '@/features/card/rounds-box';
+import { RoundsCounter } from '@/features/card/rounds-counter';
+import { sayRounds } from '@/features/card/summary';
+import { useCard } from '@/features/card/use-card';
+import { type CardDay, withCardDate } from '@/features/card/with-card-date';
+import { longDate } from '@/lib/dates';
+import { Page } from '@/ui/page';
+
+function PastDayScreen({ date, today }: CardDay) {
+  const { colors } = useTheme();
+  const card = useCard(date);
+  const [correcting, setCorrecting] = useState(false);
+
+  // Takes the place of the day shown now, so Back always returns to Today.
+  const choose = (day: string) => (day === today ? router.dismissTo('/') : router.replace({ pathname: '/day/[date]', params: { date: day } }));
+
+  return (
+    <Page title={longDate(date, today)} fullWidth action={<DayPicker day={date} today={today} onChoose={choose} />}>
+      <RoundsBox
+        action={
+          <Button compact onPress={() => setCorrecting(!correcting)} labelStyle={styles.button}>
+            {correcting ? 'Done' : card.rounds === null ? 'Add' : 'Correct'}
+          </Button>
+        }>
+        {correcting ? (
+          <RoundsCounter card={card} />
+        ) : (
+          <>
+            <View style={styles.numbers}>
+              {card.rounds !== null && <Text style={styles.done}>{card.rounds}</Text>}
+              <Text style={[styles.goal, { color: colors.onSurfaceVariant }]}>{card.rounds === null ? `Goal ${card.malaGoal} rounds` : `of ${card.malaGoal} rounds`}</Text>
+              <Text style={styles.line}>{sayRounds(card, 'short')}</Text>
+            </View>
+            <ProgressBar card={card} />
+          </>
+        )}
+      </RoundsBox>
+      <Divider style={styles.divider} />
+      <CardRows card={card} />
+    </Page>
+  );
+}
+
+export default withCardDate(PastDayScreen);
+
+const styles = StyleSheet.create({
+  button: { fontSize: 16, lineHeight: 22, fontWeight: '600' },
+  numbers: { flexDirection: 'row', alignItems: 'baseline', gap: 8 },
+  done: { fontSize: 44, lineHeight: 50, fontWeight: '600' },
+  goal: { flex: 1, fontSize: 16, lineHeight: 22 },
+  line: { fontSize: 16, lineHeight: 22, fontWeight: '600' },
+  divider: { marginTop: 14, marginBottom: 4 },
+});

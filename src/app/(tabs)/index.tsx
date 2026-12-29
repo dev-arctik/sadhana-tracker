@@ -1,12 +1,43 @@
 // src/app/(tabs)/index.tsx
-// Today tab: will hold the daily sadhana card (phase 2 of the build plan).
-import { ComingSoon } from '@/ui/coming-soon';
+// Today tab: the daily card of the current sadhana day, with a way to open earlier days.
+import { StyleSheet } from 'react-native';
+import { IconButton, useTheme } from 'react-native-paper';
+
+import { CardRows } from '@/features/card/card-rows';
+import { DayPicker, openDay } from '@/features/card/day-picker';
+import { RoundsBox } from '@/features/card/rounds-box';
+import { RoundsCounter } from '@/features/card/rounds-counter';
+import { useCard } from '@/features/card/use-card';
+import { WeekStrip } from '@/features/card/week-strip';
+import { addDays, longDate } from '@/lib/dates';
+import { useToday } from '@/lib/use-today';
 import { Screen } from '@/ui/screen';
 
 export default function TodayScreen() {
+  const { colors } = useTheme();
+  const today = useToday();
+  const card = useCard(today);
+
   return (
-    <Screen title="Today">
-      <ComingSoon icon="white-balance-sunny" title="Your daily card goes here" text="Rounds, reading, hearing, seva, sleep and phone time, all in one place." />
+    <Screen
+      title="Today"
+      subtitle={longDate(today, today)}
+      fullWidth
+      actions={
+        <>
+          <IconButton icon="chevron-left" size={28} iconColor={colors.onSurfaceVariant} accessibilityLabel="Previous day" onPress={() => openDay(addDays(today, -1), today)} style={styles.button} />
+          <DayPicker day={today} today={today} onChoose={(day) => openDay(day, today)} />
+        </>
+      }>
+      <RoundsBox>
+        <RoundsCounter key={today} card={card} />
+        <WeekStrip today={today} />
+      </RoundsBox>
+      <CardRows card={card} />
     </Screen>
   );
 }
+
+const styles = StyleSheet.create({
+  button: { width: 48, height: 48, margin: 0 },
+});

@@ -6,6 +6,11 @@ import type { CardValues, Draft, Hearing, Reading, Seva } from './types';
 
 export const LIMITS = { rounds: 500, minutes: 1440, goal: 200, entries: 20, book: 200, notes: 2000, link: 500, seva: 300 };
 
+// Thrown when a value may not be saved. Its message is written for the person using the app.
+export class ValueProblem extends Error {}
+
+export const TOO_MANY = `You can add up to ${LIMITS.entries} for one day.`;
+
 // Counts letters the way the database does. JavaScript's own length counts an emoji as two.
 const letters = (text: string) => [...text].length;
 
@@ -45,7 +50,7 @@ export function checkTimes(sleepTime: string | null, wakeTime: string | null): s
 }
 
 function checkEntries<Entry>(entries: Entry[], check: (entry: Entry) => string | null): string | null {
-  if (entries.length > LIMITS.entries) return `You can add up to ${LIMITS.entries} for one day.`;
+  if (entries.length > LIMITS.entries) return TOO_MANY;
   return entries.map(check).find((message) => message !== null) ?? null;
 }
 

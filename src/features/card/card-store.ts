@@ -4,7 +4,7 @@
 import { sadhanaDay } from '@/lib/dates';
 import type { Db } from '@/lib/db/types';
 
-import { checkCard, checkGoal } from './limits';
+import { checkCard, checkGoal, ValueProblem } from './limits';
 import type { Card, CardValues, Hearing, Reading, Seva } from './types';
 
 const DEFAULT_GOAL = 16;
@@ -122,7 +122,7 @@ export function createCardStore(db: Db, now: () => Date = () => new Date()) {
         const before = readCard(date);
         const after = { ...before, ...change };
         const problem = checkCard(after);
-        if (problem) throw new Error(problem);
+        if (problem) throw new ValueProblem(problem);
         if (JSON.stringify(after) !== JSON.stringify(before)) writeCard(after);
       });
       changed();
@@ -131,7 +131,7 @@ export function createCardStore(db: Db, now: () => Date = () => new Date()) {
     // A new goal counts from today's card on. Earlier days keep the goal they had (P12).
     setGoal(goal: number) {
       const problem = checkGoal(goal);
-      if (problem) throw new Error(problem);
+      if (problem) throw new ValueProblem(problem);
       const today = sadhanaDay(now());
       db.withTransactionSync(() => {
         // A goal that starts later can only come from a phone whose clock was once ahead. It would hide the goal chosen now, so it goes.
