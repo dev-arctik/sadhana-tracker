@@ -48,7 +48,7 @@ Do not remove the app before that, or this card is lost.`,
   const several = say([AHEAD, '2027-01-02']);
   expect(several).toContain('Those days have not come yet, so the cards cannot be sent.');
   expect(several).toContain('They are sent when those days have come and you are signed in here again with the same Google account.');
-  expect(say([AHEAD], 8, false, true)).toContain('Those days have not come yet, so they cannot be sent.');
+  expect(say([AHEAD], 8, false, true)).toContain('They are for days that have not come yet, so they cannot be sent.');
   expect(say([], 8, false, true)).toContain('It is for a day that has not come yet, so it cannot be sent. If you sign out now, your goal of 8 rounds stays on this phone. It is sent when that day has come and you are signed in here again');
 });
 

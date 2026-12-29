@@ -30,9 +30,10 @@ export function sayLeft(left: Left, today: string): { title: string; text: strin
       text: [`${isAhead ? 'It is for a day that has not come yet, so it cannot be sent. ' : ''}If you sign out now, your ${sayGoal(goal)} stays on this phone. It is sent ${back}`],
     };
   }
-  const cards = days.length === 1 ? 'the card' : 'the cards';
+  // The window does not name the day of the goal, so "those days" would not be clear there.
+  const notYet = goal === null ? `${isOne ? 'That day has' : 'Those days have'} not come yet, so ${isOne ? 'the card' : 'the cards'} cannot be sent.` : 'They are for days that have not come yet, so they cannot be sent.';
   const why = isAhead
-    ? `${isOne ? 'That day has' : 'Those days have'} not come yet, so ${goal === null ? cards : 'they'} cannot be sent.`
+    ? notYet
     : offline
       ? `There is no internet to send ${isOne ? 'it' : 'them'}.`
       : `${isOne ? 'It' : 'They'} could not be sent right now.`;
