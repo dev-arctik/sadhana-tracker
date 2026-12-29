@@ -1,5 +1,6 @@
 // src/features/streak/streak-label.tsx
 // The flame with the length of the mala streak: small in the rounds box on the Today tab, large at the top of the Progress tab.
+// Without a streak it shows nothing, so a missed day is never announced.
 import { StyleSheet, View } from 'react-native';
 import { Icon, Text, useTheme } from 'react-native-paper';
 
@@ -12,9 +13,11 @@ export function StreakLabel({ today, large }: { today: string; large?: boolean }
   const { colors } = useTheme();
   const streak = malaStreak(useAllRounds(), today);
 
+  if (streak === 0) return null;
+
   return (
     <View style={styles.row}>
-      <Icon source="fire" size={large ? 28 : 20} color={streak === 0 ? colors.onSurfaceVariant : colors.tertiary} />
+      <Icon source="fire" size={large ? 28 : 20} color={colors.tertiary} />
       <Text variant={large ? 'titleLarge' : 'titleMedium'}>{sayStreak(streak)}</Text>
     </View>
   );

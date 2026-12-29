@@ -97,7 +97,7 @@ describe('through the real store', () => {
 });
 
 test('what a streak says', () => {
-  expect([0, 1, 2, 365].map(sayStreak)).toEqual(['No streak yet', '1-day streak', '2-day streak', '365-day streak']);
+  expect([1, 2, 365].map(sayStreak)).toEqual(['1-day streak', '2-day streak', '365-day streak']);
 });
 
 describe('the numbers of a month', () => {

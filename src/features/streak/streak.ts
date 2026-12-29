@@ -22,8 +22,7 @@ export function malaStreak(all: AllRounds, today: string): number {
   return streak;
 }
 
-// 0 says "yet", so a new or a broken streak sounds like a beginning and not like a loss.
-export const sayStreak = (streak: number) => (streak === 0 ? 'No streak yet' : `${streak}-day streak`);
+export const sayStreak = (streak: number) => `${streak}-day streak`;
 
 // counted leaves out the days before the person's first filled day, and today as long as its goal is not met. rounds is null when nothing was filled in.
 export function monthNumbers(all: AllRounds, month: string, today: string): { met: number; counted: number; rounds: number | null } {
