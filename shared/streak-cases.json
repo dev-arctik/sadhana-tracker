@@ -1,0 +1,492 @@
+{
+  "about": "Cases for the mala streak: days in a row with rounds >= that card's own mala_goal, ending today or yesterday. The app (src/features/streak) and the server function private.mala_streak must both pass every case. card_date, mala_goal and rounds are the column names of daily_cards; a rounds of null means not filled in.",
+  "cases": [
+    {
+      "name": "no cards at all",
+      "today": "2026-12-29",
+      "streak": 0,
+      "cards": []
+    },
+    {
+      "name": "today met and nothing before",
+      "today": "2026-12-29",
+      "streak": 1,
+      "cards": [
+        {"card_date": "2026-12-29", "mala_goal": 16, "rounds": 16}
+      ]
+    },
+    {
+      "name": "today and the days before met",
+      "today": "2026-12-29",
+      "streak": 4,
+      "cards": [
+        {"card_date": "2026-12-26", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2026-12-27", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2026-12-28", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2026-12-29", "mala_goal": 16, "rounds": 16}
+      ]
+    },
+    {
+      "name": "today below the goal does not break the days before",
+      "today": "2026-12-29",
+      "streak": 3,
+      "cards": [
+        {"card_date": "2026-12-26", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2026-12-27", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2026-12-28", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2026-12-29", "mala_goal": 16, "rounds": 12}
+      ]
+    },
+    {
+      "name": "today has no card yet",
+      "today": "2026-12-29",
+      "streak": 3,
+      "cards": [
+        {"card_date": "2026-12-26", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2026-12-27", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2026-12-28", "mala_goal": 16, "rounds": 16}
+      ]
+    },
+    {
+      "name": "today has a card with empty rounds",
+      "today": "2026-12-29",
+      "streak": 3,
+      "cards": [
+        {"card_date": "2026-12-26", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2026-12-27", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2026-12-28", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2026-12-29", "mala_goal": 16, "rounds": null}
+      ]
+    },
+    {
+      "name": "today has 0 rounds",
+      "today": "2026-12-29",
+      "streak": 3,
+      "cards": [
+        {"card_date": "2026-12-26", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2026-12-27", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2026-12-28", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2026-12-29", "mala_goal": 16, "rounds": 0}
+      ]
+    },
+    {
+      "name": "today below the goal and nothing before",
+      "today": "2026-12-29",
+      "streak": 0,
+      "cards": [
+        {"card_date": "2026-12-29", "mala_goal": 16, "rounds": 15}
+      ]
+    },
+    {
+      "name": "today and yesterday both without a card",
+      "today": "2026-12-29",
+      "streak": 0,
+      "cards": [
+        {"card_date": "2026-12-20", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2026-12-21", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2026-12-22", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2026-12-23", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2026-12-24", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2026-12-25", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2026-12-26", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2026-12-27", "mala_goal": 16, "rounds": 16}
+      ]
+    },
+    {
+      "name": "today and yesterday both below the goal",
+      "today": "2026-12-29",
+      "streak": 0,
+      "cards": [
+        {"card_date": "2026-12-20", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2026-12-21", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2026-12-22", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2026-12-23", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2026-12-24", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2026-12-25", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2026-12-26", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2026-12-27", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2026-12-28", "mala_goal": 16, "rounds": 15},
+        {"card_date": "2026-12-29", "mala_goal": 16, "rounds": 15}
+      ]
+    },
+    {
+      "name": "yesterday missed but today met starts at 1",
+      "today": "2026-12-29",
+      "streak": 1,
+      "cards": [
+        {"card_date": "2026-12-20", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2026-12-21", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2026-12-22", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2026-12-23", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2026-12-24", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2026-12-25", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2026-12-26", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2026-12-27", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2026-12-29", "mala_goal": 16, "rounds": 16}
+      ]
+    },
+    {
+      "name": "a day without a card breaks it",
+      "today": "2026-12-29",
+      "streak": 4,
+      "cards": [
+        {"card_date": "2026-12-20", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2026-12-21", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2026-12-22", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2026-12-23", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2026-12-24", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2026-12-26", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2026-12-27", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2026-12-28", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2026-12-29", "mala_goal": 16, "rounds": 16}
+      ]
+    },
+    {
+      "name": "the same days with the missed day filled in",
+      "today": "2026-12-29",
+      "streak": 10,
+      "cards": [
+        {"card_date": "2026-12-20", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2026-12-21", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2026-12-22", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2026-12-23", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2026-12-24", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2026-12-26", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2026-12-27", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2026-12-28", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2026-12-29", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2026-12-25", "mala_goal": 16, "rounds": 16}
+      ]
+    },
+    {
+      "name": "a day with empty rounds breaks it",
+      "today": "2026-12-29",
+      "streak": 4,
+      "cards": [
+        {"card_date": "2026-12-20", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2026-12-21", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2026-12-22", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2026-12-23", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2026-12-24", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2026-12-26", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2026-12-27", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2026-12-28", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2026-12-29", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2026-12-25", "mala_goal": 16, "rounds": null}
+      ]
+    },
+    {
+      "name": "a day with 0 rounds breaks it",
+      "today": "2026-12-29",
+      "streak": 4,
+      "cards": [
+        {"card_date": "2026-12-20", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2026-12-21", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2026-12-22", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2026-12-23", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2026-12-24", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2026-12-26", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2026-12-27", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2026-12-28", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2026-12-29", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2026-12-25", "mala_goal": 16, "rounds": 0}
+      ]
+    },
+    {
+      "name": "one round below the goal breaks it",
+      "today": "2026-12-29",
+      "streak": 4,
+      "cards": [
+        {"card_date": "2026-12-20", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2026-12-21", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2026-12-22", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2026-12-23", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2026-12-24", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2026-12-26", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2026-12-27", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2026-12-28", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2026-12-29", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2026-12-25", "mala_goal": 16, "rounds": 15}
+      ]
+    },
+    {
+      "name": "extra rounds count as one day and do not carry over",
+      "today": "2026-12-29",
+      "streak": 2,
+      "cards": [
+        {"card_date": "2026-12-26", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2026-12-27", "mala_goal": 16, "rounds": 15},
+        {"card_date": "2026-12-28", "mala_goal": 16, "rounds": 64},
+        {"card_date": "2026-12-29", "mala_goal": 16, "rounds": 17}
+      ]
+    },
+    {
+      "name": "a higher goal from today on leaves earlier days as they were",
+      "today": "2026-12-29",
+      "streak": 4,
+      "cards": [
+        {"card_date": "2026-12-26", "mala_goal": 4, "rounds": 4},
+        {"card_date": "2026-12-27", "mala_goal": 4, "rounds": 4},
+        {"card_date": "2026-12-28", "mala_goal": 4, "rounds": 4},
+        {"card_date": "2026-12-29", "mala_goal": 16, "rounds": 16}
+      ]
+    },
+    {
+      "name": "after a higher goal the old number is not enough today",
+      "today": "2026-12-29",
+      "streak": 3,
+      "cards": [
+        {"card_date": "2026-12-26", "mala_goal": 4, "rounds": 4},
+        {"card_date": "2026-12-27", "mala_goal": 4, "rounds": 4},
+        {"card_date": "2026-12-28", "mala_goal": 4, "rounds": 4},
+        {"card_date": "2026-12-29", "mala_goal": 16, "rounds": 4}
+      ]
+    },
+    {
+      "name": "a lower goal does not repair an earlier day",
+      "today": "2026-12-29",
+      "streak": 2,
+      "cards": [
+        {"card_date": "2026-12-26", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2026-12-27", "mala_goal": 16, "rounds": 8},
+        {"card_date": "2026-12-28", "mala_goal": 8, "rounds": 8},
+        {"card_date": "2026-12-29", "mala_goal": 8, "rounds": 8}
+      ]
+    },
+    {
+      "name": "a goal of 1",
+      "today": "2026-12-29",
+      "streak": 2,
+      "cards": [
+        {"card_date": "2026-12-28", "mala_goal": 1, "rounds": 1},
+        {"card_date": "2026-12-29", "mala_goal": 1, "rounds": 1}
+      ]
+    },
+    {
+      "name": "over the end of a month with 30 days",
+      "today": "2026-12-02",
+      "streak": 5,
+      "cards": [
+        {"card_date": "2026-11-28", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2026-11-29", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2026-11-30", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2026-12-01", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2026-12-02", "mala_goal": 16, "rounds": 16}
+      ]
+    },
+    {
+      "name": "over the end of a year",
+      "today": "2027-01-02",
+      "streak": 4,
+      "cards": [
+        {"card_date": "2026-12-30", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2026-12-31", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2027-01-01", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2027-01-02", "mala_goal": 16, "rounds": 16}
+      ]
+    },
+    {
+      "name": "over 29 February in a leap year",
+      "today": "2028-03-01",
+      "streak": 4,
+      "cards": [
+        {"card_date": "2028-02-27", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2028-02-28", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2028-02-29", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2028-03-01", "mala_goal": 16, "rounds": 16}
+      ]
+    },
+    {
+      "name": "29 February missed in a leap year",
+      "today": "2028-03-01",
+      "streak": 1,
+      "cards": [
+        {"card_date": "2028-02-26", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2028-02-27", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2028-02-28", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2028-03-01", "mala_goal": 16, "rounds": 16}
+      ]
+    },
+    {
+      "name": "over the end of February in a normal year",
+      "today": "2027-03-01",
+      "streak": 3,
+      "cards": [
+        {"card_date": "2027-02-27", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2027-02-28", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2027-03-01", "mala_goal": 16, "rounds": 16}
+      ]
+    },
+    {
+      "name": "today is 1 January and still open",
+      "today": "2027-01-01",
+      "streak": 2,
+      "cards": [
+        {"card_date": "2026-12-30", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2026-12-31", "mala_goal": 16, "rounds": 16}
+      ]
+    },
+    {
+      "name": "over the days when clocks change in Europe",
+      "today": "2026-10-26",
+      "streak": 4,
+      "cards": [
+        {"card_date": "2026-10-23", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2026-10-24", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2026-10-25", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2026-10-26", "mala_goal": 16, "rounds": 16}
+      ]
+    },
+    {
+      "name": "over the days when clocks change in America",
+      "today": "2026-11-02",
+      "streak": 4,
+      "cards": [
+        {"card_date": "2026-10-30", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2026-10-31", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2026-11-01", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2026-11-02", "mala_goal": 16, "rounds": 16}
+      ]
+    },
+    {
+      "name": "cards later than today are not counted",
+      "today": "2026-12-29",
+      "streak": 2,
+      "cards": [
+        {"card_date": "2026-12-28", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2026-12-29", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2026-12-30", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2026-12-31", "mala_goal": 16, "rounds": 16}
+      ]
+    },
+    {
+      "name": "a card for tomorrow does not stand in for today and yesterday",
+      "today": "2026-12-29",
+      "streak": 0,
+      "cards": [
+        {"card_date": "2026-12-25", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2026-12-26", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2026-12-27", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2026-12-30", "mala_goal": 16, "rounds": 16}
+      ]
+    },
+    {
+      "name": "cards in any order",
+      "today": "2026-12-29",
+      "streak": 4,
+      "cards": [
+        {"card_date": "2026-12-29", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2026-12-28", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2026-12-27", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2026-12-26", "mala_goal": 16, "rounds": 16}
+      ]
+    },
+    {
+      "name": "a hundred days",
+      "today": "2027-03-10",
+      "streak": 100,
+      "cards": [
+        {"card_date": "2026-12-01", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2026-12-02", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2026-12-03", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2026-12-04", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2026-12-05", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2026-12-06", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2026-12-07", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2026-12-08", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2026-12-09", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2026-12-10", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2026-12-11", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2026-12-12", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2026-12-13", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2026-12-14", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2026-12-15", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2026-12-16", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2026-12-17", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2026-12-18", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2026-12-19", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2026-12-20", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2026-12-21", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2026-12-22", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2026-12-23", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2026-12-24", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2026-12-25", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2026-12-26", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2026-12-27", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2026-12-28", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2026-12-29", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2026-12-30", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2026-12-31", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2027-01-01", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2027-01-02", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2027-01-03", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2027-01-04", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2027-01-05", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2027-01-06", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2027-01-07", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2027-01-08", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2027-01-09", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2027-01-10", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2027-01-11", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2027-01-12", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2027-01-13", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2027-01-14", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2027-01-15", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2027-01-16", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2027-01-17", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2027-01-18", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2027-01-19", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2027-01-20", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2027-01-21", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2027-01-22", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2027-01-23", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2027-01-24", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2027-01-25", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2027-01-26", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2027-01-27", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2027-01-28", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2027-01-29", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2027-01-30", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2027-01-31", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2027-02-01", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2027-02-02", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2027-02-03", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2027-02-04", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2027-02-05", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2027-02-06", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2027-02-07", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2027-02-08", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2027-02-09", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2027-02-10", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2027-02-11", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2027-02-12", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2027-02-13", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2027-02-14", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2027-02-15", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2027-02-16", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2027-02-17", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2027-02-18", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2027-02-19", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2027-02-20", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2027-02-21", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2027-02-22", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2027-02-23", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2027-02-24", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2027-02-25", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2027-02-26", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2027-02-27", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2027-02-28", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2027-03-01", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2027-03-02", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2027-03-03", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2027-03-04", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2027-03-05", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2027-03-06", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2027-03-07", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2027-03-08", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2027-03-09", "mala_goal": 16, "rounds": 16},
+        {"card_date": "2027-03-10", "mala_goal": 16, "rounds": 16}
+      ]
+    }
+  ]
+}

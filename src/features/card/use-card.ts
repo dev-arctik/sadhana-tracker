@@ -8,6 +8,8 @@ import type { CardValues } from './types';
 
 export const useCard = (date: string) => useSyncExternalStore(store.subscribe, () => store.getCard(date));
 
+export const useAllRounds = () => useSyncExternalStore(store.subscribe, store.getAllRounds);
+
 export const useGoal = (date: string) => useSyncExternalStore(store.subscribe, () => store.getGoal(date));
 
 // Returns the message to show, or null when it was saved.

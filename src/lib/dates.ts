@@ -48,6 +48,47 @@ export function longDate(day: string, today: string): string {
   return day.slice(0, 4) === today.slice(0, 4) ? text : `${text} ${date.getFullYear()}`;
 }
 
+// "23 to 29 December", or "30 November to 6 December". The year is added only when the last day is not in this year.
+export function dayRange(from: string, to: string, today: string): string {
+  const [first, last] = [fromDay(from), fromDay(to)];
+  const otherYear = from.slice(0, 4) !== to.slice(0, 4);
+  const start = from.slice(0, 7) === to.slice(0, 7) ? '' : ` ${MONTHS[first.getMonth()]}${otherYear ? ` ${first.getFullYear()}` : ''}`;
+  const end = otherYear || to.slice(0, 4) !== today.slice(0, 4) ? ` ${last.getFullYear()}` : '';
+  return `${first.getDate()}${start} to ${last.getDate()} ${MONTHS[last.getMonth()]}${end}`;
+}
+
+// A month is a text like "2026-12".
+export const monthOf = (day: string) => day.slice(0, 7);
+
+export function addMonths(month: string, count: number): string {
+  const [year, number] = month.split('-').map(Number);
+  const months = year * 12 + number - 1 + count;
+  return `${String(Math.floor(months / 12)).padStart(4, '0')}-${two((months % 12) + 1)}`;
+}
+
+export function monthDays(month: string): string[] {
+  const [year, number] = month.split('-').map(Number);
+  const count = new Date(year, number, 0, 12).getDate();
+  return Array.from({ length: count }, (_, index) => `${month}-${two(index + 1)}`);
+}
+
+// The weeks of a month from Monday to Sunday, as a calendar shows them. Null is a place before the first or after the last day.
+export function monthWeeks(month: string): (string | null)[][] {
+  const days = monthDays(month);
+  const before = (fromDay(days[0]).getDay() + 6) % 7;
+  const places = [...Array<null>(before).fill(null), ...days];
+  const weeks = Math.ceil(places.length / 7);
+  return Array.from({ length: weeks }, (_, week) => Array.from({ length: 7 }, (_, index) => places[week * 7 + index] ?? null));
+}
+
+// "December 2026"
+export function monthName(month: string): string {
+  const [year, number] = month.split('-').map(Number);
+  return `${MONTHS[number - 1]} ${year}`;
+}
+
+export const dayNumber = (day: string) => Number(day.slice(8));
+
 export function shortWeekday(day: string): string {
   return WEEKDAYS[fromDay(day).getDay()].slice(0, 3);
 }

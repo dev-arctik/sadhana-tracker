@@ -16,7 +16,13 @@ export type CardValues = {
   noSeva: boolean;
 };
 
-export type Card = CardValues & { date: string; malaGoal: number };
+// The part of a card that decides whether the goal of that day was met.
+export type DayRounds = { rounds: number | null; malaGoal: number };
+
+// The rounds of every day that has a card, by date.
+export type AllRounds = ReadonlyMap<string, DayRounds>;
+
+export type Card = CardValues & DayRounds & { date: string };
 
 // While a person is still filling in an entry, the time may be missing.
 export type Draft<Entry> = Omit<Entry, 'minutes'> & { minutes: number | null };

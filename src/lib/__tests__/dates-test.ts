@@ -1,6 +1,6 @@
 // src/lib/__tests__/dates-test.ts
 // Tests for the 2 am rule and the date helpers. The automatic check also runs this file in time zones where the clocks change.
-import { addDays, isRealDay, longDate, nextDayChange, sadhanaDay, shortWeekday, toDay } from '../dates';
+import { addDays, addMonths, dayRange, isRealDay, longDate, monthDays, monthName, monthWeeks, nextDayChange, sadhanaDay, shortWeekday, toDay } from '../dates';
 
 const at = (year: number, month: number, date: number, hours: number, minutes = 0, seconds = 0) => new Date(year, month - 1, date, hours, minutes, seconds);
 
@@ -45,6 +45,40 @@ test('knows real days from impossible ones', () => {
   expect(isRealDay('2026-02-29')).toBe(false);
   expect(isRealDay('2026-1-2')).toBe(false);
   expect(isRealDay('hello')).toBe(false);
+});
+
+describe('months', () => {
+  test('moves over the ends of years', () => {
+    expect(['2026-12', '2026-01', '2026-06'].map((month) => addMonths(month, 1))).toEqual(['2027-01', '2026-02', '2026-07']);
+    expect(['2026-12', '2026-01'].map((month) => addMonths(month, -1))).toEqual(['2026-11', '2025-12']);
+    expect(addMonths('2026-01', -25)).toBe('2023-12');
+  });
+
+  test('has the right number of days', () => {
+    expect(['2026-02', '2028-02', '2026-04', '2026-12'].map((month) => monthDays(month).length)).toEqual([28, 29, 30, 31]);
+    expect(monthDays('2028-02').at(-1)).toBe('2028-02-29');
+    expect(monthName('2026-12')).toBe('December 2026');
+  });
+
+  test('puts every day of four years under its own weekday', () => {
+    for (let index = 0; index < 48; index++) {
+      const month = addMonths('2025-01', index);
+      const weeks = monthWeeks(month);
+      expect(weeks.flat().filter(Boolean)).toEqual(monthDays(month));
+      for (const week of weeks) {
+        expect(week).toHaveLength(7);
+        expect(week.some(Boolean)).toBe(true);
+        week.forEach((day, place) => day && expect(shortWeekday(day)).toBe(['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][place]));
+      }
+    }
+  });
+});
+
+test('writes a week as a range', () => {
+  expect(dayRange('2026-12-23', '2026-12-29', '2026-12-29')).toBe('23 to 29 December');
+  expect(dayRange('2026-11-30', '2026-12-06', '2026-12-29')).toBe('30 November to 6 December');
+  expect(dayRange('2025-11-30', '2025-12-06', '2026-12-29')).toBe('30 November to 6 December 2025');
+  expect(dayRange('2026-12-30', '2027-01-05', '2027-01-05')).toBe('30 December 2026 to 5 January 2027');
 });
 
 test('writes dates as in the design', () => {

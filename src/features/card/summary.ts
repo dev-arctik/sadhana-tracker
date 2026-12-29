@@ -1,7 +1,7 @@
 // src/features/card/summary.ts
 // Turns the values of a card into the short lines shown on the Today and past day screens.
 import { sayTime } from './times';
-import type { Card, CardValues, Draft, Hearing, Reading, Seva } from './types';
+import type { CardValues, DayRounds, Draft, Hearing, Reading, Seva } from './types';
 
 export function sayMinutes(minutes: number): string {
   const hours = Math.floor(minutes / 60);
@@ -12,7 +12,7 @@ export function sayMinutes(minutes: number): string {
 
 const join = (parts: (string | null)[]) => parts.filter(Boolean).join(', ') || null;
 
-const total = (entries: { minutes: number | null }[]) => {
+export const total = (entries: { minutes: number | null }[]) => {
   const known = entries.flatMap(({ minutes }) => minutes ?? []);
   return known.length === 0 ? null : known.reduce((sum, minutes) => sum + minutes, 0);
 };
@@ -49,10 +49,26 @@ export function sayTimes({ wakeTime, sleepTime }: Pick<CardValues, 'wakeTime' | 
 
 export const sayPhoneWaste = (minutes: number | null) => (minutes === null ? null : minutes === 0 ? 'None' : sayMinutes(minutes));
 
-export const goalMet = ({ rounds, malaGoal }: Pick<Card, 'rounds' | 'malaGoal'>) => rounds !== null && rounds >= malaGoal;
+export const goalMet = ({ rounds, malaGoal }: DayRounds) => rounds !== null && rounds >= malaGoal;
+
+// How a day looks in the week and month views. A day without a card is empty too.
+export type DayState = 'empty' | 'zero' | 'below' | 'met' | 'extra';
+
+export function dayState(day: DayRounds | undefined): DayState {
+  if (!day || day.rounds === null) return 'empty';
+  if (day.rounds === 0) return 'zero';
+  if (!goalMet(day)) return 'below';
+  return day.rounds > day.malaGoal ? 'extra' : 'met';
+}
+
+// What the screen reader says about the rounds of a day.
+export function sayDayRounds(day: DayRounds | undefined): string {
+  if (!day || day.rounds === null) return 'rounds not filled yet';
+  return `${day.rounds} of ${day.malaGoal} rounds, ${goalMet(day) ? 'goal met' : 'goal not met'}`;
+}
 
 // The Today screen writes it in full, the past day screen has room for a short form only.
-export function sayRounds({ rounds, malaGoal }: Pick<Card, 'rounds' | 'malaGoal'>, form: 'full' | 'short'): string {
+export function sayRounds({ rounds, malaGoal }: DayRounds, form: 'full' | 'short'): string {
   if (rounds === null) return 'Not filled yet';
   if (rounds === malaGoal) return 'Goal met';
   const count = Math.abs(malaGoal - rounds);

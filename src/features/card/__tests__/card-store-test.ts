@@ -190,6 +190,22 @@ test('screens hear about a change and get the same object until then', () => {
   expect(listener).toHaveBeenCalledTimes(1);
 });
 
+test('the rounds of all days follow every save, and other days keep the same object', () => {
+  const { store } = start();
+  store.updateCard(YESTERDAY, { rounds: 16 });
+  const before = store.getAllRounds();
+  const yesterday = store.getCard(YESTERDAY);
+  expect(store.getAllRounds()).toBe(before);
+  expect(() => store.updateCard(TODAY, { rounds: 501 })).toThrow();
+  expect(store.getAllRounds()).toBe(before);
+  store.updateCard(TODAY, { rounds: 3 });
+  expect(store.getAllRounds()).not.toBe(before);
+  expect(store.getAllRounds().get(TODAY)).toEqual({ rounds: 3, malaGoal: 16 });
+  expect(store.getCard(YESTERDAY)).toBe(yesterday);
+  store.setGoal(8);
+  expect([...store.getAllRounds()]).toEqual([[YESTERDAY, { rounds: 16, malaGoal: 16 }], [TODAY, { rounds: 3, malaGoal: 8 }]]);
+});
+
 describe('goals', () => {
   test('start at 16, and a change counts from today on', () => {
     const { store } = start();

@@ -5,7 +5,7 @@ import { sadhanaDay } from '@/lib/dates';
 import type { Db } from '@/lib/db/types';
 
 import { checkCard, checkGoal, ValueProblem } from './limits';
-import type { Card, CardValues, Hearing, Reading, Seva } from './types';
+import type { AllRounds, Card, CardValues, DayRounds, Hearing, Reading, Seva } from './types';
 
 const DEFAULT_GOAL = 16;
 
@@ -36,10 +36,14 @@ export function createCardStore(db: Db, now: () => Date = () => new Date()) {
   const listeners = new Set<() => void>();
   // The same object is returned until something is saved, which is how React knows that nothing changed.
   const cards = new Map<string, Card>();
+  // The rounds of every day, read once and then kept up to date. The streak and the month need many days at a time, and must stay quick with years of cards.
+  let allRounds: AllRounds | null = null;
 
-  function changed() {
-    cards.clear();
-    listeners.forEach((listener) => listener());
+  const changed = () => listeners.forEach((listener) => listener());
+
+  function readAllRounds(): AllRounds {
+    const rows = db.getAllSync<DayRounds & { date: string }>('SELECT card_date AS date, rounds, mala_goal AS malaGoal FROM daily_cards WHERE owner_id = ?', [owner]);
+    return new Map(rows.map(({ date, rounds, malaGoal }) => [date, { rounds, malaGoal }]));
   }
 
   // The latest goal that started on or before that day. Days before the first goal use the first one. The server's save_card uses the same rule.
@@ -120,6 +124,8 @@ export function createCardStore(db: Db, now: () => Date = () => new Date()) {
       return card;
     },
 
+    getAllRounds: () => (allRounds ??= readAllRounds()),
+
     getGoal: goalFor,
 
     // Changes only the given parts of one day. The card and its needs_sync mark are written together or not at all.
@@ -131,6 +137,10 @@ export function createCardStore(db: Db, now: () => Date = () => new Date()) {
         if (problem) throw new ValueProblem(problem);
         if (JSON.stringify(after) !== JSON.stringify(before)) writeCard(after);
       });
+      // Only this day is read again, so screens that show other days have nothing to do.
+      cards.delete(date);
+      const { rounds, malaGoal } = readCard(date);
+      if (allRounds) allRounds = new Map(allRounds).set(date, { rounds, malaGoal });
       changed();
     },
 
@@ -150,6 +160,8 @@ export function createCardStore(db: Db, now: () => Date = () => new Date()) {
         // The cards need no sync mark of their own: the server's set_mala_goal changes them there in the same way.
         db.runSync('UPDATE daily_cards SET mala_goal = ? WHERE owner_id = ? AND card_date >= ?', [goal, owner, today]);
       });
+      cards.clear();
+      allRounds = null;
       changed();
     },
   };
