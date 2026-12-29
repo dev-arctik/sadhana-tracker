@@ -1,0 +1,41 @@
+# .gitignore
+# Keeps installed packages, build output, signing keys and secrets out of this public repository.
+
+# Packages
+node_modules/
+
+# Expo and TypeScript output
+.expo/
+dist/
+web-build/
+expo-env.d.ts
+*.tsbuildinfo
+.metro-health-check*
+
+# Native folder, always made again by "npx expo prebuild"
+/android
+/ios
+.kotlin/
+
+# Signing keys, never commit these
+*.jks
+*.keystore
+*.p8
+*.p12
+*.key
+*.pem
+
+# Secrets (only the example file is shared)
+.env
+.env.*
+!.env.example
+
+# App files and logs
+*.apk
+*.aab
+npm-debug.*
+coverage/
+playwright-screenshots/
+
+# macOS
+.DS_Store
