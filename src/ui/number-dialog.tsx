@@ -5,7 +5,7 @@ import { StyleSheet } from 'react-native';
 import { HelperText, TextInput, useTheme } from 'react-native-paper';
 
 import { AppWindow } from './app-window';
-import { space } from './theme';
+import { fieldOutline, space } from './theme';
 
 export type NumberQuestion = {
   title: string;
@@ -43,7 +43,7 @@ export function NumberDialog({ title, about, value, action, hint, onSave, onClos
         { label: action, onPress: save },
       ]}>
       {/* 0 takes away the library's own limit, so the number grows with the phone's text size like everything else. */}
-      <TextInput mode="outlined" maxFontSizeMultiplier={0} accessibilityLabel={title} value={text} onChangeText={setText} onSubmitEditing={save} keyboardType="number-pad" autoFocus selectTextOnFocus error={problem !== null} />
+      <TextInput mode="outlined" outlineStyle={fieldOutline} maxFontSizeMultiplier={0} accessibilityLabel={title} value={text} onChangeText={setText} onSubmitEditing={save} keyboardType="number-pad" autoFocus selectTextOnFocus error={problem !== null} />
       {help && (
         <HelperText type={problem ? 'error' : 'info'} padding="none" accessibilityLiveRegion="polite" style={[fonts.bodyMedium, styles.help]}>
           {help}

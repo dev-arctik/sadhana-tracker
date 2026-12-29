@@ -1,5 +1,5 @@
 // src/features/progress/big-numbers.tsx
-// Large numbers with a line of explanation below each, next to each other. With large text they go below each other.
+// Numbers with a line of explanation below each, next to each other. They are smaller than the streak above them, which leads the page. With large text they go below each other.
 // A number without a value is left out, because nothing was filled in yet and 0 would say something else.
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Text, useTheme } from 'react-native-paper';
@@ -17,7 +17,7 @@ export function BigNumbers({ numbers }: { numbers: { value: string | null; label
     <View style={styles.row}>
       {known.map(({ value, label }) => (
         <View key={label} accessible accessibilityLabel={`${label}: ${value}`} style={[styles.one, { minWidth: 150 * fontScale }]}>
-          <Text variant="headlineLarge">{value}</Text>
+          <Text variant="titleLarge">{value}</Text>
           <Text variant="bodyMedium" style={{ color: colors.onSurfaceVariant }}>{label}</Text>
         </View>
       ))}

@@ -28,7 +28,7 @@ function SevaScreen({ date, today }: CardDay) {
       onSave={(entries, isNone) => saveCard(date, { seva: entries, noSeva: isNone })}>
       {({ minutes, description }, change, problemOf) => (
         <>
-          <TextField label="What seva did you do?" max={LIMITS.seva} problem={problemOf('description')} placeholder="Kitchen, book distribution, cleaning" value={description} onChangeText={(text) => change({ description: text })} />
+          <TextField label="What seva did you do?" max={LIMITS.seva} problem={problemOf('description')} placeholder="Kitchen or cleaning" value={description} onChangeText={(text) => change({ description: text })} />
           <MinutesPicker title="Time (optional)" problem={problemOf('minutes')} value={minutes} choices={[30, 60, 90, 120]} onChange={(value) => change({ minutes: value })} />
         </>
       )}

@@ -7,7 +7,7 @@ import { HelperText, Text, TextInput, useTheme } from 'react-native-paper';
 
 import { AppWindow } from '@/ui/app-window';
 import { ChoiceChips } from '@/ui/choice-chips';
-import { space } from '@/ui/theme';
+import { fieldOutline, space } from '@/ui/theme';
 
 import { type Half, readTime, splitTime } from './times';
 
@@ -53,11 +53,11 @@ export function TimeWindow({ title, time, is24, onSave, onClose }: Props) {
         { label: 'Set', onPress: save },
       ]}>
       <View style={styles.fields}>
-        <TextInput mode="outlined" label="Hour" accessibilityLabel="Hour" value={hour} onChangeText={type(setHour)} keyboardType="number-pad" maxLength={2} autoFocus selectTextOnFocus error={wrong} submitBehavior="submit" returnKeyType="next" onSubmitEditing={() => minuteField.current?.focus()} maxFontSizeMultiplier={1.5} style={[styles.field, { fontSize: fonts.headlineLarge.fontSize }]} />
+        <TextInput mode="outlined" outlineStyle={fieldOutline} label="Hour" accessibilityLabel="Hour" value={hour} onChangeText={type(setHour)} keyboardType="number-pad" maxLength={2} autoFocus selectTextOnFocus error={wrong} submitBehavior="submit" returnKeyType="next" onSubmitEditing={() => minuteField.current?.focus()} maxFontSizeMultiplier={1.5} style={[styles.field, { fontSize: fonts.headlineLarge.fontSize }]} />
         <Text variant="headlineLarge" accessibilityElementsHidden importantForAccessibility="no" maxFontSizeMultiplier={1.5}>
           :
         </Text>
-        <TextInput ref={(field: unknown) => void (minuteField.current = field as { focus: () => void } | null)} mode="outlined" label="Minute" accessibilityLabel="Minute" value={minute} onChangeText={type(setMinute)} keyboardType="number-pad" maxLength={2} selectTextOnFocus error={wrong} onSubmitEditing={save} maxFontSizeMultiplier={1.5} style={[styles.field, { fontSize: fonts.headlineLarge.fontSize }]} />
+        <TextInput ref={(field: unknown) => void (minuteField.current = field as { focus: () => void } | null)} mode="outlined" outlineStyle={fieldOutline} label="Minute" accessibilityLabel="Minute" value={minute} onChangeText={type(setMinute)} keyboardType="number-pad" maxLength={2} selectTextOnFocus error={wrong} onSubmitEditing={save} maxFontSizeMultiplier={1.5} style={[styles.field, { fontSize: fonts.headlineLarge.fontSize }]} />
       </View>
       {start.half && <ChoiceChips choices={HALVES} value={half} onChoose={setHalf} />}
       {wrong && (

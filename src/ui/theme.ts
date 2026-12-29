@@ -24,6 +24,8 @@ const fonts = {
 
 // Material's corners, by its own names.
 export const radius = { extraSmall: 4, small: 8, medium: 12, large: 16, largeIncreased: 20, extraLarge: 28, full: 999 } as const;
+// The corners of every text field.
+export const fieldOutline = { borderRadius: radius.medium } as const;
 
 // group is the space between the questions of a form, larger than anything inside one question.
 export const space = { xxs: 2, xs: 4, s: 8, m: 12, l: 16, xl: 24, group: 28 } as const;

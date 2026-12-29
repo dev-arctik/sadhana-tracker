@@ -33,7 +33,7 @@ function HearingScreen({ date, today }: CardDay) {
       {({ minutes, notes, link }, change, problemOf) => (
         <>
           <MinutesPicker title="How long?" problem={problemOf('minutes')} value={minutes} choices={[15, 30, 45, 60]} onChange={(value) => change({ minutes: value })} />
-          <TextField label="Link" max={LIMITS.link} problem={problemOf('link')} placeholder="Paste a link to the lecture" keyboardType="url" autoCapitalize="none" value={link ?? ''} onChangeText={(text) => change({ link: text })} />
+          <TextField label="Link" max={LIMITS.link} problem={problemOf('link')} placeholder="Paste the link" keyboardType="url" autoCapitalize="none" value={link ?? ''} onChangeText={(text) => change({ link: text })} />
           <TextField label="What did you hear?" max={LIMITS.notes} problem={problemOf('notes')} placeholder="Speaker, topic, or what stayed with you" multiline value={notes ?? ''} onChangeText={(text) => change({ notes: text })} />
           <Text variant="bodyMedium" style={[styles.hint, { color: colors.onSurfaceVariant }]}>Link and notes are optional.</Text>
         </>

@@ -17,12 +17,13 @@ export function StreakLabel({ today, large }: { today: string; large?: boolean }
 
   return (
     <View style={styles.row}>
-      <Icon source="fire" size={large ? 28 : 20} color={colors.tertiary} />
-      <Text variant={large ? 'titleLarge' : 'titleMedium'}>{sayStreak(streak)}</Text>
+      <Icon source="fire" size={large ? 36 : 20} color={colors.tertiary} />
+      <Text style={styles.text} variant={large ? 'headlineLarge' : 'titleMedium'}>{sayStreak(streak)}</Text>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
+  text: { flexShrink: 1 },
 });
