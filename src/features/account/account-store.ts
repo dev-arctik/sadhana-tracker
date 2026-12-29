@@ -3,9 +3,9 @@
 import type { CardStore } from '@/features/card/card-store';
 import { DEFAULT_GOAL } from '@/features/card/limits';
 import type { Sync } from '@/features/sync/sync';
+import { tidy } from '@/lib/tidy';
 
 import { AccountProblem, type AccountServer, MESSAGES, readReturn } from './account-server';
-import { tidy } from './limits';
 import type { Owners } from './owners';
 import type { Profile, StartAnswers } from './types';
 

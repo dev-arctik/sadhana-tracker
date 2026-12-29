@@ -2,6 +2,7 @@
 // The limits of every value on a card, the same as in the database, with a plain message for each one that is broken.
 // Each check returns the message to show, or null when the value is fine. The checks of an entry also say which fields it is about.
 import { letters } from '@/lib/letters';
+import { visibleLetters } from '@/lib/tidy';
 
 import { sayMinutes } from './summary';
 import { minutesSlept } from './times';
@@ -56,7 +57,7 @@ export function checkHearing({ minutes, notes, link }: Draft<Hearing>): Problem 
 }
 
 export function checkSeva({ description, minutes }: Seva): Problem | null {
-  if (!description.trim()) return at('description', 'Write what seva you did.');
+  if (visibleLetters(description) === 0) return at('description', 'Write what seva you did.');
   return at('minutes', checkMinutes(minutes)) ?? at('description', checkText('The seva', description, LIMITS.seva));
 }
 

@@ -41,6 +41,8 @@ select is(tests.sees('devotee', format('select rounds from public.daily_cards wh
 select is(tests.save('{"rounds": 13}', now() + interval '1 year'), '(t)', 'a phone with a clock in the future can save');
 select is(tests.save('{"rounds": 14}', now()), '(t)', 'and does not block later cards');
 select is(tests.save('{"no_seva": true, "seva": [{"description": "Kitchen"}]}'), 'refused: no_seva_with_entries', '"no seva" together with seva is refused');
+select matches(tests.save(format('{"seva": [{"description": "%s"}]}', text)::jsonb), '^refused: .*seva_entries', 'seva needs words that can be seen, not ' || what)
+  from (values ('  ', 'only spaces'), ('\n\n', 'only line breaks'), ('\u200b', 'an invisible sign'), ('\u200d\ufe0f', 'only joiners')) v (text, what);
 select is(tests.save('{"seva": [{"description": "Kitchen"}]}'), '(t)', 'seva without a time is allowed');
 select is(tests.does('devotee', format('update public.daily_cards set no_seva = true where card_date = %L', tests.day())), 'refused: no_seva_with_entries', 'also not by writing past save_card');
 select is(tests.save('{"rounds": 1}', now(), -2), 'refused: date_in_future', 'a card of the day after tomorrow is refused');

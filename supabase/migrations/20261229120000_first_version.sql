@@ -6,11 +6,15 @@
 create schema if not exists private;
 
 -- One line without extra spaces, and without signs that nobody can see or that turn the direction of the text around.
--- The joiners U+200C and U+200D stay, because Indian scripts and emoji need them. The app does the same (tidy in src/features/account/limits.ts).
+-- The joiners U+200C, U+200D and U+FE0F stay, because Indian scripts and emoji need them. The app does the same (src/lib/tidy.ts).
 create function private.one_line(p_text text) returns text language sql immutable set search_path = '' as $$
   select btrim(regexp_replace(
-    regexp_replace(p_text, '[\u0001-\u0008\u000e-\u001f\u007f-\u0084\u0086-\u009f\u00ad\u200b\u200e\u200f\u202a-\u202e\u2060-\u206f\u2800\u3164\ufeff]', '', 'g'),
+    regexp_replace(p_text, '[\u0001-\u0008\u000e-\u001f\u007f-\u0084\u0086-\u009f\u00ad\u034f\u061c\u115f\u1160\u17b4\u17b5\u180b-\u180f\u200b\u200e\u200f\u202a-\u202e\u2060-\u206f\u2800\u3164\ufe00-\ufe0e\ufeff\uffa0]', '', 'g'),
     '[\s\u0085\u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000]+', ' ', 'g')) $$;
+
+-- What of a text can be seen. Joiners alone show nothing.
+create function private.visible(p_text text) returns text language sql immutable set search_path = '' as $$
+  select translate(private.one_line(p_text), U&'\200C\200D\FE0F', '') $$;
 
 create type public.app_role as enum ('devotee', 'mentor', 'counsellor');
 create type public.link_kind as enum ('mentor', 'counsellor');
@@ -19,7 +23,7 @@ create type public.link_status as enum ('pending', 'active', 'declined', 'cancel
 create table public.profiles (
   id             uuid primary key references auth.users (id) on delete cascade,
   -- Limits always count the whole text that is stored, and not a shortened one. Otherwise spaces could make it as long as somebody likes.
-  display_name   text not null check (char_length(display_name) <= 60 and char_length(translate(display_name, U&'\200C\200D', '')) >= 2),
+  display_name   text not null check (char_length(display_name) <= 60 and char_length(private.visible(display_name)) >= 2),
   -- Optional line that tells people with the same name apart. Empty is always stored as null.
   temple_or_city text check (char_length(temple_or_city) between 1 and 60),
   role           public.app_role not null default 'devotee',
@@ -94,7 +98,7 @@ create table public.seva_entries (
   owner_id    uuid not null,
   card_date   date not null,
   position    smallint not null check (position between 1 and 20),
-  description text not null check (char_length(description) <= 300 and btrim(description) <> ''),
+  description text not null check (char_length(description) <= 300 and private.visible(description) <> ''),
   minutes     smallint check (minutes between 0 and 1440),
   primary key (owner_id, card_date, position),
   foreign key (owner_id, card_date) references public.daily_cards on delete cascade
@@ -130,7 +134,7 @@ create table public.comments (
   card_date  date not null,
   helper_id  uuid not null references public.profiles (id) on delete cascade,
   author_id  uuid not null,
-  body       text not null check (char_length(body) <= 1000 and private.one_line(body) <> ''),
+  body       text not null check (char_length(body) <= 1000 and private.visible(body) <> ''),
   created_at timestamptz not null default now(),
   foreign key (owner_id, card_date) references public.daily_cards on delete cascade,
   check (owner_id <> helper_id),
@@ -163,6 +167,12 @@ language sql stable security definer set search_path = '' as $$
     p_person = (select auth.uid())
     or exists (select 1 from public.profiles p where p.id = p_person and p.is_visible)
     or private.is_active_helper(p_person));
+$$;
+
+-- A mentor or a counsellor can be a mentor, and only a counsellor can be a counsellor.
+create function private.can_help(p_role public.app_role, p_kind public.link_kind) returns boolean
+language sql immutable set search_path = '' as $$
+  select coalesce(p_role = 'counsellor' or (p_role = 'mentor' and p_kind = 'mentor'), false);
 $$;
 
 -- The owner can only reply: the helper must have written in this conversation first, and the link must still be active.
@@ -352,15 +362,16 @@ begin
     where f.owner_id = any (p_people) and private.may_see(f.owner_id);
 end $$;
 
--- A role change is refused while the person still has devotees the new role could not have.
+-- A role change is refused while the person still has devotees the new role could not have, or has asked for one.
+-- Requests from others do not count, or a stranger's request could keep somebody from changing their role. answer_link checks the role again.
 create function private.change_role(p_role public.app_role)
 returns void language plpgsql security definer set search_path = '' as $$
 declare v_me uuid := auth.uid();
 begin
   perform 1 from public.profiles where id = v_me for update;
   if exists (select 1 from public.mentor_links l
-             where l.helper_id = v_me and l.status in ('pending', 'active')
-               and (p_role = 'devotee' or (p_role = 'mentor' and l.kind = 'counsellor'))) then
+             where l.helper_id = v_me and (l.status = 'active' or (l.status = 'pending' and l.requested_by = v_me))
+               and not private.can_help(p_role, l.kind)) then
     raise exception 'end_links_first';
   end if;
   update public.profiles set role = p_role where id = v_me;
@@ -491,6 +502,7 @@ language sql stable security invoker set search_path = '' as $$
 $$;
 
 -- Either side starts a link. p_i_am_devotee says which side the caller is on.
+-- A refusal must not tell what a hidden profile hides: the role, or that there is a counsellor. Such a request waits like any other, and answer_link checks the rules.
 create function private.request_link(p_other uuid, p_kind public.link_kind, p_i_am_devotee boolean)
 returns uuid language plpgsql security definer set search_path = '' as $$
 declare
@@ -498,16 +510,18 @@ declare
   v_devotee uuid := case when p_i_am_devotee then v_me else p_other end;
   v_helper  uuid := case when p_i_am_devotee then p_other else v_me end;
   v_role public.app_role;
+  v_seen boolean;
   v_id uuid;
 begin
   if v_me is null then raise exception 'not_signed_in'; end if;
   -- Locks both people in a fixed order, so two actions at once cannot break the rules.
   perform 1 from public.profiles where id in (v_devotee, v_helper) order by id for update;
   select role into v_role from public.profiles where id = v_helper;
-  if v_role is null or v_role = 'devotee' or (p_kind = 'counsellor' and v_role <> 'counsellor') then
+  v_seen := private.may_see(p_other);
+  if v_role is null or (not private.can_help(v_role, p_kind) and (v_seen or v_helper = v_me)) then
     raise exception 'helper_role_not_allowed';
   end if;
-  if not p_i_am_devotee and p_kind = 'counsellor' and exists (
+  if v_seen and not p_i_am_devotee and p_kind = 'counsellor' and exists (
       select 1 from public.mentor_links where devotee_id = v_devotee and kind = 'counsellor' and status = 'active') then
     raise exception 'counsellor_place_taken';
   end if;
@@ -516,7 +530,8 @@ begin
   return v_id;
 end $$;
 
--- Only the side that did not ask can accept or decline.
+-- Only the side that did not ask can accept or decline. Declining always works. A refusal to accept is only ever about the one who answers, so it tells nobody else anything:
+-- the role is that of a helper who was asked, because a helper who asked cannot change the role while the request waits.
 create function private.answer_link(p_link uuid, p_accept boolean)
 returns void language plpgsql security definer set search_path = '' as $$
 declare v_me uuid := auth.uid(); l public.mentor_links;
@@ -532,6 +547,9 @@ begin
     update public.mentor_links set status = 'declined', closed_at = now(), closed_by = v_me where id = p_link;
     return;
   end if;
+  if not private.can_help((select role from public.profiles where id = l.helper_id), l.kind) then
+    raise exception 'helper_role_not_allowed';
+  end if;
   if l.kind = 'counsellor' then
     -- A request the devotee did not start can never push out the present counsellor.
     if l.requested_by = l.helper_id and exists (
@@ -542,7 +560,8 @@ begin
     update public.mentor_links set status = 'ended', closed_at = now(), closed_by = l.devotee_id
     where devotee_id = l.devotee_id and status = 'active' and (kind = 'counsellor' or helper_id = l.helper_id);
     update public.mentor_links set status = 'cancelled', closed_at = now(), closed_by = l.devotee_id
-    where devotee_id = l.devotee_id and status = 'pending' and id <> p_link and (kind = 'counsellor' or helper_id = l.helper_id);
+    where devotee_id = l.devotee_id and status = 'pending' and id <> p_link and ((kind = 'counsellor' and requested_by = l.devotee_id) or helper_id = l.helper_id);
+    -- Offers from other helpers go on waiting. If they were closed now, those helpers would learn that this devotee has a counsellor, also when the profile is hidden.
   end if;
   update public.mentor_links set status = 'active', accepted_at = now() where id = p_link;
 end $$;
@@ -694,7 +713,7 @@ grant insert, update, delete on public.mala_goals, public.daily_cards,
 grant insert (owner_id, card_date, helper_id, author_id, body), delete on public.comments to authenticated;
 grant insert on public.comment_reads to authenticated;
 grant execute on all functions in schema public to authenticated;
-grant execute on function private.one_line(text), private.sadhana_day(text), private.take_turn(uuid), private.card_json(public.daily_cards), private.is_active_helper(uuid), private.may_reply(date, uuid),
+grant execute on function private.one_line(text), private.visible(text), private.sadhana_day(text), private.take_turn(uuid), private.card_json(public.daily_cards), private.is_active_helper(uuid), private.may_reply(date, uuid),
   private.set_my_photo(text), private.photos_of(uuid[]), private.create_profile(text, public.app_role, smallint, text, text, jsonb, text),
   private.change_role(public.app_role), private.request_link(uuid, public.link_kind, boolean),
   private.answer_link(uuid, boolean), private.end_link(uuid), private.my_links(), private.search_people(text),
