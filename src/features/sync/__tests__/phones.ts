@@ -5,7 +5,11 @@ import { join } from 'node:path';
 
 import { createAccountServer } from '@/features/account/account-server';
 import { createOwners } from '@/features/account/owners';
+import type { Profile, Role } from '@/features/account/types';
 import { type CardStore, createCardStore } from '@/features/card/card-store';
+import { createClosedNotices } from '@/features/people/closed-notices';
+import { createPeopleServer } from '@/features/people/people-server';
+import { createPeople } from '@/features/people/people-store';
 import { connect } from '@/lib/connect';
 import { addDays, fromDay, sadhanaDay } from '@/lib/dates';
 import { openNodeDb } from '@/lib/db/__tests__/node-db';
@@ -55,10 +59,12 @@ export const day = (ago: number) => addDays(sadhanaDay(new Date()), -ago);
 
 export const NAME = { name: 'Ananda', templeOrCity: null, role: 'devotee' as const };
 
-export async function newPerson(server: StandInServer, goal = 16, since = day(20)): Promise<Person> {
+type Who = { name?: string; role?: Role; isVisible?: boolean };
+
+export async function newPerson(server: StandInServer, goal = 16, since = day(20), { name = 'Ananda', role = 'devotee', isVisible = true }: Who = {}): Promise<Person> {
   const id = randomUUID();
   const session = JSON.stringify(await server.ask('person', { id }));
-  await server.sql(`insert into public.profiles (id, display_name, role, time_zone) values ($1, 'Ananda', 'devotee', 'Asia/Kolkata')`, [id]);
+  await server.sql(`insert into public.profiles (id, display_name, role, is_visible, time_zone) values ($1, $2, $3, $4, 'Asia/Kolkata')`, [id, name, role, isVisible]);
   await server.sql('insert into public.mala_goals (owner_id, starts_on, goal) values ($1, $2, $3)', [id, since, goal]);
   return { id, session };
 }
@@ -98,6 +104,10 @@ export function createPhone(server: StandInServer, today = day(5)) {
   const account = createAccountServer(connection);
   const sync = createSync(createSyncServer(connection.client), () => clock.timeZone);
 
+  // What the server said last about the own profile, by account.
+  const profiles = new Map<string, Profile>();
+  const people = createPeople(createPeopleServer(connection.client), { closedNotices: (person) => createClosedNotices(db, person), onProfile: (person, profile) => void profiles.set(person, profile), pause: 0 });
+
   function openCards(person: Person, owner: string) {
     const cards = createCardStore(db, owner, () => clock.now);
     const store = createSyncStore(db, owner, cards.refresh, () => clock.now);
@@ -111,6 +121,8 @@ export function createPhone(server: StandInServer, today = day(5)) {
     owners,
     account,
     sync,
+    people,
+    profiles,
     cards: null as unknown as CardStore,
     today: () => sadhanaDay(clock.now),
     // Signs in and waits until everything has been exchanged once.
@@ -124,8 +136,16 @@ export function createPhone(server: StandInServer, today = day(5)) {
       await sync.wake();
       return phone;
     },
+    // Signs in with other people only, without cards.
+    async meet(person: Person) {
+      phone.changeSession(person);
+      people.start(person.id);
+      await people.load();
+      return phone;
+    },
     signOut(person: Person) {
       sync.stop();
+      people.stop();
       owners.leave(person.id);
     },
     changeSession: (person: Person) => void kept.set('session', person.session),

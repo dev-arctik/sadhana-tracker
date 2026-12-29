@@ -1,5 +1,5 @@
 // src/features/account/account.ts
-// Connects the account and the sync to the phone: the browser, the addresses the app is opened with, the internet, and the session that is renewed while the app is open.
+// Connects the account, the sync and the people around it to the phone: the browser, the addresses the app is opened with, the internet, and the session that is renewed while the app is open.
 import { addEventListener, getLinkingURL } from 'expo-linking';
 import { getCalendars } from 'expo-localization';
 import { addNetworkStateListener } from 'expo-network';
@@ -7,7 +7,9 @@ import { openAuthSessionAsync } from 'expo-web-browser';
 import { useSyncExternalStore } from 'react';
 import { AppState } from 'react-native';
 
-import { openStores, openSyncStore, owners } from '@/features/card/stores';
+import { closedNotices, openStores, openSyncStore, owners } from '@/features/card/stores';
+import { createPeopleServer } from '@/features/people/people-server';
+import { createPeople, type People } from '@/features/people/people-store';
 import { createSync, NOTHING_LEFT, type Sync } from '@/features/sync/sync';
 import { createSyncServer } from '@/features/sync/sync-server';
 import { server } from '@/lib/server';
@@ -31,13 +33,22 @@ const timeZone = () => (getCalendars()[0].timeZone ?? 'Asia/Kolkata').replace('A
 // Null when the app was built without a server. Then the cards stay on this phone.
 export const sync: Sync | null = server && createSync(createSyncServer(server.client), timeZone);
 
+// Other people, for as long as somebody is signed in.
+export const people: People | null = server && createPeople(createPeopleServer(server.client), { closedNotices, onProfile: (person, profile) => account.takeProfile(person, profile) });
+
 export const account = createAccountStore({
   server: server && createAccountServer(server),
   owners,
   openStores,
   sync: {
-    start: (person) => sync?.start(person, ...openSyncStore()),
-    stop: () => sync?.stop(),
+    start: (person) => {
+      sync?.start(person, ...openSyncStore());
+      people?.start(person);
+    },
+    stop: () => {
+      sync?.stop();
+      people?.stop();
+    },
     left: () => sync?.left() ?? NOTHING_LEFT,
     finish: async (patience) => (await sync?.finish(patience)) ?? NOTHING_LEFT,
   },
@@ -56,7 +67,10 @@ if (server) {
   AppState.addEventListener('change', (state) => (state === 'active' ? auth.startAutoRefresh() : auth.stopAutoRefresh()));
   // Leaving the app also counts, because an edit of the last seconds may not have been sent yet.
   AppState.addEventListener('change', () => void sync!.wake());
-  addNetworkStateListener(({ isInternetReachable }) => sync!.noticeInternet(isInternetReachable === true));
+  AppState.addEventListener('change', (state) => state === 'active' && void people!.load());
+  addNetworkStateListener(({ isInternetReachable }) => {
+    if (sync!.noticeInternet(isInternetReachable === true)) void people!.load();
+  });
 }
 
 export const useAccount = () => useSyncExternalStore(account.subscribe, account.getState);

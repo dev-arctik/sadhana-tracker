@@ -139,6 +139,15 @@ export function createAccountStore({ server, owners, openStores, sync, openBrows
       }
     },
 
+    // The own profile, fresh from the server.
+    takeProfile(account: string, profile: Profile) {
+      if (state.step !== 'ready' || !state.profile || server?.signedIn() !== account) return;
+      const { name, templeOrCity, role } = state.profile;
+      if (name === profile.name && templeOrCity === profile.templeOrCity && role === profile.role) return;
+      owners.keepProfile(account, profile);
+      set({ step: 'ready', profile });
+    },
+
     // What is only on this phone.
     left: () => sync.left(),
 

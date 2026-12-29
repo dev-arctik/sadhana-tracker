@@ -199,10 +199,12 @@ export function createSync(server: SyncServer, timeZone: () => string) {
     wake: () => run(),
 
     // Android reports the internet again every few seconds, whenever the strength of the Wi-Fi changes. Only its return matters.
-    noticeInternet(isThere: boolean) {
+    // Returns whether it has just come back.
+    noticeInternet(isThere: boolean): boolean {
       const isBack = isThere && !hasInternet;
       hasInternet = isThere;
       if (isBack) void run();
+      return isBack;
     },
 
     left: () => left(),

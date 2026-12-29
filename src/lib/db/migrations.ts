@@ -1,7 +1,7 @@
 // src/lib/db/migrations.ts
 // Every change to the database on the phone, in order. The database remembers how many it has had, so an update runs only the new ones.
 // Never edit an entry that has been released: add a new one at the end instead.
-// Columns and limits follow the data model in docs/tech-overview.md. Only needs_sync, notice, fetched_until and the tables owners, drafts and start_answers exist on the phone alone.
+// Columns and limits follow the data model in docs/tech-overview.md. Only needs_sync, notice, fetched_until and the tables owners, drafts, start_answers and closed_notices exist on the phone alone.
 
 import type { Db } from './types';
 
@@ -118,6 +118,16 @@ export const migrations: string[] = [
   ALTER TABLE owners ADD COLUMN fetched_until TEXT;
   ALTER TABLE owners ADD COLUMN time_zone TEXT;
   ALTER TABLE drafts ADD COLUMN started_from TEXT;
+  `,
+
+  // 6. Quiet lines about other people that an account has removed, by the number of the link, and the offer to find a guide.
+  // It belongs to the account and not to an owner, because an owner goes with the sign-out.
+  `
+  CREATE TABLE closed_notices (
+    account_id TEXT NOT NULL,
+    notice     TEXT NOT NULL,
+    PRIMARY KEY (account_id, notice)
+  ) STRICT;
   `,
 ];
 

@@ -48,6 +48,11 @@ export function createOwners(db: Db, now: () => Date = () => new Date()) {
       return { owner, profile };
     },
 
+    // The profile as the server has it now, for example after it was changed on another phone. Only for a set that is known here.
+    keepProfile(account: string, { name, templeOrCity, role }: Profile) {
+      db.runSync('UPDATE profiles SET display_name = ?, temple_or_city = ?, role = ? WHERE owner_id = (SELECT id FROM owners WHERE account_id = ?)', [name, templeOrCity, role, account]);
+    },
+
     // What this account would take over: cards and goals made on this phone before anyone signed in.
     waiting(account: string): { cards: number; goals: Goal[] } {
       const owner = ofAccount(account) ?? nobodys();
