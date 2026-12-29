@@ -28,6 +28,10 @@ function attempt(save: () => void): string | null {
   }
 }
 
+export const useNotice = (date: string) => useSyncExternalStore(cardStore.subscribe, () => cardStore.getNotice(date));
+
+export const closeNotice = (date: string) => cardStore.closeNotice(date);
+
 export const saveCard = (date: string, change: Partial<CardValues>) => attempt(() => cardStore.updateCard(date, change));
 
 export const saveGoal = (goal: number) => attempt(() => cardStore.setGoal(goal));

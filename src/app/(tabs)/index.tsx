@@ -11,6 +11,7 @@ import { RoundsCounter } from '@/features/card/rounds-counter';
 import { useCard } from '@/features/card/use-card';
 import { WeekStrip } from '@/features/card/week-strip';
 import { StreakLabel } from '@/features/streak/streak-label';
+import { DayNotice, SyncNotice } from '@/features/sync/notices';
 import { addDays, longDate } from '@/lib/dates';
 import { useToday } from '@/lib/use-today';
 import { Screen } from '@/ui/screen';
@@ -33,6 +34,8 @@ export default function TodayScreen() {
         </>
       }>
       <DraftNotice today={today} />
+      <SyncNotice />
+      <DayNotice date={today} />
       <RoundsBox action={<StreakLabel today={today} />}>
         <RoundsCounter card={card} today={today} />
         <WeekStrip today={today} />

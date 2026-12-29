@@ -25,8 +25,7 @@ export default function SignInScreen() {
         <Image source={require('../../assets/images/icon.png')} style={styles.logo} accessible accessibilityRole="image" accessibilityLabel="Sadhana logo" />
         <View style={styles.words}>
           <Text variant="headlineLarge" accessibilityRole="header">Sign in to Sadhana</Text>
-          {/* The design promises here that the card survives a change of phone. That becomes true when cards are sent to the server. */}
-          <Text variant="bodyLarge" style={{ color: colors.onSurfaceVariant }}>New here? This also makes your account. For now, your cards stay on this phone only.</Text>
+          <Text variant="bodyLarge" style={{ color: colors.onSurfaceVariant }}>New here? This also makes your account. Your cards are kept in it, so they are safe when you change your phone.</Text>
         </View>
       </ScrollView>
       <View style={[styles.footer, { paddingBottom: bottom + space.l }]}>

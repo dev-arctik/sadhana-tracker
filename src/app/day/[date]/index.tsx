@@ -13,6 +13,7 @@ import { RoundsCounter } from '@/features/card/rounds-counter';
 import { sayRounds } from '@/features/card/summary';
 import { useCard } from '@/features/card/use-card';
 import { type CardDay, withCardDate } from '@/features/card/with-card-date';
+import { DayNotice } from '@/features/sync/notices';
 import { longDate } from '@/lib/dates';
 import { AppButton } from '@/ui/app-button';
 import { Page } from '@/ui/page';
@@ -28,6 +29,7 @@ function PastDayScreen({ date, today }: CardDay) {
 
   return (
     <Page title={longDate(date, today)} fullWidth action={<DayPicker day={date} today={today} onChoose={choose} />}>
+      <DayNotice date={date} />
       <RoundsBox
         action={
           <AppButton label={correcting ? 'Done' : card.rounds === null ? 'Add' : 'Correct'} onPress={() => setCorrecting(!correcting)} style={styles.button} />
