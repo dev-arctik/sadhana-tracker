@@ -3,7 +3,7 @@
 import { StyleSheet, View } from 'react-native';
 import { Icon, Text, TouchableRipple, useTheme } from 'react-native-paper';
 
-import { space, TOUCH } from './theme';
+import { SIDE, space, TOUCH } from './theme';
 
 type Choice = { label: string; chosen: boolean; onPress: () => void };
 
@@ -46,7 +46,7 @@ export function ChoiceList({ choices }: { choices: Choice[] }) {
 
 const styles = StyleSheet.create({
   // The row has side space of its own, so the page's side space is taken back.
-  list: { marginHorizontal: -space.xl },
-  row: { minHeight: TOUCH, paddingHorizontal: space.xl, paddingVertical: space.s, flexDirection: 'row', alignItems: 'center', gap: space.l },
+  list: { marginHorizontal: -SIDE },
+  row: { minHeight: TOUCH, paddingHorizontal: SIDE, paddingVertical: space.s, flexDirection: 'row', alignItems: 'center', gap: space.l },
   label: { flex: 1 },
 });

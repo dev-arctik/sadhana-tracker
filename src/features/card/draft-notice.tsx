@@ -9,7 +9,7 @@ import { longDate } from '@/lib/dates';
 import { AppButton } from '@/ui/app-button';
 import { AppWindow } from '@/ui/app-window';
 import { openScreen } from '@/ui/tap-guard';
-import { radius, space } from '@/ui/theme';
+import { radius, SIDE, space } from '@/ui/theme';
 
 import type { DraftPlace } from './draft-store';
 import { discardDraft, useDrafts } from './use-draft';
@@ -65,7 +65,7 @@ export function DraftNotice({ today }: { today: string }) {
 }
 
 const styles = StyleSheet.create({
-  box: { marginHorizontal: space.l, paddingHorizontal: space.l, paddingTop: space.l, paddingBottom: space.xs, borderRadius: radius.extraLarge, gap: space.xs },
+  box: { marginHorizontal: SIDE, paddingHorizontal: space.l, paddingTop: space.l, paddingBottom: space.xs, borderRadius: radius.extraLarge, gap: space.xs },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: space.s, marginLeft: -space.m },
   all: { alignSelf: 'flex-start', marginLeft: -space.m },
 });

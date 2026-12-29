@@ -9,7 +9,7 @@ import { useToday } from '@/lib/use-today';
 import { ListRow } from '@/ui/list-row';
 import { Screen } from '@/ui/screen';
 import { openScreen } from '@/ui/tap-guard';
-import { space } from '@/ui/theme';
+import { SIDE } from '@/ui/theme';
 
 export default function SettingsScreen() {
   const goal = useGoal(useToday());
@@ -34,6 +34,6 @@ export default function SettingsScreen() {
 }
 
 const styles = StyleSheet.create({
-  title: { paddingHorizontal: space.xl },
-  divider: { marginHorizontal: space.xl },
+  title: { paddingHorizontal: SIDE },
+  divider: { marginHorizontal: SIDE },
 });

@@ -7,7 +7,7 @@ import { IconButton, Text, useTheme } from 'react-native-paper';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useIgnoreTapsOnArrival } from './tap-guard';
-import { iconButton, space } from './theme';
+import { iconButton, SIDE, space } from './theme';
 
 // A screen opened from a link has nothing behind it, so it goes to the Today tab instead.
 export function goBack() {
@@ -44,8 +44,9 @@ export function Page({ title, subtitle, action, footer, fullWidth, children }: P
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
-  header: { flexDirection: 'row', alignItems: 'center', gap: space.xs, paddingLeft: space.s, paddingRight: space.m, paddingTop: space.m, paddingBottom: space.s },
+  // The icons are smaller than their buttons. With this space the arrow itself starts at the side margin.
+  header: { flexDirection: 'row', alignItems: 'center', gap: space.xs, paddingHorizontal: space.xs, paddingTop: space.m, paddingBottom: space.s },
   content: { flexGrow: 1, paddingTop: space.s, paddingBottom: space.xl },
-  sides: { paddingHorizontal: space.xl, gap: space.group },
-  footer: { paddingHorizontal: space.xl, paddingTop: space.m, gap: space.s },
+  sides: { paddingHorizontal: SIDE, gap: space.group },
+  footer: { paddingHorizontal: SIDE, paddingTop: space.m, gap: space.s },
 });

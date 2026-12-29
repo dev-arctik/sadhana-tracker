@@ -6,7 +6,7 @@ import { Text, useTheme } from 'react-native-paper';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useIgnoreTapsOnArrival } from './tap-guard';
-import { space } from './theme';
+import { SIDE, space } from './theme';
 
 type Props = PropsWithChildren<{
   title: string;
@@ -39,7 +39,8 @@ export function Screen({ title, subtitle, actions, fullWidth, children }: Props)
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
-  header: { flexDirection: 'row', alignItems: 'center', paddingLeft: space.xl, paddingRight: space.m, paddingTop: space.l, paddingBottom: space.m },
+  // The icons on the right are smaller than their buttons. With this space the last icon itself ends at the side margin.
+  header: { flexDirection: 'row', alignItems: 'center', paddingLeft: SIDE, paddingRight: space.xs, paddingTop: space.l, paddingBottom: space.m },
   content: { flexGrow: 1, paddingBottom: space.xl, gap: space.l },
-  sides: { paddingHorizontal: space.xl },
+  sides: { paddingHorizontal: SIDE },
 });

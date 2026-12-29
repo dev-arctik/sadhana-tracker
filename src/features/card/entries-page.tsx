@@ -11,7 +11,7 @@ import { AppWindow } from '@/ui/app-window';
 import { CheckRow } from '@/ui/choice-list';
 import { EditPage } from '@/ui/edit-page';
 import { ListRow } from '@/ui/list-row';
-import { space } from '@/ui/theme';
+import { SIDE, space } from '@/ui/theme';
 
 import { entriesToStore, type EntryKind, filledEntries, findProblem } from './entries';
 import { type Field, LIMITS, type Problem, TOO_MANY } from './limits';
@@ -141,6 +141,6 @@ export function EntriesPage<Filling extends object, Entry extends Filling>(props
 const styles = StyleSheet.create({
   form: { gap: space.group },
   // The row has side space of its own, so the page's side space is taken back.
-  row: { marginHorizontal: -space.xl, marginVertical: -space.s },
+  row: { marginHorizontal: -SIDE, marginVertical: -space.s },
   actions: { alignItems: 'flex-start', marginLeft: -space.m },
 });

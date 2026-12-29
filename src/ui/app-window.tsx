@@ -8,7 +8,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppButton } from './app-button';
 import { ignoreTaps } from './tap-guard';
-import { radius, space } from './theme';
+import { radius, SIDE, space } from './theme';
 
 type Props = PropsWithChildren<{
   title: string;
@@ -113,7 +113,7 @@ export function AppWindow({ title, about, actions, onClose, typing, children }: 
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
-  space: { ...StyleSheet.absoluteFill, justifyContent: 'center', alignItems: 'center', paddingHorizontal: space.xl },
+  space: { ...StyleSheet.absoluteFill, justifyContent: 'center', alignItems: 'center', paddingHorizontal: SIDE },
   high: { justifyContent: 'flex-start' },
   window: { width: '100%', maxWidth: 480, maxHeight: '100%', borderRadius: radius.extraLarge, overflow: 'hidden' },
   scroll: { flexGrow: 0, flexShrink: 1 },

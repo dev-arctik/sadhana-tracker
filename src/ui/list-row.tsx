@@ -3,7 +3,7 @@
 import { StyleSheet, View } from 'react-native';
 import { Icon, Text, TouchableRipple, useTheme } from 'react-native-paper';
 
-import { space, TOUCH } from './theme';
+import { SIDE, space, TOUCH } from './theme';
 
 type Props = { icon?: string; title: string; text: string; add?: boolean; onPress?: () => void };
 
@@ -28,7 +28,7 @@ export function ListRow({ icon, title, text, add, onPress }: Props) {
 }
 
 const styles = StyleSheet.create({
-  row: { minHeight: TOUCH, paddingHorizontal: space.xl, paddingVertical: space.s, flexDirection: 'row', alignItems: 'center', gap: space.l },
+  row: { minHeight: TOUCH, paddingHorizontal: SIDE, paddingVertical: space.s, flexDirection: 'row', alignItems: 'center', gap: space.l },
   words: { flex: 1 },
   title: { fontWeight: '500' },
 });

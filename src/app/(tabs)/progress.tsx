@@ -11,7 +11,7 @@ import { useToday } from '@/lib/use-today';
 import type { Step } from '@/ui/period-row';
 import { Screen } from '@/ui/screen';
 import { Segments } from '@/ui/segments';
-import { space } from '@/ui/theme';
+import { SIDE, space } from '@/ui/theme';
 
 const VIEWS = [
   { value: 'week', label: 'Week' },
@@ -39,10 +39,10 @@ export default function ProgressScreen() {
       <View style={styles.content}>
         <StreakLabel large today={today} />
         <Segments choices={[...VIEWS]} value={view} onChoose={setView} />
-        {view === 'week' ? <WeekView {...period} sides={space.l * 2} /> : <MonthView {...period} />}
+        {view === 'week' ? <WeekView {...period} sides={SIDE * 2} /> : <MonthView {...period} />}
       </View>
     </Screen>
   );
 }
 
-const styles = StyleSheet.create({ content: { paddingHorizontal: space.l, gap: space.l } });
+const styles = StyleSheet.create({ content: { paddingHorizontal: SIDE, gap: space.l } });

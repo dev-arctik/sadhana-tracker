@@ -28,6 +28,9 @@ export const radius = { extraSmall: 4, small: 8, medium: 12, large: 16, largeInc
 // group is the space between the questions of a form, larger than anything inside one question.
 export const space = { xxs: 2, xs: 4, s: 8, m: 12, l: 16, xl: 24, group: 28 } as const;
 
+// The space left and right of everything on every screen, so titles, rows, boxes and buttons start on the same line.
+export const SIDE = space.l;
+
 // Nothing that can be touched is smaller than this.
 export const TOUCH = 48;
 
