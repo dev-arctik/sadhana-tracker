@@ -27,7 +27,8 @@ function WeekDay({ day, today, rounds }: { day: string; today: string; rounds?: 
       style={styles.touch}>
       <View style={styles.day}>
         <Text variant="labelMedium" maxFontSizeMultiplier={1.4} style={{ color: colors.onSurfaceVariant }}>{shortWeekday(day)}</Text>
-        <View style={[styles.mark, met && { borderWidth: 1.5, borderColor: colors.tertiary, backgroundColor: colors.goalMet }, !met && isToday && { borderWidth: 2, borderColor: colors.outline }]}>
+        {/* collapsable for the same reason as in day-mark.tsx: without it, a day filled in later gets a square mark. */}
+        <View collapsable={false} style={[styles.mark, met && { borderWidth: 1.5, borderColor: colors.tertiary, backgroundColor: colors.goalMet }, !met && isToday && { borderWidth: 2, borderColor: colors.outline }]}>
           {met && <Icon source="check" size={18} color={colors.onGoalMet} />}
           {!met && !isToday && isFilled && <View style={[styles.dot, { backgroundColor: colors.outline }]} />}
         </View>

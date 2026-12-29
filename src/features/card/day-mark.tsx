@@ -27,8 +27,9 @@ export function DayMark({ state, size, label, faint }: Props) {
     met: { box: { borderWidth: 1.5, borderColor: colors.tertiary, backgroundColor: colors.goalMet }, text: colors.onGoalMet },
   }[state] as { box?: object; text: string };
 
+  // collapsable: an empty box would get no view of its own on Android. The one made later, when the goal is met, gets only the styles that changed, so its corners would be square.
   return (
-    <View style={[styles.box, { width: size, height: size, borderRadius: label === undefined ? radius.extraSmall : radius.small }, look.box]}>
+    <View collapsable={false} style={[styles.box, { width: size, height: size, borderRadius: label === undefined ? radius.extraSmall : radius.small }, look.box]}>
       {label !== undefined && (
         <Text variant="titleSmall" maxFontSizeMultiplier={1.8} style={[styles.label, { color: faint ? colors.onSurfaceDisabled : look.text }]}>
           {label}
