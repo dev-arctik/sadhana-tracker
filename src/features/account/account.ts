@@ -8,7 +8,7 @@ import { useSyncExternalStore } from 'react';
 import { AppState } from 'react-native';
 
 import { openStores, openSyncStore, owners } from '@/features/card/stores';
-import { createSync, type Sync } from '@/features/sync/sync';
+import { createSync, NOTHING_LEFT, type Sync } from '@/features/sync/sync';
 import { createSyncServer } from '@/features/sync/sync-server';
 import { server } from '@/lib/server';
 
@@ -38,7 +38,7 @@ export const account = createAccountStore({
   sync: {
     start: (person) => sync?.start(person, ...openSyncStore()),
     stop: () => sync?.stop(),
-    finish: async (patience) => (await sync?.finish(patience)) ?? { cards: 0, goals: 0 },
+    finish: async (patience) => (await sync?.finish(patience)) ?? NOTHING_LEFT,
   },
   openBrowser,
   timeZone,
@@ -55,9 +55,7 @@ if (server) {
   AppState.addEventListener('change', (state) => (state === 'active' ? auth.startAutoRefresh() : auth.stopAutoRefresh()));
   // Leaving the app also counts, because an edit of the last seconds may not have been sent yet.
   AppState.addEventListener('change', () => void sync!.wake());
-  addNetworkStateListener(({ isInternetReachable }) => {
-    if (isInternetReachable) void sync!.wake();
-  });
+  addNetworkStateListener(({ isInternetReachable }) => sync!.noticeInternet(isInternetReachable === true));
 }
 
 export const useAccount = () => useSyncExternalStore(account.subscribe, account.getState);

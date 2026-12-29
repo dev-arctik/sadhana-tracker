@@ -29,24 +29,26 @@ function PastDayScreen({ date, today }: CardDay) {
 
   return (
     <Page title={longDate(date, today)} fullWidth action={<DayPicker day={date} today={today} onChoose={choose} />}>
-      <DayNotice date={date} />
-      <RoundsBox
-        action={
-          <AppButton label={correcting ? 'Done' : card.rounds === null ? 'Add' : 'Correct'} onPress={() => setCorrecting(!correcting)} style={styles.button} />
-        }>
-        {correcting ? (
-          <RoundsCounter card={card} today={today} />
-        ) : (
-          <>
-            <View style={styles.numbers}>
-              {card.rounds !== null && <Text variant="displayMedium">{card.rounds}</Text>}
-              <Text variant="bodyLarge" style={[styles.goal, { color: colors.onSurfaceVariant }]}>{card.rounds === null ? `Goal ${card.malaGoal} rounds` : `of ${card.malaGoal} rounds`}</Text>
-              <Text variant="titleMedium">{sayRounds(card, 'short')}</Text>
-            </View>
-            <ProgressBar card={card} />
-          </>
-        )}
-      </RoundsBox>
+      <View style={styles.top}>
+        <DayNotice date={date} />
+        <RoundsBox
+          action={
+            <AppButton label={correcting ? 'Done' : card.rounds === null ? 'Add' : 'Correct'} onPress={() => setCorrecting(!correcting)} style={styles.button} />
+          }>
+          {correcting ? (
+            <RoundsCounter card={card} today={today} />
+          ) : (
+            <>
+              <View style={styles.numbers}>
+                {card.rounds !== null && <Text variant="displayMedium">{card.rounds}</Text>}
+                <Text variant="bodyLarge" style={[styles.goal, { color: colors.onSurfaceVariant }]}>{card.rounds === null ? `Goal ${card.malaGoal} rounds` : `of ${card.malaGoal} rounds`}</Text>
+                <Text variant="titleMedium">{sayRounds(card, 'short')}</Text>
+              </View>
+              <ProgressBar card={card} />
+            </>
+          )}
+        </RoundsBox>
+      </View>
       <Divider style={styles.divider} />
       <CardRows card={card} />
     </Page>
@@ -56,6 +58,7 @@ function PastDayScreen({ date, today }: CardDay) {
 export default withCardDate(PastDayScreen);
 
 const styles = StyleSheet.create({
+  top: { gap: space.l },
   // Takes back its own space, so the box keeps the height it has on the Today tab.
   button: { marginVertical: -space.m, marginRight: -space.m },
   numbers: { flexDirection: 'row', alignItems: 'baseline', gap: space.s },

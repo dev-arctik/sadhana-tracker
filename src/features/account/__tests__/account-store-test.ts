@@ -497,9 +497,9 @@ describe('signing out', () => {
     const app = world.startApp();
     await join(app);
     app.opened.cards!.updateCard(TODAY, { rounds: 16 });
-    world.sync.left = { cards: 1, goals: 0 };
+    world.sync.left = { cards: 1, goals: 0, refused: 0 };
     // The screen asks before it goes on, so nothing is gone yet.
-    expect(await app.store.lastCards()).toEqual({ cards: 1, goals: 0 });
+    expect(await app.store.lastCards()).toEqual({ cards: 1, goals: 0, refused: 0 });
     expect(app.store.getState().step).toBe('ready');
     expect(app.opened.cards!.getCard(TODAY).rounds).toBe(16);
     world.net.online = false;

@@ -25,6 +25,10 @@ export type SyncState = {
 
 export const NOTHING: SyncState = { waiting: 0, late: false, wrongDate: false, refused: null };
 
+export type Left = { cards: number; goals: number; refused: number };
+
+export const NOTHING_LEFT: Left = { cards: 0, goals: 0, refused: 0 };
+
 type Cards = Pick<CardStore, 'subscribe'>;
 
 // One account with its open cards. When the person signs out, it is stopped for good and writes nothing any more.
@@ -40,6 +44,7 @@ export function createSync(server: SyncServer) {
   let timer: ReturnType<typeof setTimeout> | undefined;
   let failures = 0;
   let wrongDate = false;
+  let hasInternet = false;
 
   // The same object is kept until something changes, which is how React knows.
   function look() {
@@ -174,16 +179,23 @@ export function createSync(server: SyncServer) {
 
     stop,
 
-    // When the app is opened again or the internet is back.
+    // When the app is opened again or left.
     wake: () => run(),
 
-    // Tries to send everything now, for as long as the person can be asked to wait. Returns what is left.
-    async finish(patience: number): Promise<{ cards: number; goals: number }> {
+    // Android reports the internet again every few seconds, whenever the strength of the Wi-Fi changes. Only its return matters.
+    noticeInternet(isThere: boolean) {
+      const isBack = isThere && !hasInternet;
+      hasInternet = isThere;
+      if (isBack) void run();
+    },
+
+    // Tries to send everything now, for as long as the person can be asked to wait. Returns what is left. refused is how many of the cards the internet alone would not help.
+    async finish(patience: number): Promise<Left> {
       const mine = job;
-      if (!mine) return { cards: 0, goals: 0 };
+      if (!mine) return NOTHING_LEFT;
       const left = () => {
         const { ready, refused, goals } = mine.store.unsent();
-        return { cards: ready + refused, goals };
+        return { cards: ready + refused, goals, refused };
       };
       let late = false;
       let clock;

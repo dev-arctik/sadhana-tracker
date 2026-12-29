@@ -2,6 +2,7 @@
 // Test helper: a phone with the real database rules, the real store and the real Supabase library. Only the server and the browser are played.
 import { type CardStore, createCardStore } from '@/features/card/card-store';
 import { createDraftStore, type DraftStore } from '@/features/card/draft-store';
+import { NOTHING_LEFT } from '@/features/sync/sync';
 import { connect } from '@/lib/connect';
 import { sadhanaDay } from '@/lib/dates';
 import { openNodeDb } from '@/lib/db/__tests__/node-db';
@@ -26,7 +27,7 @@ export function createWorld() {
   const net = { online: true, broken: false, loseAnswer: false, renewing: null as Promise<void> | null, requests: [] as string[] };
   const people = new Map<string, { profile: Row; goals: Row[]; photo: string | null; cards?: Row[] }>();
   // Sync has its own tests with the real database. Here it only says what is left to send.
-  const sync = { open: null as string | null, left: { cards: 0, goals: 0 } };
+  const sync = { open: null as string | null, left: NOTHING_LEFT };
   const db = openNodeDb();
   prepareDatabase(db);
   const phone = new Map<string, string>();

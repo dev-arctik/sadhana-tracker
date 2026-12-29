@@ -174,7 +174,7 @@ test('a card that the server refuses is shown, does not stop the others and is n
   phone.net.requests.length = 0;
   await phone.sync.wake();
   expect(phone.net.requests).not.toContain('save_card');
-  expect(await phone.sync.finish(1000)).toEqual({ cards: 1, goals: 0 });
+  expect(await phone.sync.finish(1000)).toMatchObject({ cards: 1, goals: 0 });
 
   phone.cards.updateCard(BEFORE, { reading: [{ minutes: 5, book: 'ab' }] });
   await phone.sync.wake();
@@ -303,7 +303,7 @@ test('signing out also waits for an edit made while others were being sent', asy
   phone.net.before = async ({ path }) => {
     if (path.endsWith('my_cards') && phone.cards.getCard(TODAY).rounds === 1) phone.cards.updateCard(TODAY, { rounds: 2 });
   };
-  expect(await phone.sync.finish(5000)).toEqual({ cards: 0, goals: 0 });
+  expect(await phone.sync.finish(5000)).toEqual({ cards: 0, goals: 0, refused: 0 });
   expect(await rows(person.id)).toMatchObject([{ rounds: 2 }]);
 });
 
@@ -357,7 +357,7 @@ test('with a date that is ahead the person is told, and older cards still go', a
   phone.clock.now = new Date(phone.clock.now.getTime() - 14 * 24 * 60 * 60 * 1000);
   expect(await phone.sync.wake()).toBeNull();
   expect(phone.sync.getState()).toMatchObject({ waiting: 0, wrongDate: false });
-  expect(await phone.sync.finish(1000)).toEqual({ cards: 1, goals: 0 });
+  expect(await phone.sync.finish(1000)).toMatchObject({ cards: 1, goals: 0 });
 });
 
 test('a goal that can never be stored is dropped, and the goal of the server counts', async () => {
@@ -378,14 +378,14 @@ test('before signing out the last cards are sent, and only for as long as a pers
   const phone = await phoneOn().signIn(person);
   phone.cards.updateCard(TODAY, { rounds: 5 });
   phone.net.online = false;
-  expect(await phone.sync.finish(1000)).toEqual({ cards: 1, goals: 0 });
+  expect(await phone.sync.finish(1000)).toMatchObject({ cards: 1, goals: 0 });
   phone.net.online = true;
   phone.net.before = () => new Promise(() => {});
-  expect(await phone.sync.finish(50)).toEqual({ cards: 1, goals: 0 });
+  expect(await phone.sync.finish(50)).toMatchObject({ cards: 1, goals: 0 });
   // Another try does not hang on the one that got stuck.
   const fresh = await phoneOn().signIn(person);
   fresh.cards.updateCard(TODAY, { rounds: 6 });
-  expect(await fresh.sync.finish(5000)).toEqual({ cards: 0, goals: 0 });
+  expect(await fresh.sync.finish(5000)).toEqual({ cards: 0, goals: 0, refused: 0 });
   expect(await rows(person.id)).toMatchObject([{ rounds: 6 }]);
 });
 
@@ -449,6 +449,12 @@ test('failures are tried again after longer and longer waits, and an edit is sen
     ready = 0;
     await jest.advanceTimersByTimeAsync(3000);
     expect(tries).toBe(10);
+    // Android says every few seconds that the internet is there.
+    for (const isThere of [true, true, true, false, false, true, true]) {
+      sync.noticeInternet(isThere);
+      await jest.advanceTimersByTimeAsync(3000);
+    }
+    expect(tries).toBe(12);
     sync.stop();
   } finally {
     jest.useRealTimers();

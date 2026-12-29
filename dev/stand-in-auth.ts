@@ -12,14 +12,20 @@ const refuse = (code: string, message: string, status = 400): Answer => ({ statu
 
 export function createStandInAuth(now: () => number = Date.now, sessionLength = 3600) {
   const codes = new Map<string, { challenge: string; user: string; made: number }>();
-  const refreshTokens = new Map<string, string>();
-  const accessTokens = new Map<string, string>();
+  // Each phone has its own session, so signing out on one leaves the others alone.
+  type Session = { user: string; id: string };
+  const refreshTokens = new Map<string, Session>();
+  const accessTokens = new Map<string, Session>();
 
-  function session(user: string): Answer {
+  function end(belongs: (session: Session) => boolean) {
+    for (const tokens of [refreshTokens, accessTokens]) for (const [token, session] of tokens) if (belongs(session)) tokens.delete(token);
+  }
+
+  function session(user: string, id: string = randomUUID()): Answer {
     const access_token = `access-${randomUUID()}`;
     const refresh_token = randomUUID();
-    accessTokens.set(access_token, user);
-    refreshTokens.set(refresh_token, user);
+    accessTokens.set(access_token, { user, id });
+    refreshTokens.set(refresh_token, { user, id });
     const expires_at = Math.floor(now() / 1000) + sessionLength;
     return { status: 200, body: { access_token, refresh_token, token_type: 'bearer', expires_in: sessionLength, expires_at, user: { id: user, aud: 'authenticated', email: `${user.slice(0, 8)}@example.com`, app_metadata: {}, user_metadata: {}, created_at: '2026-12-29T00:00:00Z' } } };
   }
@@ -34,21 +40,20 @@ export function createStandInAuth(now: () => number = Date.now, sessionLength = 
     },
 
     // Signed in without Google's page, for tests that are about something else.
-    signIn: session,
+    signIn: (user: string) => session(user),
 
-    whoIs: (token: string | null) => (token && accessTokens.get(token)) || null,
+    whoIs: (token: string | null) => (token && accessTokens.get(token)?.user) || null,
 
     // Makes every session of this person worthless, as when their account is removed.
-    revoke(user: string) {
-      for (const tokens of [refreshTokens, accessTokens]) for (const [token, owner] of tokens) if (owner === user) tokens.delete(token);
-    },
+    revoke: (user: string) => end((session) => session.user === user),
 
     // Null when the address is not about signing in.
     handle({ method, path, query, body, token }: Request): Answer | null {
       if (path === '/auth/v1/health') return { status: 200, body: { name: 'stand-in' } };
       if (path === '/auth/v1/logout') {
-        const user = accessTokens.get(token ?? '');
-        if (user) this.revoke(user);
+        const known = accessTokens.get(token ?? '');
+        const isLocal = query.get('scope') === 'local';
+        if (known) end(({ user, id }) => user === known.user && (!isLocal || id === known.id));
         return { status: 204 };
       }
       if (path !== '/auth/v1/token' || method !== 'POST') return null;
@@ -60,9 +65,9 @@ export function createStandInAuth(now: () => number = Date.now, sessionLength = 
         if (createHash('sha256').update(body.code_verifier).digest('base64url') !== known.challenge) return refuse('bad_code_verifier', 'code challenge does not match previously saved code verifier');
         return session(known.user);
       }
-      const user = refreshTokens.get(body.refresh_token);
+      const known = refreshTokens.get(body.refresh_token);
       refreshTokens.delete(body.refresh_token);
-      return user ? session(user) : refuse('refresh_token_not_found', 'Invalid Refresh Token: Refresh Token Not Found');
+      return known ? session(known.user, known.id) : refuse('refresh_token_not_found', 'Invalid Refresh Token: Refresh Token Not Found');
     },
   };
 }
