@@ -48,7 +48,8 @@ const config: ExpoConfig = {
     },
   },
   plugins: [
-    'expo-router',
+    // No list of all screens at /_sitemap, which the framework adds for developers.
+    ['expo-router', { sitemap: false }],
     'expo-sqlite',
     'expo-status-bar',
     'expo-system-ui',

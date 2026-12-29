@@ -4,6 +4,7 @@ import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
+import appConfig from '../../../app.config';
 import { CARD_SCREENS } from '../screens';
 
 const SRC = join(__dirname, '..', '..');
@@ -14,6 +15,11 @@ test('every screen is either on the list of card screens or one of the two that 
     .filter((file) => file.endsWith('.tsx') && !/(^|\/)(_layout|\+[\w-]+)\.tsx$/.test(file))
     .map((file) => (file.startsWith('(tabs)/') ? '(tabs)' : file.replace('.tsx', '')));
   expect([...new Set(screens)].sort()).toEqual([...CARD_SCREENS, 'sign-in', 'start'].sort());
+});
+
+test('the pages that the framework makes for developers are replaced', () => {
+  expect(files('app')).toContain('+not-found.tsx');
+  expect(appConfig.plugins).toContainEqual(['expo-router', { sitemap: false }]);
 });
 
 test('nothing of the stand-in server is used by the app', () => {
