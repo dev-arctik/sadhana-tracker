@@ -11,7 +11,7 @@ This is the one place that holds the numbered lists of proposals (P1...) and ope
 
 This describes the whole app as it is meant to be. Only part of it is built so far (see [What exists today](#what-exists-today)). "Sadhana Tracker" is a working name, and the app itself currently calls itself "Sadhana" (see Q2).
 
-Three labels are used in all project documents. **Decided** means the owner of the project said so. **Proposed** means it is a suggestion that has not been confirmed. **Open** means nobody has answered yet. Anything tagged "(Proposed)" below can still change. **In use** is an extra note: the suggestion is already built into the app as proposed, but still waits for the owner's yes.
+Three labels are used in all project documents. **Decided** means the owner of the project said so. **Proposed** means it is a suggestion that has not been confirmed. **Open** means nobody has answered yet. Anything tagged "(Proposed)" below can still change. Two extra notes can follow "Proposed". **In use** means the suggestion is already built into the app, but still waits for the owner's yes. **To be used** means it is chosen for building, but the owner has not confirmed it, so it stays Proposed.
 
 ## What the app is
 
@@ -28,11 +28,9 @@ The main choices already made:
 
 ## What exists today
 
-**Built:** the app's four tabs (Today, Progress, People, Settings) and the daily card. The card works without internet. Earlier days can be opened and filled in, and the daily goal can be changed in Settings. Typed but unsaved text is kept. Progress and People only show a "goes here" message for now.
+**Built:** the app's four tabs (Today, Progress, People, Settings) and the daily card. The card works without internet. Earlier days can be opened and filled in, and the daily goal can be changed in Settings. Typed but unsaved text is kept. The mala streak shows on Today and at the top of Progress. Progress has a week view and a month view. The app has its own calendar and time window. People only shows a "goes here" message for now.
 
-**Being built:** the mala streak, the Progress tab, and a replacement for the calendar.
-
-**Not started:** sign-in, sending cards to the server, links with mentors and counsellor, comments, sharing and visibility, search, the reminder, the update notice, backups and releases. There is no app file to download yet.
+**Not started:** sign-in (next), sending cards to the server, links with mentors and counsellor, comments, sharing and visibility, search, the reminder, the update notice, backups and releases. There is no app file to download yet.
 
 The app has been checked on a virtual phone (a phone simulated on a computer), not on a real one. The status of each step is in the [build plan](planning/android-mvp.md#phases).
 
@@ -88,7 +86,10 @@ The start needs internet, because signing in comes first. The card itself works 
 1. Open today's card and fill it in. Items can be left empty. (Proposed, in use, P17: empty means "not filled in", 0 means "did none")
 2. Save. Rounds are saved at every touch, and the other items have a Save button. The card is kept on the phone first, so no internet is needed. (Proposed, in use, P1)
 3. See the mala streak.
-4. (Proposed, P5) Get an evening reminder if the card is empty, fill in or correct missed days, and look at week and month views. The app offers the reminder on Today the day after the start. (Decided, D2)
+4. Fill in or correct missed days, and look at week and month views. (Proposed, in use, P5)
+5. (Proposed, P5) Get an evening reminder if the card is empty. The app offers the reminder on Today the day after the start. (Decided, D2)
+
+Progress shows one week or one month, and arrows go back to any earlier one. The week view is a table of seven days with every item. The month view is a calendar with the number of days the goal was met and the rounds of the month. Touching a day opens it. A blank means "not filled in" and 0 means none. (Proposed, in use)
 
 ### Connecting with a mentor or counsellor
 
@@ -106,15 +107,17 @@ If a devotee already has a counsellor, another counsellor can only be their ment
 
 1. Open the list of "my devotees".
 2. Look at a devotee's days.
-3. (Proposed, P5) Write a comment on a day.
+3. (Proposed, P5) Write a comment on a day. (Proposed, to be used) The devotee may reply, using "Write a reply". The devotee cannot start a conversation, and can reply only while the link is active.
 
 ### Searching for a friend
 
-Search works like Instagram: type a name, then see the profile and streak, unless that person has turned visibility off. (Decided) The profile shows a large photo and the temple or city line, if the person added them. A hidden profile shows only the name. (Decided, D1)
+Search works like Instagram: type a name, then see the profile and streak, unless that person has turned visibility off. (Decided) The profile shows a large photo and the temple or city line, if the person added them. A hidden profile shows only the name. (Decided, D1) (Proposed, to be used, T23) The list of search results shows the streak too.
 
 ### Leaving
 
 (Proposed, P4 and P16) Either side can remove a link at any time. A person can delete their account in Settings.
+
+(Proposed, to be used, P22 and T22) When the other person declines a request or ends a link, you see one quiet line in People. The person who closed it sees no line.
 
 ## Product rules
 
@@ -129,10 +132,12 @@ Search works like Instagram: type a name, then see the profile and streak, unles
 - Each person sets their own daily mala goal (some 16, some 4). (Decided)
 - A day counts when the person completes their own goal for that day. (Decided)
 - The goal can be changed in settings. People sometimes do more than the goal. (Decided)
-- The streak is the number of counting days in a row, ending today or yesterday, so an unfinished today does not break it. A day with no card, or below the goal, breaks it. (Proposed, T4)
+- The streak is the number of counting days in a row, ending today or yesterday, so an unfinished today does not break it. A day with no card, or below the goal, breaks it. (Proposed, in use, T4)
 - (Proposed, in use, P12) A new goal applies from today's card onwards, today included. Earlier days keep the goal they had.
 - (Proposed, in use, P19) The goal starts at 16 until the person changes it.
 - (Proposed, P5) Extra rounds do not carry over to another day.
+- (Proposed, in use, T4) The streak is worked out each time from the cards and never stored. With no streak the app shows nothing, so a missed day is never announced.
+- (Proposed, in use) Gold means "goal met" and nothing else. Each state of a day also has its own shape, so colour is not the only sign.
 - Filling a missed day repairs the streak, so a broken streak can be fixed later. (Decided, 2026-12-29, P6)
 - (Proposed, in use, P6) There is no time limit on filling a missed day. Any earlier day can be opened.
 
@@ -150,6 +155,7 @@ Search works like Instagram: type a name, then see the profile and streak, unles
 
 - The mala streak is visible to everyone by default. (Decided)
 - Each other item has a checkbox for whether friends can see it. (Decided) (Proposed, P2: the checkboxes start unticked)
+- There is no checkbox for the streak. A visible profile shows it and a hidden one does not. (Proposed, to be used, Q9)
 - In the design, the screen for this is called "What others see". It is in Settings and is not part of the start. (Decided, D2)
 - A person can turn their visibility off. Then only their mentors and counsellor see their details. (Decided) A hidden profile shows only the name, so no photo and no temple or city. (Decided, D1) (Proposed, P2: the hidden name can still be found in search)
 - Anyone with an account can see your ticked items. There are no friend requests, but strangers can see them too. (Decided, 2026-12-29, P7) So in these documents "friend" means **any signed-in person** who is not your active mentor or counsellor, and anyone can make an account.
@@ -161,11 +167,14 @@ Search works like Instagram: type a name, then see the profile and streak, unles
 - Your photo and your temple or city, if you add them, are shown to anyone with an account while your profile is visible. (Decided, D1)
 - Your mentor or counsellor sees **all** your cards, old ones too, once the link is accepted.
 - A person who is not signed in sees nothing. (Proposed, T9)
+- A photo is kept in the database, made small by the app. The app never takes your Google photo by itself. It saves the picture again before sending, so no camera or location details stay in it. (Proposed, to be used, T20)
+- A comment and its replies are read only by you and that one mentor or counsellor. Nobody can see whether their own comment was read. (Proposed, to be used, T21)
+- The other person can see that you declined their request or ended a link. (Proposed, to be used, T22)
 - Your Google email address stays in Supabase's sign-in records (its auth table) and is never shown to other people. (Proposed, T9)
 - Removing a link stops access from the next request. What the person already read or photographed cannot be taken back. (Proposed, P4)
-- Whoever runs the database (the Supabase project) can technically read all data, and so can anyone who holds the key to the backups. This should be told to users before they join.
+- Whoever runs the database (the Supabase project) can technically read all data, and so can anyone who holds the key to the backups. Backups contain the photos. This should be told to users before they join.
 - A signed-in person could collect many names, and the photos and temple or city lines of visible profiles, by searching again and again. The draft has no limit on searching.
-- (Proposed, P16 and T13) Deleting your account removes your profile, photo, temple or city, cards, links and comments, including comments you wrote for others. Copies can remain in backups until those backups expire (30 days). The draft database cannot remove a photo yet ([Known limits, item f](tech-overview.md#known-limits-of-the-draft)).
+- (Proposed, P16 and T13) Deleting your account removes your profile, photo, temple or city, cards, links and comments. If a mentor or counsellor deletes their account, their whole conversations go, including the devotee's replies. Copies can remain in backups until those backups expire (30 days).
 
 ## Who sees what
 
@@ -177,7 +186,7 @@ Columns: **You**; **Helper** = your active mentor or counsellor; **Friend** = an
 |------|-----|--------|--------|------------|
 | Name and role | ✅ | ✅ | ✅ | 🚫 |
 | Photo and temple or city (Decided, D1) | ✅ | ✅ | ✅ | 🚫 |
-| Mala streak | ✅ | ✅ | ✅ on by default (see Q9) | 🚫 |
+| Mala streak | ✅ | ✅ | ✅ (Proposed, to be used, Q9) | 🚫 |
 | Ticked items, last 7 days (Proposed, P8) | ✅ | ✅ | ✅ | 🚫 |
 | Unticked items | ✅ | ✅ | 🚫 | 🚫 |
 | All older days | ✅ | ✅ | 🚫 | 🚫 |
@@ -195,7 +204,9 @@ Columns: **You**; **Helper** = your active mentor or counsellor; **Friend** = an
 | Information | Who can see it |
 |-------------|----------------|
 | Comment on a day | Only the card's owner and the writer. Your other mentors cannot read it. (Decided, 2026-12-29, P14) (Proposed, P14: the writer loses access when the link ends) |
-| Your list of links and requests | You. Each mentor or counsellor sees only the link between you and them. |
+| Replies | You and the one mentor or counsellor of that conversation. (Proposed, to be used, T21) |
+| What you have read | You only. (Proposed, to be used, T21) |
+| Your list of links and requests | You. Each mentor or counsellor sees only the link between you and them, also after you decline or end it. (Proposed, to be used, T22: for 30 days) |
 | Your checkbox settings | You only. |
 | Email address | Not shown to other people in the app. |
 
@@ -237,7 +248,7 @@ Suggestions that wait for a yes or no. The technical proposals T1 onwards are li
 | P2 | The item checkboxes start unticked (the streak is separate: see Q9). With visibility off, the name can still be found in search. |
 | P3 | The old counsellor stays until the new one accepts, then the swap happens in one step. Other waiting counsellor requests are cancelled. The old counsellor's link ends and they do not become a mentor automatically. |
 | P4 | Either side can remove a link at any time. Access stops at the next request. What was already read or photographed cannot be taken back. |
-| P5 | Evening reminder on the phone if today's card is empty. Filling in or correcting missed days. Week and month views. Comments by a mentor or counsellor on a day. Extra rounds do not carry over. **In use** only for filling in and correcting earlier days. |
+| P5 | Evening reminder on the phone if today's card is empty. Filling in or correcting missed days. Week and month views. A mentor or counsellor writes a comment on a day, and the devotee may reply (the reply is to be used: the design the owner approved has "Write a reply"). Extra rounds do not carry over. **In use:** filling in and correcting earlier days, and the week and month views. |
 | P6 | There is no time limit on filling a missed day. **In use:** any earlier day can be opened. |
 | P8 | Friends see ticked items for the last 7 days only, plus the streak number. |
 | P9 | Ticking lecture hearing shares its notes and link too. Wake and sleep is one checkbox. The checkboxes then match the whiteboard: rounds, reading and book, lecture hearing, seva, wake and sleep, phone waste. |
@@ -245,7 +256,7 @@ Suggestions that wait for a yes or no. The technical proposals T1 onwards are li
 | P11 | The noon rule: a sleep time of 12:00 or later belongs to the evening before; earlier belongs to the card date itself. **In use.** |
 | P12 | A new goal applies from today's card onwards, today included. **In use.** |
 | P13 | Mentor can only be linked as mentor; counsellor as counsellor or mentor; devotee as neither. Mentors and counsellors can have their own. Role can be changed in settings, but not while links exist that the new role could not have. |
-| P14 | Who may delete a comment (the owner or the writer). The writer loses access to it when the link ends. |
+| P14 | Who may delete a comment. To be used: the owner may delete any comment on their card; a mentor or counsellor only what they wrote, while the link is active. The writer loses access to it when the link ends. |
 | P15 | No push notifications (messages sent to the phone from a server) in the first version. Requests and comments show when the app is opened. The evening reminder is made by the phone itself. |
 | P16 | Delete my account in Settings removes profile, cards, links and comments. No export of own data in the first version. |
 | P17 | Empty and zero differ: empty means not filled in, 0 means did none. **In use.** |
@@ -253,7 +264,7 @@ Suggestions that wait for a yes or no. The technical proposals T1 onwards are li
 | P19 | The daily goal starts at 16 until the person changes it. **In use.** |
 | P20 | The app refuses a wake time that is not after the bed time, and a night of 16 hours or more, because am and pm are then most likely mixed up. **In use.** |
 | P21 | A reading or lecture entry needs a time. 0 is allowed. **In use.** |
-| P22 | Suggested answer, not confirmed: when a link ends, the other person sees one quiet line in People. |
+| P22 | To be used, not confirmed: when a link ends, the other person sees one quiet line in People. It goes together with T22, which also covers declined requests. |
 | P23 | Suggested answer, not confirmed: "My devotees" has one fixed order. New comments come first, then the longest time without a card, then the name. |
 
 ## Open questions
@@ -269,4 +280,4 @@ Q3 is answered: see D1 under [Decided on names and the start](#decided-on-names-
 | Q6 | For seva, is a description with optional minutes right? The draft requires the description and makes minutes optional. **In use** as drafted. "No seva today" is decided (see [Seva](#seva)). |
 | Q7 | Will minors use the app? If yes, being findable by name by default needs a second look. This matters more now, because a visible profile also shows its photo and temple or city to strangers. |
 | Q8 | Who pays for and holds the accounts: Google developer verification ($25, or free for up to 50 devices), Supabase, GitHub, and the signing key backups? |
-| Q9 | The streak is visible by default. May a person untick it? Suggested answer, not confirmed: the streak cannot be unticked while the profile is visible, and hiding the profile hides it. The draft database still has a streak checkbox (`show_streak`), ticked at the start. A yes means removing it from the draft. |
+| Q9 | The streak is visible by default. May a person untick it? Suggested answer, to be used, not confirmed: there is no streak checkbox. A visible profile shows the streak and a hidden one does not. The draft database follows this. |
