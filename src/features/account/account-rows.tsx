@@ -26,7 +26,7 @@ export function AccountRows() {
           My account
         </Text>
         <ListRow title={name} text={[ROLES[role].name, templeOrCity].filter(Boolean).join(', ')} />
-        <ListRow title="Sign out" text="Your cards are kept in your account" onPress={() => setAsking(true)} />
+        <ListRow title="Sign out" onPress={() => setAsking(true)} />
       </View>
       {asking && <SignOutWindow onClose={() => setAsking(false)} />}
     </>

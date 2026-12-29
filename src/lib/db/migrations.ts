@@ -111,10 +111,12 @@ export const migrations: string[] = [
   `,
 
   // 5. Sending and fetching. notice is what the person should know about a day after that (see card-table.ts).
-  // fetched_until is the updated_at of the last card that came from the server, exactly as the server wrote it.
+  // fetched_until is the updated_at of the last card that came from the server, exactly as the server wrote it. Empty means that all cards are fetched again.
+  // time_zone is the one that the server was told last.
   `
   ALTER TABLE daily_cards ADD COLUMN notice TEXT CHECK (notice IN ('refused', 'replaced'));
   ALTER TABLE owners ADD COLUMN fetched_until TEXT;
+  ALTER TABLE owners ADD COLUMN time_zone TEXT;
   `,
 ];
 

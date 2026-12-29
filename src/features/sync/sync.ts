@@ -1,5 +1,5 @@
 // src/features/sync/sync.ts
-// Decides when to send and fetch, and in which order: fetch goals, send goals, send cards, fetch cards.
+// Decides when to send and fetch, and in which order: send the time zone, fetch goals, send goals, send cards, fetch cards.
 // The order matters: a card is judged by the goal of its day, so the goals must be the same on both sides first.
 import type { CardStore } from '@/features/card/card-store';
 
@@ -25,9 +25,12 @@ export type SyncState = {
 
 export const NOTHING: SyncState = { waiting: 0, late: false, wrongDate: false, refused: null };
 
-export type Left = { cards: number; goals: number; refused: number };
+// What is only on this phone: the days of cards and the newest goal. offline: the last try got no answer at all.
+export type Left = { days: string[]; goal: number | null; offline: boolean };
 
-export const NOTHING_LEFT: Left = { cards: 0, goals: 0, refused: 0 };
+export const NOTHING_LEFT: Left = { days: [], goal: null, offline: false };
+
+export const isAllSent = ({ days, goal }: Left) => days.length === 0 && goal === null;
 
 type Cards = Pick<CardStore, 'subscribe'>;
 
@@ -36,7 +39,7 @@ type Job = { account: string; store: SyncStore; stopped: boolean; leave: () => v
 
 class Stopped extends Error {}
 
-export function createSync(server: SyncServer) {
+export function createSync(server: SyncServer, timeZone: () => string) {
   const listeners = new Set<() => void>();
   let state = NOTHING;
   let job: Job | null = null;
@@ -70,6 +73,17 @@ export function createSync(server: SyncServer) {
       } finally {
         if (mine.stopped) throw new Stopped();
       }
+    }
+
+    const zone = timeZone();
+    if (zone !== store.timeZone()) {
+      try {
+        await ask(server.sendTimeZone(account, zone));
+      } catch (error) {
+        // The server does not know this name. It keeps the one it has, and everything else goes on.
+        if (!(error instanceof SyncProblem) || error.trouble !== 'refused') throw error;
+      }
+      store.keepTimeZone(zone);
     }
 
     let goals = await ask(server.goals(account));
@@ -154,6 +168,8 @@ export function createSync(server: SyncServer) {
     look();
   }
 
+  const left = (offline = false): Left => (job ? { ...job.store.left(), offline } : NOTHING_LEFT);
+
   return {
     subscribe(listener: () => void) {
       listeners.add(listener);
@@ -189,26 +205,23 @@ export function createSync(server: SyncServer) {
       if (isBack) void run();
     },
 
-    // Tries to send everything now, for as long as the person can be asked to wait. Returns what is left. refused is how many of the cards the internet alone would not help.
+    left: () => left(),
+
+    // Tries to send everything now, for as long as the person can be asked to wait. Returns what is left.
     async finish(patience: number): Promise<Left> {
-      const mine = job;
-      if (!mine) return NOTHING_LEFT;
-      const left = () => {
-        const { ready, refused, goals } = mine.store.unsent();
-        return { cards: ready + refused, goals, refused };
-      };
       let late = false;
+      let trouble: Trouble | null = null;
       let clock;
-      const limit = new Promise<void>((resolve) => {
+      const limit = new Promise<null>((resolve) => {
         clock = setTimeout(() => {
           late = true;
-          resolve();
+          resolve(null);
         }, patience);
       });
       // A run that has already begun may miss the last edit, so there can be a second one.
-      for (let turn = 0; turn < 2 && !late && !mine.stopped && left().cards + left().goals > 0; turn++) await Promise.race([run(), limit]);
+      for (let turn = 0; turn < 2 && !late && !isAllSent(left()); turn++) trouble = await Promise.race([run(), limit]);
       clearTimeout(clock);
-      return left();
+      return left(trouble === 'offline');
     },
   };
 }

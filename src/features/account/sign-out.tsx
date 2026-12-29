@@ -1,66 +1,60 @@
 // src/features/account/sign-out.tsx
-// The windows of signing out. The last cards are sent first, and what cannot be sent is deleted only after a clear yes.
-import { useEffect, useRef, useState } from 'react';
+// The windows of signing out. The last cards are sent first. Cards that cannot be sent stay on the phone, hidden, until the same person signs in here again.
+import { useEffect, useState } from 'react';
 import { ActivityIndicator, Text } from 'react-native-paper';
 
-import { useDrafts } from '@/features/card/use-draft';
-import type { Left } from '@/features/sync/sync';
+import { isAllSent } from '@/features/sync/sync';
+import { sadhanaDay } from '@/lib/dates';
 import { AppWindow } from '@/ui/app-window';
 
 import { account } from './account';
-
-const sayLeft = ({ cards, goals }: Left) =>
-  cards === 0 ? 'Your daily goal was changed' : `${cards === 1 ? '1 day' : `${cards} days`}${goals > 0 ? ' and your new daily goal' : ''}`;
+import { sayLeft, saySending } from './sign-out-words';
 
 export function SignOutWindow({ onClose }: { onClose: () => void }) {
-  const [step, setStep] = useState<'ask' | 'send' | Left>('ask');
-  const hasDrafts = useDrafts().length > 0;
-  const open = useRef(true);
+  const [left, setLeft] = useState(account.left);
+  const [sending, setSending] = useState(() => !isAllSent(left));
+
   useEffect(() => {
-    open.current = true;
+    if (!sending) return;
+    let open = true;
+    void account.lastCards().then((after) => {
+      // The person may have changed their mind while the cards were on their way.
+      if (!open) return;
+      setLeft(after);
+      setSending(false);
+    });
     return () => {
-      open.current = false;
+      open = false;
     };
-  }, []);
+  }, [sending]);
 
-  const leave = () => {
-    onClose();
-    account.signOut().catch(console.error);
-  };
-
-  async function send() {
-    setStep('send');
-    const left = await account.lastCards();
-    // The person may have changed their mind while the cards were on their way.
-    if (!open.current) return;
-    if (left.cards + left.goals === 0) leave();
-    else setStep(left);
-  }
-
-  // Each step is a window of its own (key). It ignores taps for a moment, so a double tap on "Sign out" can never reach "Delete and sign out".
   const stay = { label: 'Stay signed in', onPress: onClose };
 
-  if (step === 'ask') {
+  // Each step is a window of its own (key), so it starts at its top and ignores taps for a moment.
+  if (sending) {
     return (
-      <AppWindow key="ask" title="Sign out?" onClose={onClose} actions={[stay, { label: 'Sign out', onPress: () => void send() }]}>
-        <Text variant="bodyLarge">Your cards are kept in your account and are taken off this phone. To see them again, sign in with the same Google account.</Text>
-        {hasDrafts && <Text variant="bodyLarge">What you filled in but did not save will be lost.</Text>}
-      </AppWindow>
-    );
-  }
-
-  if (step === 'send') {
-    return (
-      <AppWindow key="send" title="Sending your cards" onClose={onClose} actions={[stay]}>
+      <AppWindow key="send" title={saySending(left)} onClose={onClose} actions={[stay]}>
         <ActivityIndicator accessibilityLabel="Please wait" />
       </AppWindow>
     );
   }
 
+  // The app never signs out by itself after sending. It always asks.
+  const leave = () => {
+    onClose();
+    account.signOut().catch(console.error);
+  };
+  const { title, text } = isAllSent(left)
+    ? { title: 'Sign out?', text: ['All your cards are saved in your account. They are removed from this phone.', 'To open them again, sign in with the same Google account.'] }
+    : sayLeft(left, sadhanaDay(new Date()));
+
   return (
-    <AppWindow key="left" title="Not everything is sent" onClose={onClose} actions={[stay, { label: 'Delete and sign out', onPress: leave }]}>
-      <Text variant="bodyLarge">{step.cards === 0 ? `${sayLeft(step)}, but that is only on this phone.` : `${sayLeft(step)} could not be sent and ${step.cards === 1 && step.goals === 0 ? 'is' : 'are'} only on this phone.`}</Text>
-      <Text variant="bodyLarge">If you sign out now, this is deleted and cannot be brought back. {step.cards + step.goals > step.refused ? 'Stay signed in and connect your phone to the internet, and it will be sent.' : 'Stay signed in to look at it first.'}</Text>
+    <AppWindow key="ask" title={title} onClose={onClose} actions={[stay, { label: 'Sign out', onPress: leave }]}>
+      {text.map((line) => (
+        <Text key={line} variant="bodyLarge">
+          {line}
+        </Text>
+      ))}
     </AppWindow>
   );
 }

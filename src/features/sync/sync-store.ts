@@ -55,8 +55,41 @@ export function takeCards(db: Db, owner: string, cards: ServerCard[]): boolean {
   return changed;
 }
 
+// Only a goal that is new, different or gone changes cards, and only those from its day until the next goal starts. The server does the same.
+// The goal of a card from before the sign-in would otherwise be lost at the next fetch.
+// The caller starts the transaction. Returns whether anything looks different now.
+export function mergeGoals(db: Db, owner: string, goals: Goal[]): boolean {
+  const table = createCardTable(db, owner);
+  type Row = Goal & { needsSync: number };
+  const known = new Map(db.getAllSync<Row>('SELECT starts_on AS startsOn, goal, needs_sync AS needsSync FROM mala_goals WHERE owner_id = ?', [owner]).map((row) => [row.startsOn, row]));
+  const there = new Set(goals.map(({ startsOn }) => startsOn));
+  const changed: string[] = [];
+  for (const { startsOn, goal } of goals) {
+    const row = known.get(startsOn);
+    // The person has just chosen another goal for this day. It is sent next.
+    if (row?.needsSync || row?.goal === goal) continue;
+    db.runSync('INSERT OR REPLACE INTO mala_goals (owner_id, starts_on, goal, needs_sync) VALUES (?, ?, ?, 0)', [owner, startsOn, goal]);
+    changed.push(startsOn);
+  }
+  for (const { startsOn, needsSync } of known.values()) {
+    if (needsSync || there.has(startsOn)) continue;
+    db.runSync('DELETE FROM mala_goals WHERE owner_id = ? AND starts_on = ?', [owner, startsOn]);
+    changed.push(startsOn);
+  }
+  for (const day of changed) {
+    db.runSync(
+      `UPDATE daily_cards SET mala_goal = ? WHERE owner_id = ? AND card_date >= ?
+       AND card_date < coalesce((SELECT min(starts_on) FROM mala_goals WHERE owner_id = ? AND starts_on > ?), '9999')`,
+      [table.goalFor(day), owner, day, owner, day],
+    );
+  }
+  // A card fetched before with a goal of its own may just have been changed wrongly. Only the server knows, so all cards are fetched again.
+  if (changed.length > 0) db.runSync('UPDATE owners SET fetched_until = NULL WHERE id = ?', [owner]);
+  return changed.length > 0;
+}
+
 // Goals and cards of days that have not come yet can only be from a time when the phone's date was wrong. They wait until their day.
-const READY = 'owner_id = ? AND needs_sync = 1';
+const WAITS = 'owner_id = ? AND needs_sync = 1';
 
 // refresh is called when the screens have to read again.
 export function createSyncStore(db: Db, owner: string, refresh: () => void, now: () => Date = () => new Date()) {
@@ -72,55 +105,31 @@ export function createSyncStore(db: Db, owner: string, refresh: () => void, now:
     if (changed) refresh();
   }
 
-  // Only a goal that is new, different or gone changes cards, and only those from its day until the next goal starts. The server does the same.
-  // The goal of a card from before the sign-in would otherwise be lost at the next fetch.
-  function mergeGoals(goals: Goal[]): boolean {
-    type Row = Goal & { needsSync: number };
-    const known = new Map(db.getAllSync<Row>('SELECT starts_on AS startsOn, goal, needs_sync AS needsSync FROM mala_goals WHERE owner_id = ?', [owner]).map((row) => [row.startsOn, row]));
-    const there = new Set(goals.map(({ startsOn }) => startsOn));
-    const changed: string[] = [];
-    for (const { startsOn, goal } of goals) {
-      const row = known.get(startsOn);
-      // The person has just chosen another goal for this day. It is sent next.
-      if (row?.needsSync || row?.goal === goal) continue;
-      db.runSync('INSERT OR REPLACE INTO mala_goals (owner_id, starts_on, goal, needs_sync) VALUES (?, ?, ?, 0)', [owner, startsOn, goal]);
-      changed.push(startsOn);
-    }
-    for (const { startsOn, needsSync } of known.values()) {
-      if (needsSync || there.has(startsOn)) continue;
-      db.runSync('DELETE FROM mala_goals WHERE owner_id = ? AND starts_on = ?', [owner, startsOn]);
-      changed.push(startsOn);
-    }
-    for (const day of changed) {
-      db.runSync(
-        `UPDATE daily_cards SET mala_goal = ? WHERE owner_id = ? AND card_date >= ?
-         AND card_date < coalesce((SELECT min(starts_on) FROM mala_goals WHERE owner_id = ? AND starts_on > ?), '9999')`,
-        [table.goalFor(day), owner, day, owner, day],
-      );
-    }
-    return changed.length > 0;
-  }
-
   return {
-    // since is the time of the oldest edit that waits. Cards that the server refused count as unsent too, but trying again would not help.
-    unsent(): { ready: number; refused: number; goals: number; since: string | null } {
-      return db.getFirstSync<{ ready: number; refused: number; goals: number; since: string | null }>(
-        `SELECT count(*) FILTER (WHERE notice IS NOT 'refused' AND card_date <= ?) AS ready, count(*) FILTER (WHERE notice IS 'refused' OR card_date > ?) AS refused,
-           min(edited_at) FILTER (WHERE notice IS NOT 'refused' AND card_date <= ?) AS since, (SELECT count(*) FROM mala_goals WHERE ${READY} AND starts_on <= ?) AS goals
-         FROM daily_cards WHERE ${READY}`,
-        [today(), today(), today(), owner, today(), owner],
+    // What a sync could send now. since is the time of the oldest edit that waits.
+    unsent(): { ready: number; goals: number; since: string | null } {
+      return db.getFirstSync<{ ready: number; goals: number; since: string | null }>(
+        `SELECT count(*) AS ready, min(edited_at) AS since, (SELECT count(*) FROM mala_goals WHERE ${WAITS} AND starts_on <= ?) AS goals
+         FROM daily_cards WHERE ${WAITS} AND notice IS NOT 'refused' AND card_date <= ?`,
+        [owner, today(), owner, today()],
       )!;
+    },
+
+    // Everything that is only on this phone, also cards that the server refused and those whose day has not come. goal is the one chosen last.
+    left(): { days: string[]; goal: number | null } {
+      const days = db.getAllSync<{ date: string }>(`SELECT card_date AS date FROM daily_cards WHERE ${WAITS} ORDER BY card_date`, [owner]).map(({ date }) => date);
+      return { days, goal: db.getFirstSync<{ goal: number }>(`SELECT goal FROM mala_goals WHERE ${WAITS} ORDER BY starts_on DESC LIMIT 1`, [owner])?.goal ?? null };
     },
 
     // The latest day that the server did not take, so the person can be led to it.
     refusedDay: () => db.getFirstSync<{ date: string | null }>("SELECT max(card_date) AS date FROM daily_cards WHERE owner_id = ? AND needs_sync = 1 AND notice = 'refused'", [owner])!.date,
 
-    goalsToSend: () => db.getAllSync<Goal>(`SELECT starts_on AS startsOn, goal FROM mala_goals WHERE ${READY} AND starts_on <= ? ORDER BY starts_on`, [owner, today()]),
+    goalsToSend: () => db.getAllSync<Goal>(`SELECT starts_on AS startsOn, goal FROM mala_goals WHERE ${WAITS} AND starts_on <= ? ORDER BY starts_on`, [owner, today()]),
 
     // The oldest first, so a long absence is filled in from its beginning.
     daysToSend: ({ refusedToo }: { refusedToo: boolean }) =>
       db
-        .getAllSync<{ date: string }>(`SELECT card_date AS date FROM daily_cards WHERE ${READY} AND card_date <= ? AND (notice IS NOT 'refused' OR ?) ORDER BY card_date`, [owner, today(), Number(refusedToo)])
+        .getAllSync<{ date: string }>(`SELECT card_date AS date FROM daily_cards WHERE ${WAITS} AND card_date <= ? AND (notice IS NOT 'refused' OR ?) ORDER BY card_date`, [owner, today(), Number(refusedToo)])
         .map(({ date }) => date),
 
     // Read at the last moment, so the newest edit is sent. Null when there is nothing to send any more.
@@ -136,7 +145,7 @@ export function createSyncStore(db: Db, owner: string, refresh: () => void, now:
     takeGoals(goals: Goal[], sent?: Goal) {
       take(() => {
         if (sent) db.runSync('UPDATE mala_goals SET needs_sync = 0 WHERE owner_id = ? AND starts_on = ? AND goal = ?', [owner, sent.startsOn, sent.goal]);
-        return mergeGoals(goals);
+        return mergeGoals(db, owner, goals);
       });
     },
 
@@ -144,7 +153,7 @@ export function createSyncStore(db: Db, owner: string, refresh: () => void, now:
     dropGoal({ startsOn, goal }: Goal, goals: Goal[]) {
       take(() => {
         db.runSync('UPDATE mala_goals SET needs_sync = 0 WHERE owner_id = ? AND starts_on = ? AND goal = ?', [owner, startsOn, goal]);
-        return mergeGoals(goals);
+        return mergeGoals(db, owner, goals);
       });
     },
 
@@ -171,6 +180,11 @@ export function createSyncStore(db: Db, owner: string, refresh: () => void, now:
         return true;
       });
     },
+
+    // The time zone that the server was told last.
+    timeZone: () => db.getFirstSync<{ zone: string | null }>('SELECT time_zone AS zone FROM owners WHERE id = ?', [owner])?.zone ?? null,
+
+    keepTimeZone: (zone: string) => void db.runSync('UPDATE owners SET time_zone = ? WHERE id = ?', [zone, owner]),
 
     fetchedUntil: () => db.getFirstSync<{ until: string | null }>('SELECT fetched_until AS until FROM owners WHERE id = ?', [owner])?.until ?? null,
 

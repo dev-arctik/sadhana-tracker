@@ -17,19 +17,33 @@ const as = (db, user, work) =>
     return work(run);
   });
 
-function data(db, path, query, body, user) {
+// The real server never sends more rows than this in one answer, whatever was asked for.
+const MOST_ROWS = 1000;
+
+// Answers with the body, and for tables with the header that says which rows of how many these are.
+async function data(db, method, path, query, body, user) {
   const [, , , place, rpc] = path.split('/');
   if (place === 'rpc') {
     const keys = Object.keys(body);
     const values = keys.map((key) => (body[key] !== null && typeof body[key] === 'object' ? JSON.stringify(body[key]) : body[key]));
-    return as(db, user, (run) => run.query(`select public.${name(rpc)}(${keys.map((key, index) => `${name(key)} => $${index + 1}`).join(', ')}) as value`, values)).then(({ rows }) => rows[0].value || null);
+    return as(db, user, (run) => run.query(`select public.${name(rpc)}(${keys.map((key, index) => `${name(key)} => $${index + 1}`).join(', ')}) as value`, values)).then(({ rows }) => ({ body: rows[0].value || undefined }));
   }
   // The database writes the JSON itself, so dates look the same as from the real server.
   const columns = query.get('select').split(',').map((column) => name(column.trim())).join(', ');
   const filters = [...query].filter(([, value]) => value.startsWith('eq.'));
   const where = filters.map(([column], index) => `${name(column)}::text = $${index + 1}`).join(' and ') || 'true';
+  const wanted = filters.map(([, value]) => value.slice(3));
+  if (method === 'PATCH') {
+    const set = Object.keys(body).map((key, index) => `${name(key)} = $${wanted.length + index + 1}`).join(', ');
+    const { rows } = await as(db, user, (run) => run.query(`with found as (update public.${name(place)} set ${set} where ${where} returning ${columns}) select coalesce(json_agg(found), '[]') as value from found`, [...wanted, ...Object.values(body)]));
+    return { body: rows[0].value };
+  }
+  const from = Number(query.get('offset') ?? 0);
+  const limit = Math.min(Number(query.get('limit') ?? MOST_ROWS), MOST_ROWS);
   const order = query.get('order') ? `order by ${name(query.get('order').split('.')[0])}` : '';
-  return as(db, user, (run) => run.query(`select coalesce(json_agg(found), '[]') as value from (select ${columns} from public.${name(place)} where ${where} ${order}) found`, filters.map(([, value]) => value.slice(3)))).then(({ rows }) => rows[0].value);
+  const { rows } = await as(db, user, (run) => run.query(`select coalesce(json_agg(found), '[]') as value, (select count(*)::int from public.${name(place)} where ${where}) as total from (select ${columns} from public.${name(place)} where ${where} ${order} limit ${limit} offset ${from}) found`, wanted));
+  const { value, total } = rows[0];
+  return { body: value, range: `${value.length > 0 ? `${from}-${from + value.length - 1}` : '*'}/${total}` };
 }
 
 export async function createStandIn({ people = [], sessionLength = 3600 } = {}) {
@@ -47,7 +61,7 @@ export async function createStandIn({ people = [], sessionLength = 3600 } = {}) 
       const answer = auth.handle({ method, path, query, body, token });
       if (answer) return answer;
       try {
-        return { status: 200, body: (await data(db, path, query, body, auth.whoIs(token))) ?? undefined };
+        return { status: 200, ...(await data(db, method, path, query, body, auth.whoIs(token))) };
       } catch (error) {
         return { status: error.code === '23505' ? 409 : 400, body: { code: error.code, message: error.message } };
       }

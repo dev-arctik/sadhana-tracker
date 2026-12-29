@@ -41,12 +41,25 @@ export function createSyncServer(client: SupabaseClient) {
   const cardsAfter = (account: string, since: string | null, after: string | null) => call<ServerCard[]>('my_cards', { p_owner: account, p_since: since, p_after: after });
 
   return {
+    // Goals that are missing here are removed from the phone, so it is all of them or an error. The server cuts long lists off without a word, and only the count shows it.
     async goals(account: string): Promise<Goal[]> {
-      const result = await client.from('mala_goals').select('starts_on, goal').eq('owner_id', account).order('starts_on');
+      const goals: GoalRow[] = [];
+      for (;;) {
+        const result = await client.from('mala_goals').select('starts_on, goal', { count: 'exact' }).eq('owner_id', account).order('starts_on').range(goals.length, goals.length + 999);
+        if (result.error) throw sort(result);
+        // Everybody has a goal. An empty answer means that nobody is signed in any more.
+        if (result.data.length === 0) throw new SyncProblem('later');
+        goals.push(...result.data);
+        if (goals.length >= (result.count ?? Infinity)) return toGoals(goals);
+      }
+    },
+
+    // The server needs it to know when the day of this person begins, for example for the streak that others see.
+    async sendTimeZone(account: string, timeZone: string): Promise<void> {
+      const result = await client.from('profiles').update({ time_zone: timeZone }).eq('id', account).select('id');
       if (result.error) throw sort(result);
-      // Everybody has a goal. An empty answer means that nobody is signed in any more, and must not remove the goals of the phone.
+      // Nothing was changed, so somebody else is signed in by now.
       if (result.data.length === 0) throw new SyncProblem('later');
-      return toGoals(result.data);
     },
 
     // Gives back all goals as they are afterwards.

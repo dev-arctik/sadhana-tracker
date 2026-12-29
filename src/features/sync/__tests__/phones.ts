@@ -66,7 +66,7 @@ export async function newPerson(server: StandInServer, goal = 16, since = day(20
 type Request = { path: string; body: Record<string, unknown> };
 
 export function createPhone(server: StandInServer, today = day(5)) {
-  const clock = { now: fromDay(today) };
+  const clock = { now: fromDay(today), timeZone: 'Asia/Kolkata' };
   // before and after can hold a request up, change something in the meantime, or lose the answer by throwing.
   const net = { online: true, status: 0, requests: [] as string[], before: async (_: Request) => {}, after: async (_: Request) => {} };
   const db = openNodeDb();
@@ -86,17 +86,17 @@ export function createPhone(server: StandInServer, today = day(5)) {
     if (net.status) return new Response('{"message":"down"}', { status: net.status });
     await net.before({ path, body });
     const token = new Headers(init.headers).get('authorization')?.replace('Bearer ', '') ?? null;
-    const answer = await server.ask<{ status: number; body?: unknown }>('request', { method: init.method ?? 'GET', path, query, body, token });
+    const answer = await server.ask<{ status: number; body?: unknown; range?: string }>('request', { method: init.method ?? 'GET', path, query, body, token });
     await net.after({ path, body });
     if (!net.online) throw new TypeError('Network request failed');
-    return new Response(answer.body === undefined ? null : JSON.stringify(answer.body), { status: answer.status, headers: { 'content-type': 'application/json' } });
+    return new Response(answer.body === undefined ? null : JSON.stringify(answer.body), { status: answer.status, headers: { 'content-type': 'application/json', 'content-range': answer.range ?? '' } });
   }) as typeof globalThis.fetch;
 
   const connection = connect({ url: 'https://sadhana.example.com', key: 'publishable', storage, fetch });
   void connection.client.auth.stopAutoRefresh();
   const owners = createOwners(db, () => clock.now);
   const account = createAccountServer(connection);
-  const sync = createSync(createSyncServer(connection.client));
+  const sync = createSync(createSyncServer(connection.client), () => clock.timeZone);
 
   function openCards(person: Person, owner: string) {
     const cards = createCardStore(db, owner, () => clock.now);
@@ -123,6 +123,10 @@ export function createPhone(server: StandInServer, today = day(5)) {
       begin();
       await sync.wake();
       return phone;
+    },
+    signOut(person: Person) {
+      sync.stop();
+      owners.leave(person.id);
     },
     changeSession: (person: Person) => void kept.set('session', person.session),
     goals: () => db.getAllSync<{ day: string; goal: number }>('SELECT starts_on AS day, goal FROM mala_goals WHERE owner_id = ? ORDER BY starts_on', [phone.cards.owner]),

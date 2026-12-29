@@ -63,7 +63,7 @@ async function tell(seed: number) {
 
   for (let step = 0; step < 12; step++) {
     const [name, phone] = all[pick(2)];
-    const kind = pick(6);
+    const kind = pick(7);
     if (kind === 0) {
       today = addDays(today, 1);
       for (const [, { clock }] of all) clock.now = new Date(clock.now.getFullYear(), clock.now.getMonth(), clock.now.getDate() + 1, 6);
@@ -71,6 +71,13 @@ async function tell(seed: number) {
     else if (kind === 4) {
       story.push(`${name} syncs`);
       await phone.sync.wake();
+    } else if (kind === 5) {
+      story.push(`${name} signs out, the other goes on, and ${name} comes back`);
+      phone.signOut(person);
+      const [otherName, other] = all.find(([, one]) => one !== phone)!;
+      if (pick(2)) act(otherName, other);
+      if (pick(2)) await other.sync.wake();
+      await phone.signIn(person);
     } else {
       story.push('both sync at once, and one saves something meanwhile');
       const runs = all.map(([, { sync }]) => sync.wake());

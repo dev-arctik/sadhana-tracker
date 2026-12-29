@@ -1,6 +1,6 @@
 // src/lib/__tests__/dates-test.ts
 // Tests for the 2 am rule and the date helpers. The automatic check also runs this file in time zones where the clocks change.
-import { addDays, addMonths, dayRange, isRealDay, longDate, monthDays, monthName, monthWeeks, nextDayChange, sadhanaDay, shortWeekday, toDay } from '../dates';
+import { addDays, addMonths, dayList, dayRange, isRealDay, longDate, monthDays, monthName, monthWeeks, nextDayChange, sadhanaDay, shortWeekday, toDay } from '../dates';
 
 const at = (year: number, month: number, date: number, hours: number, minutes = 0, seconds = 0) => new Date(year, month - 1, date, hours, minutes, seconds);
 
@@ -79,6 +79,14 @@ test('writes a week as a range', () => {
   expect(dayRange('2026-11-30', '2026-12-06', '2026-12-29')).toBe('30 November to 6 December');
   expect(dayRange('2025-11-30', '2025-12-06', '2026-12-29')).toBe('30 November to 6 December 2025');
   expect(dayRange('2026-12-30', '2027-01-05', '2027-01-05')).toBe('30 December 2026 to 5 January 2027');
+  expect(dayRange('2026-12-03', '2026-12-29', '2026-12-29', 'between')).toBe('between 3 and 29 December');
+});
+
+test('lists days with each month written once', () => {
+  expect(dayList(['2026-12-29'], '2026-12-29')).toBe('29 December');
+  expect(dayList(['2026-12-27', '2026-12-28', '2026-12-29'], '2026-12-29')).toBe('27, 28 and 29 December');
+  expect(dayList(['2026-11-30', '2026-12-01'], '2026-12-29')).toBe('30 November and 1 December');
+  expect(dayList(['2026-12-30', '2026-12-31', '2027-01-01'], '2027-01-01')).toBe('30, 31 December 2026 and 1 January');
 });
 
 test('writes dates as in the design', () => {

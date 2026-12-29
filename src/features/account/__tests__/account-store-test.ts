@@ -492,14 +492,16 @@ describe('the start', () => {
 const count = (world: ReturnType<typeof createWorld>, table: string) => world.db.getFirstSync<{ n: number }>(`SELECT count(*) AS n FROM ${table}`, [])!.n;
 
 describe('signing out', () => {
-  test('works without internet and takes the cards of this account off the phone', async () => {
+  test('works without internet and takes the sent cards of this account off the phone', async () => {
     const world = createWorld();
     const app = world.startApp();
     await join(app);
     app.opened.cards!.updateCard(TODAY, { rounds: 16 });
-    world.sync.left = { cards: 1, goals: 0, refused: 0 };
+    world.db.runSync('UPDATE daily_cards SET needs_sync = 0', []);
+    world.db.runSync('UPDATE mala_goals SET needs_sync = 0', []);
+    world.sync.left = { days: [TODAY], goal: null, offline: true };
     // The screen asks before it goes on, so nothing is gone yet.
-    expect(await app.store.lastCards()).toEqual({ cards: 1, goals: 0, refused: 0 });
+    expect(await app.store.lastCards()).toEqual(world.sync.left);
     expect(app.store.getState().step).toBe('ready');
     expect(app.opened.cards!.getCard(TODAY).rounds).toBe(16);
     world.net.online = false;

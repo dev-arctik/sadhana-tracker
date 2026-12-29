@@ -1,7 +1,7 @@
 // src/features/sync/__tests__/sync-test.ts
 // Tests for sending and fetching: each promise of the plan with the real SQL of the server and the real tables of the phone.
-import { createPhone, day, NAME, newPerson, type StandInServer, startServer } from './phones';
-import { createSync } from '../sync';
+import { createPhone, day, newPerson, type StandInServer, startServer } from './phones';
+import { createSync, NOTHING_LEFT } from '../sync';
 import { SyncProblem, type SyncServer } from '../sync-server';
 import type { SyncStore } from '../sync-store';
 
@@ -174,7 +174,7 @@ test('a card that the server refuses is shown, does not stop the others and is n
   phone.net.requests.length = 0;
   await phone.sync.wake();
   expect(phone.net.requests).not.toContain('save_card');
-  expect(await phone.sync.finish(1000)).toMatchObject({ cards: 1, goals: 0 });
+  expect(await phone.sync.finish(1000)).toEqual({ days: [BEFORE], goal: null, offline: false });
 
   phone.cards.updateCard(BEFORE, { reading: [{ minutes: 5, book: 'ab' }] });
   await phone.sync.wake();
@@ -303,7 +303,7 @@ test('signing out also waits for an edit made while others were being sent', asy
   phone.net.before = async ({ path }) => {
     if (path.endsWith('my_cards') && phone.cards.getCard(TODAY).rounds === 1) phone.cards.updateCard(TODAY, { rounds: 2 });
   };
-  expect(await phone.sync.finish(5000)).toEqual({ cards: 0, goals: 0, refused: 0 });
+  expect(await phone.sync.finish(5000)).toEqual(NOTHING_LEFT);
   expect(await rows(person.id)).toMatchObject([{ rounds: 2 }]);
 });
 
@@ -357,7 +357,7 @@ test('with a date that is ahead the person is told, and older cards still go', a
   phone.clock.now = new Date(phone.clock.now.getTime() - 14 * 24 * 60 * 60 * 1000);
   expect(await phone.sync.wake()).toBeNull();
   expect(phone.sync.getState()).toMatchObject({ waiting: 0, wrongDate: false });
-  expect(await phone.sync.finish(1000)).toMatchObject({ cards: 1, goals: 0 });
+  expect(await phone.sync.finish(1000)).toEqual({ days: [day(-9)], goal: 4, offline: false });
 });
 
 test('a goal that can never be stored is dropped, and the goal of the server counts', async () => {
@@ -378,31 +378,177 @@ test('before signing out the last cards are sent, and only for as long as a pers
   const phone = await phoneOn().signIn(person);
   phone.cards.updateCard(TODAY, { rounds: 5 });
   phone.net.online = false;
-  expect(await phone.sync.finish(1000)).toMatchObject({ cards: 1, goals: 0 });
+  expect(await phone.sync.finish(1000)).toEqual({ days: [TODAY], goal: null, offline: true });
   phone.net.online = true;
   phone.net.before = () => new Promise(() => {});
-  expect(await phone.sync.finish(50)).toMatchObject({ cards: 1, goals: 0 });
+  expect(await phone.sync.finish(50)).toEqual({ days: [TODAY], goal: null, offline: false });
   // Another try does not hang on the one that got stuck.
   const fresh = await phoneOn().signIn(person);
   fresh.cards.updateCard(TODAY, { rounds: 6 });
-  expect(await fresh.sync.finish(5000)).toEqual({ cards: 0, goals: 0, refused: 0 });
+  expect(await fresh.sync.finish(5000)).toEqual(NOTHING_LEFT);
   expect(await rows(person.id)).toMatchObject([{ rounds: 6 }]);
 });
 
-test('signing out takes only the cards of this account off the phone', async () => {
+test('signing out takes only the sent cards of this account off the phone', async () => {
   const [ananda, govinda] = [await newPerson(server), await newPerson(server)];
   const phone = await phoneOn().signIn(ananda);
   phone.cards.updateCard(TODAY, { rounds: 5 });
   await phone.signIn(govinda);
   phone.cards.updateCard(TODAY, { rounds: 6 });
   await phone.sync.wake();
-  phone.sync.stop();
-  phone.owners.remove(govinda.id);
+  phone.signOut(govinda);
   expect(phone.owners.find(govinda.id)).toBeNull();
   expect(phone.db.getAllSync('SELECT rounds FROM daily_cards', [])).toEqual([{ rounds: 5 }]);
-  expect(phone.db.getAllSync('SELECT count(*) AS n FROM mala_goals', [])).toEqual([{ n: 1 }]);
-  phone.owners.claim(govinda.id, NAME, [{ startsOn: TODAY, goal: 16 }]);
+  expect(phone.db.getAllSync('SELECT count(*) AS n FROM owners', [])).toEqual([{ n: 1 }]);
+  expect((await phone.signIn(govinda)).cards.getCard(TODAY).rounds).toBe(6);
   expect((await phone.signIn(ananda)).cards.getCard(TODAY).rounds).toBe(5);
+});
+
+test('what was not sent before signing out stays hidden and is sent when the same person comes back', async () => {
+  const [ananda, govinda] = [await newPerson(server), await newPerson(server)];
+  const phone = await phoneOn().signIn(ananda);
+  phone.cards.updateCard(BEFORE, { rounds: 3 });
+  phone.cards.updateCard(day(9), { rounds: 9 });
+  await phone.sync.wake();
+  phone.net.online = false;
+  phone.cards.updateCard(TODAY, { rounds: 5 });
+  phone.cards.updateCard(day(9), { rounds: 10 });
+  phone.cards.setGoal(4);
+  phone.db.runSync("INSERT INTO drafts (owner_id, path, title, content) VALUES (?, '/goal', 'Goal', '7')", [phone.cards.owner]);
+  phone.signOut(ananda);
+  expect(phone.db.getAllSync('SELECT card_date AS date FROM daily_cards ORDER BY card_date', [])).toEqual([{ date: day(9) }, { date: TODAY }]);
+  phone.net.online = true;
+
+  // Somebody else uses the phone, and another phone changes a day that was taken off this one.
+  await phone.signIn(govinda);
+  expect(phone.days()).toEqual([]);
+  expect(phone.goals()).toMatchObject([{ goal: 16 }]);
+  phone.signOut(govinda);
+  expect(await rows(govinda.id)).toEqual([]);
+  const other = await phoneOn().signIn(ananda);
+  other.cards.updateCard(BEFORE, { rounds: 8 });
+  await other.sync.wake();
+
+  // Not known any more, so the cards are not opened before the server has given everything.
+  expect(phone.owners.find(ananda.id)).toBeNull();
+  await phone.signIn(ananda);
+  const right = [{ date: day(9), rounds: 10, goal: 16 }, { date: BEFORE, rounds: 8, goal: 16 }, { date: TODAY, rounds: 5, goal: 4 }];
+  expect(phone.days().map(({ date, rounds, malaGoal }) => ({ date, rounds, goal: malaGoal }))).toEqual(right);
+  expect(await rows(ananda.id)).toEqual(right);
+  expect(phone.sync.left()).toEqual(NOTHING_LEFT);
+  expect(phone.db.getAllSync('SELECT content FROM drafts', [])).toEqual([{ content: '7' }]);
+});
+
+test('a goal or a form alone is kept over a sign-out too', async () => {
+  const [ananda, govinda] = [await newPerson(server), await newPerson(server)];
+  const phone = await phoneOn().signIn(ananda);
+  phone.net.online = false;
+  phone.cards.setGoal(4);
+  phone.signOut(ananda);
+  phone.net.online = true;
+  await phone.signIn(govinda);
+  phone.db.runSync("INSERT INTO drafts (owner_id, path, title, content) VALUES (?, '/goal', 'Goal', '7')", [phone.cards.owner]);
+  phone.signOut(govinda);
+  expect((await phone.signIn(ananda)).cards.getGoal(TODAY)).toBe(4);
+  expect(await server.sql('select goal from public.mala_goals where owner_id = $1 order by starts_on', [ananda.id])).toEqual([{ goal: 16 }, { goal: 4 }]);
+  expect(phone.db.getAllSync('SELECT content FROM drafts', [])).toEqual([{ content: '7' }]);
+});
+
+test('a card kept over a sign-out gets the goal that was chosen on another phone meanwhile', async () => {
+  const person = await newPerson(server);
+  const [phone, other] = [await phoneOn().signIn(person), await phoneOn().signIn(person)];
+  phone.cards.updateCard(TODAY, { rounds: 5 });
+  phone.signOut(person);
+  other.cards.setGoal(4);
+  await other.sync.wake();
+  await phone.signIn(person);
+  expect(phone.cards.getCard(TODAY)).toMatchObject({ rounds: 5, malaGoal: 4 });
+  expect(await rows(person.id)).toEqual([{ date: TODAY, rounds: 5, goal: 4 }]);
+});
+
+test('after a change of the goals all cards are fetched again, because one of them may have a goal of its own', async () => {
+  const person = await newPerson(server);
+  const [first, second, third] = [await phoneOn().signIn(person), await phoneOn().signIn(person), phoneOn()];
+  // The third phone has a card from before the sign-in, with a goal of its own.
+  third.db.runSync("INSERT INTO daily_cards (owner_id, card_date, mala_goal, rounds, edited_at) VALUES (?, ?, 10, 5, '2026-01-01T00:00:00.000Z')", [third.owners.local(), TODAY]);
+  // The second phone hears of the goal only after it has fetched the card.
+  second.net.before = async ({ path }) => {
+    if (!path.endsWith('my_cards')) return;
+    second.net.before = async () => {};
+    first.cards.setGoal(20);
+    await first.sync.wake();
+    await third.signIn(person);
+  };
+  await second.sync.wake();
+  expect(second.cards.getCard(TODAY).malaGoal).toBe(10);
+  // So long ago that a normal fetch does not look at the card again.
+  await server.sql("update public.daily_cards set updated_at = updated_at - interval '1 hour' where owner_id = $1", [person.id]);
+  await second.sync.wake();
+  expect(second.goals()).toMatchObject([{ goal: 16 }, { goal: 20 }]);
+  expect(await rows(person.id)).toMatchObject([{ goal: 10 }]);
+  expect(second.cards.getCard(TODAY).malaGoal).toBe(10);
+});
+
+test('goals are removed only after a complete answer', async () => {
+  const log = quietly();
+  const person = await newPerson(server);
+  const phone = await phoneOn().signIn(person);
+  // More goals than the server puts into one answer.
+  await server.sql("insert into public.mala_goals (owner_id, starts_on, goal) select $1, date '2010-01-01' + n, 1 + n % 50 from generate_series(1, 1500) n", [person.id]);
+  await phone.sync.wake();
+  expect(phone.goals()).toHaveLength(1501);
+  phone.net.status = 500;
+  expect(await phone.sync.wake()).toBe('later');
+  expect(phone.goals()).toHaveLength(1501);
+  phone.net.status = 0;
+  // The connection breaks after the first part.
+  let parts = 0;
+  phone.net.before = async ({ path }) => {
+    if (path.endsWith('mala_goals') && ++parts === 2) throw new TypeError('Network request failed');
+  };
+  expect(await phone.sync.wake()).toBe('offline');
+  expect(phone.goals()).toHaveLength(1501);
+  log.mockRestore();
+});
+
+test('the server hears of a new time zone once, and an unknown one stops nothing', async () => {
+  const log = quietly();
+  const person = await newPerson(server);
+  const zone = async () => (await server.sql<{ time_zone: string }>('select time_zone from public.profiles where id = $1', [person.id]))[0].time_zone;
+  const phone = await phoneOn().signIn(person);
+  const asked = () => phone.net.requests.filter((path) => path === 'profiles').length;
+  phone.clock.timeZone = 'Asia/Dubai';
+  phone.net.requests.length = 0;
+  await phone.sync.wake();
+  expect(phone.net.requests[0]).toBe('profiles');
+  expect(await zone()).toBe('Asia/Dubai');
+  await phone.sync.wake();
+  expect(asked()).toBe(1);
+
+  phone.clock.timeZone = 'Mars/Base';
+  phone.cards.updateCard(TODAY, { rounds: 5 });
+  expect(await phone.sync.wake()).toBeNull();
+  expect(await zone()).toBe('Asia/Dubai');
+  expect(await rows(person.id)).toHaveLength(1);
+  await phone.sync.wake();
+  expect(asked()).toBe(2);
+
+  // With the session of somebody else nothing is changed, so it does not count as sent.
+  phone.clock.timeZone = 'Asia/Tokyo';
+  phone.changeSession(await newPerson(server));
+  expect(await phone.sync.wake()).toBe('later');
+  phone.changeSession(person);
+  await phone.sync.wake();
+  expect(await zone()).toBe('Asia/Tokyo');
+
+  // Without internet it is tried again.
+  phone.clock.timeZone = 'Asia/Kolkata';
+  phone.net.online = false;
+  expect(await phone.sync.wake()).toBe('offline');
+  phone.net.online = true;
+  await phone.sync.wake();
+  expect(await zone()).toBe('Asia/Kolkata');
+  log.mockRestore();
 });
 
 test('failures are tried again after longer and longer waits, and an edit is sent after a moment', async () => {
@@ -419,9 +565,9 @@ test('failures are tried again after longer and longer waits, and an edit is sen
       cards: async function* () {},
     } as unknown as SyncServer;
     let ready = 0;
-    const store = { unsent: () => ({ ready, refused: 0, goals: 0, since: null }), refusedDay: () => null, goalsToSend: () => [], daysToSend: () => [], takeGoals: () => {}, fetchedUntil: () => null } as unknown as SyncStore;
+    const store = { unsent: () => ({ ready, goals: 0, since: null }), timeZone: () => 'Asia/Kolkata', refusedDay: () => null, goalsToSend: () => [], daysToSend: () => [], takeGoals: () => {}, fetchedUntil: () => null } as unknown as SyncStore;
     let edit = () => {};
-    const sync = createSync(fake);
+    const sync = createSync(fake, () => 'Asia/Kolkata');
     sync.start('someone', store, { subscribe: (listener) => ((edit = listener), () => {}) });
     const counts: number[] = [];
     for (const seconds of [0, 29, 1, 60, 119, 1, 300, 900, 899, 1]) {

@@ -48,13 +48,25 @@ export function longDate(day: string, today: string): string {
   return day.slice(0, 4) === today.slice(0, 4) ? text : `${text} ${date.getFullYear()}`;
 }
 
-// "23 to 29 December", or "30 November to 6 December". The year is added only when the last day is not in this year.
-export function dayRange(from: string, to: string, today: string): string {
+// "23 to 29 December", or "30 November to 6 December". The year is added only when the last day is not in this year. With "between" it is "between 23 and 29 December".
+export function dayRange(from: string, to: string, today: string, look: 'to' | 'between' = 'to'): string {
   const [first, last] = [fromDay(from), fromDay(to)];
   const otherYear = from.slice(0, 4) !== to.slice(0, 4);
   const start = from.slice(0, 7) === to.slice(0, 7) ? '' : ` ${MONTHS[first.getMonth()]}${otherYear ? ` ${first.getFullYear()}` : ''}`;
   const end = otherYear || to.slice(0, 4) !== today.slice(0, 4) ? ` ${last.getFullYear()}` : '';
-  return `${first.getDate()}${start} to ${last.getDate()} ${MONTHS[last.getMonth()]}${end}`;
+  const [before, middle] = look === 'to' ? ['', 'to'] : ['between ', 'and'];
+  return `${before}${first.getDate()}${start} ${middle} ${last.getDate()} ${MONTHS[last.getMonth()]}${end}`;
+}
+
+// "27, 28 and 29 December", or "30 November and 1 December". The days are in order.
+export function dayList(days: string[], today: string): string {
+  const texts = days.map((day, index) => {
+    const date = fromDay(day);
+    // The month is written once for all its days, at the last one.
+    if (days[index + 1]?.slice(0, 7) === day.slice(0, 7)) return String(date.getDate());
+    return `${date.getDate()} ${MONTHS[date.getMonth()]}${day.slice(0, 4) === today.slice(0, 4) ? '' : ` ${date.getFullYear()}`}`;
+  });
+  return texts.length < 2 ? texts.join('') : `${texts.slice(0, -1).join(', ')} and ${texts.at(-1)}`;
 }
 
 // A month is a text like "2026-12".

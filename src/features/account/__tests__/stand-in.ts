@@ -47,7 +47,10 @@ export function createWorld() {
     const known = user ? people.get(user) : undefined;
     const reply = (value: unknown, status = 200) => new Response(value === null ? null : JSON.stringify(value), { status, headers: { 'content-type': 'application/json' } });
     if (url.pathname === '/rest/v1/profiles') return reply(known ? [known.profile] : []);
-    if (url.pathname === '/rest/v1/mala_goals') return reply(known?.goals ?? []);
+    if (url.pathname === '/rest/v1/mala_goals') {
+      const goals = known?.goals ?? [];
+      return new Response(JSON.stringify(goals), { headers: { 'content-type': 'application/json', 'content-range': `0-${goals.length - 1}/${goals.length}` } });
+    }
     // All cards come in the first part.
     if (url.pathname === '/rest/v1/rpc/my_cards') return reply(body.p_after ? [] : (known?.cards ?? []));
     if (url.pathname === '/rest/v1/rpc/create_profile') {
@@ -91,7 +94,7 @@ export function createWorld() {
         opened.drafts = createDraftStore(db, owner);
         return opened.cards;
       },
-      sync: { start: (account) => void (sync.open = account), stop: () => void (sync.open = null), finish: async () => sync.left },
+      sync: { start: (account) => void (sync.open = account), stop: () => void (sync.open = null), left: () => sync.left, finish: async () => sync.left },
       openBrowser: (address) => browser.answer(address),
       now: () => clock.now,
     });

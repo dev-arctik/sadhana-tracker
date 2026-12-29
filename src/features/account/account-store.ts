@@ -22,7 +22,7 @@ type Parts = {
   owners: Owners;
   openStores: (owner: string) => Pick<CardStore, 'setGoal'>;
   // Sends and fetches the cards of the open account.
-  sync: { start: (account: string) => void } & Pick<Sync, 'stop' | 'finish'>;
+  sync: { start: (account: string) => void } & Pick<Sync, 'stop' | 'left' | 'finish'>;
   // Shows Google's page. Gives back the address it returned to, or null when the person closed it.
   openBrowser: (address: string) => Promise<string | null>;
   timeZone?: () => string;
@@ -30,7 +30,7 @@ type Parts = {
 };
 
 // How long the person waits for the last cards to be sent before the app asks what to do.
-const LAST_CARDS = 20000;
+const LAST_CARDS = 10000;
 
 const signIn = (change: Partial<Extract<AccountState, { step: 'signIn' }>> = {}): AccountState => ({ step: 'signIn', busy: false, retry: false, problem: null, ...change });
 
@@ -139,10 +139,13 @@ export function createAccountStore({ server, owners, openStores, sync, openBrows
       }
     },
 
-    // Tries to send what is left. When it returns nothing, everything is on the server and signing out loses nothing.
+    // What is only on this phone.
+    left: () => sync.left(),
+
+    // Tries to send it, and returns what is left after that.
     lastCards: () => sync.finish(LAST_CARDS),
 
-    // Takes the cards of this account off the phone. What is not on the server is then gone, so the screen asks first.
+    // Takes the sent cards of this account off the phone and hides the others until the next sign-in.
     async signOut() {
       const account = server!.signedIn();
       leaving = true;
@@ -151,7 +154,7 @@ export function createAccountStore({ server, owners, openStores, sync, openBrows
       set(signIn({ busy: true }));
       try {
         // First the cards. If Android closes the app right here, the account is still signed in and fetches them again.
-        if (account) owners.remove(account);
+        if (account) owners.leave(account);
       } catch (error) {
         // A full phone must not keep anybody signed in.
         console.error(error);

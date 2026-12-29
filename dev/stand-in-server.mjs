@@ -30,7 +30,7 @@ createServer(async (request, response) => {
     const body = text ? JSON.parse(text) : {};
     const token = request.headers.authorization?.replace('Bearer ', '') ?? null;
     const answer = await handle({ method: request.method, path, query, body, token });
-    return send(answer.status, answer.body);
+    return send(answer.status, answer.body, { 'content-type': 'application/json', ...(answer.range && { 'content-range': answer.range }) });
   } catch (error) {
     send(400, { message: error.message });
   }

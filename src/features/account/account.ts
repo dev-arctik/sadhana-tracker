@@ -29,7 +29,7 @@ async function openBrowser(address: string): Promise<string | null> {
 const timeZone = () => (getCalendars()[0].timeZone ?? 'Asia/Kolkata').replace('Asia/Calcutta', 'Asia/Kolkata');
 
 // Null when the app was built without a server. Then the cards stay on this phone.
-export const sync: Sync | null = server && createSync(createSyncServer(server.client));
+export const sync: Sync | null = server && createSync(createSyncServer(server.client), timeZone);
 
 export const account = createAccountStore({
   server: server && createAccountServer(server),
@@ -38,6 +38,7 @@ export const account = createAccountStore({
   sync: {
     start: (person) => sync?.start(person, ...openSyncStore()),
     stop: () => sync?.stop(),
+    left: () => sync?.left() ?? NOTHING_LEFT,
     finish: async (patience) => (await sync?.finish(patience)) ?? NOTHING_LEFT,
   },
   openBrowser,
