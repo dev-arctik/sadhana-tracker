@@ -11,7 +11,7 @@ Product rules and the P and Q lists are in docs/overview.md; build order is in d
 
 > **Part of this is built, most is still a plan** (checked against commit `97f1abf`). Built: the app shell with four tabs, the offline daily card with its database on the phone, and an automatic check and build. Still a plan: the streak and Progress tab (being built), and sign-in, the server, sync, links, sharing, reminder, update notice, backups and releases (not started). The server database exists only as a draft script (Appendix A), tested outside Supabase. Status per step: [build plan](planning/android-mvp.md#phases).
 
-Labels: **Decided** (the project owner said so), **Proposed** (not confirmed), **Open** (no answer yet). Decided are only: a free Android app, React Native, Material 3, Supabase, Google through Supabase as the only sign-in (2026-12-29), no Play Store, public GitHub repository, app files on GitHub Releases, an update notice in the app, the product rules marked Decided in the [overview](overview.md), and the decided parts of P6, P7, P10, P11 and P14 (agreed 2026-12-29). **Everything else technical here is Proposed**, including what is already built. **In use** means a proposal is built into the app and still waits for the owner's yes. P and Q numbers refer to the overview; T numbers are listed under [Proposed and Open](#proposed-and-open).
+Labels: **Decided** (the project owner said so), **Proposed** (not confirmed), **Open** (no answer yet). Decided are only: a free Android app, React Native, Material 3, Supabase, Google through Supabase as the only sign-in (2026-12-29), no Play Store, public GitHub repository, app files on GitHub Releases, an update notice in the app, the product rules marked Decided in the [overview](overview.md), the decided parts of P2, P6, P7, P10, P11 and P14 (agreed 2026-12-29), and D1 (photo and temple or city) and D2 (the shorter start) in the overview. **Everything else technical here is Proposed**, including what is already built. **In use** means a proposal is built into the app and still waits for the owner's yes. P and Q numbers refer to the overview; T numbers are listed under [Proposed and Open](#proposed-and-open).
 
 ## Scope
 
@@ -146,10 +146,13 @@ Types: `app_role` = `devotee`, `mentor`, `counsellor`. `link_kind` = `mentor`, `
 |--------|------|-------|
 | `id` | uuid | Primary key; refers to `auth.users`, cascade |
 | `display_name` | text | Required, 2 to 60 characters after trimming spaces |
+| `temple_or_city` | text | Optional (empty = null), at most 60 characters after trimming (T17) |
 | `role` | app_role | Required, default `devotee` |
 | `is_visible` | boolean | Required, default true |
 | `time_zone` | text | Required, default `Asia/Kolkata` |
 | `created_at` | timestamptz (date and time) | Required, default now |
+
+A trigger, `tidy_temple_or_city`, trims the temple or city, turns line breaks and repeated spaces into one space, and stores empty text as null. A check (a rule on the column) refuses longer text. The draft has no place for the photo yet ([Known limits, item f](#known-limits-of-the-draft)).
 
 ### friend_visibility
 
@@ -242,7 +245,7 @@ In this table, **owner** is the person the data belongs to, and **helper** is th
 
 | Table | Read | Write by a signed-in user |
 |-------|------|---------------------------|
-| `profiles` | ✅ owner, helper. 🚫 others | ✅ owner may update `display_name`, `is_visible`, `time_zone` only. 🚫 insert, delete, change `role` directly |
+| `profiles` | ✅ owner, helper. 🚫 others | ✅ owner may update `display_name`, `temple_or_city`, `is_visible`, `time_zone` only. 🚫 insert, delete, change `role` directly |
 | `friend_visibility` | ✅ owner. 🚫 helper and others | ✅ owner may update the seven checkboxes. 🚫 insert, delete |
 | `mala_goals` | ✅ owner, helper. 🚫 others | ✅ owner only |
 | `daily_cards` | ✅ owner, helper. 🚫 others | ✅ owner only |
@@ -269,20 +272,20 @@ Some functions need to look past the row rules. These are **security definer** f
 
 ### Friend path
 
-Anyone with an account can see the ticked items, strangers included, and there are no friend requests (Decided, 2026-12-29, P7). Friends cannot read any table row. They call `friend_profile(p_person)`, which builds an answer that contains only ticked items. A key that is not ticked is absent, not just empty.
+Anyone with an account can see the ticked items, strangers included, and there are no friend requests (Decided, 2026-12-29, P7). Friends cannot read any table row. They call `friend_profile(p_person)`, which builds an answer that contains only ticked items. A key that is not ticked is absent, not just empty. A visible profile also gives the role and `temple_or_city`. A hidden one gives only the name, also to a mentor or counsellor, who can read the profile row itself.
 
 ```sql
 create function private.friend_profile(p_person uuid)
 returns jsonb language plpgsql stable security definer set search_path = '' as $$
 -- signed out or unknown person: null
 -- always: person_id, display_name, is_visible      (stops here if not visible)
--- role; mala_streak if show_streak
+-- role and temple_or_city; mala_streak if show_streak
 -- days (last 7, by the owner's time zone): card_date plus only the ticked keys
 -- no_seva comes together with seva, only when show_seva is on
 $$;
 ```
 
-Search is `search_people(p_query)`: at least 2 letters, at most 20 results, the caller excluded. It returns `person_id`, `display_name`, `role` (empty for a hidden person, unless the caller is their helper) and `is_visible`. A hidden person can still be found by name (P2) and sent a request.
+Search is `search_people(p_query)`: at least 2 letters, at most 20 results, the caller excluded. It returns `person_id`, `display_name`, `temple_or_city`, `role` and `is_visible`. For a hidden person, `temple_or_city` and `role` are empty, unless the caller is their active mentor or counsellor. Only names are searched, never the temple or city, so a hidden person cannot be found through that line. A hidden person can still be found by name (P2) and sent a request.
 
 ### Linking
 
@@ -308,18 +311,18 @@ All changes go through functions, so the side that asked cannot accept its own r
 
 | Function | What it does | Errors it can raise |
 |----------|--------------|---------------------|
-| `create_profile(p_name, p_role, p_goal, p_time_zone)` | Creates profile, checkbox settings and first goal together | `not_signed_in`, invalid time zone |
+| `create_profile(p_name, p_role, p_goal, p_time_zone, p_temple_or_city)` | Creates profile, checkbox settings and first goal together; the last value may be left out | `not_signed_in`, invalid time zone, value checks |
 | `change_role(p_role)` | Changes role; refused while a pending or active link needs the old role | `end_links_first` |
 | `set_mala_goal(p_goal, p_starts_on)` | Saves the goal and updates cards from that date | `date_in_future`, `newer_goal_exists` |
 | `save_card(p_date, p_edited_at, p_card)` | Saves one whole card, including `no_seva` (missing means false), which it sets last, after the old entries are replaced; returns false if the server's edit is newer | `date_in_future`, `no_seva_with_entries`, value checks |
 | `request_link(p_other, p_kind, p_i_am_devotee)` | Starts a request; returns the link ID | `not_signed_in`, `helper_role_not_allowed`, `counsellor_place_taken` |
 | `answer_link(p_link, p_accept)` | Accept or decline, by the side that did not ask | `link_not_found`, `link_not_pending`, `counsellor_place_taken` |
 | `end_link(p_link)` | End an active link, or cancel own pending request | `link_not_found` |
-| `my_links()` | Pending and active links with the other person's name | |
-| `search_people(p_query)` | Search by name | |
+| `my_links()` | Pending and active links with the other person's name and `other_temple_or_city`, which is empty for a hidden person unless the caller is their active mentor or counsellor (a waiting request gives no exception, and a devotee does not see it for their own hidden mentor or counsellor) | |
+| `search_people(p_query)` | Search by name; also returns `temple_or_city`, empty for a hidden person unless the caller is their active mentor or counsellor | |
 | `friend_profile(p_person)` | The friend view | |
 | `streak_for(p_person)` | Streak for the owner or a helper; empty for anyone else | |
-| `delete_my_account()` | Deletes the account and, by cascade, all its data | |
+| `delete_my_account()` | Deletes the account and, by cascade, all its table rows, so the temple or city goes too. A stored photo would need its own step (Known limits, item f) | |
 
 `set_mala_goal` and `save_card` run with the caller's own rights (`security invoker`), so the row rules still apply to them.
 
@@ -382,6 +385,7 @@ Apps that ask Google only for name, email and profile are exempt from the 100 te
 Already set in `app.config.ts`: the link scheme `sadhana`, `allowBackup: false`, the `versionCode` formula, and three permissions the app does not use are blocked (reading storage, writing storage, drawing over other apps).
 
 - (T9, in use for this part) Android Auto Backup is off with `android.allowBackup: false`. It is on by default and would copy the app's database to the person's Google account ([Auto Backup](https://developer.android.com/identity/data/autobackup)).
+- (Decided, D2) The app offers the reminder on Today on the day after the start, not during the start.
 - (T12, planned) Reminder: a daily repeating notification cannot know whether the card is empty. So schedule single reminders for the next 7 days and cancel today's when the card is saved. They are not exact to the minute, because exact alarms need an extra permission that new Android versions deny by default. Android 13 and later asks the person to allow notifications. If the app is not opened for 7 days, reminders stop ([notifications](https://docs.expo.dev/versions/latest/sdk/notifications/)).
 
 ## Keys and secrets
@@ -489,7 +493,7 @@ Free Supabase projects have no automatic backups. Daily backups are only on Pro 
 
 ### What was tested
 
-The SQL in Appendix A was run on 2026-12-29 in PGlite (Postgres running inside Node), on Postgres 17.5 and 19.0, with a small stand-in for Supabase's auth schema. **101 checks passed on both.** 14 deliberately broken copies (8 for the earlier rules, 6 for the "no seva" rule) each made at least one check fail, which shows the checks can catch mistakes. **Not tested:** a real Supabase project, two requests at the same moment (including the "no seva" rule), and whether `delete_my_account` has the needed permissions on hosted Supabase. The test scripts were throwaway and will be rewritten as pgTAP files in `supabase/tests/`.
+The SQL in Appendix A was run on 2026-12-29 in PGlite (Postgres running inside Node), on Postgres 17.5 and 19.0, with a small stand-in for Supabase's auth schema. **125 checks passed on both** (24 of them are for the temple or city). One earlier check was adjusted, because the friend view of a visible person now has one more key. 23 deliberately broken copies (8 for the first rules, 6 for the "no seva" rule, 9 for the temple or city) each made at least one check fail, which shows the checks can catch mistakes. **Not tested:** a real Supabase project, two requests at the same moment (including the "no seva" rule), and whether `delete_my_account` has the needed permissions on hosted Supabase. The test scripts were throwaway and will be rewritten as pgTAP files in `supabase/tests/`.
 
 The app's own unit tests (small automatic checks of one piece of code) are in use: 115 pass at commit `97f1abf`, on a real SQLite database run by Node. App checks by hand used an Android 15 virtual phone.
 
@@ -503,15 +507,23 @@ Unit tests (jest-expo) cover the date and card logic today, and will cover the s
 
 ## Known limits of the draft
 
-Found by reading and running the SQL and the app code. None has a decision yet.
+Found by reading and running the SQL and the app code, and by comparing the draft with the new screens. No solution is chosen for any of them.
 
 Sync and sign-in must solve these:
 
 - **a. Later goals.** Setting a goal on the phone deletes goals dated later (they can only come from a phone whose clock was ahead). The server's `set_mala_goal` refuses in that case, with `newer_goal_exists`. Sync must show it, not retry forever. It can also happen with two phones offline.
-- **b. Goal history at sign-in.** People record cards before signing in. `create_profile` makes one first goal dated the sign-in day, so every older goal from the phone is then refused with `newer_goal_exists`, and `save_card` judges older cards by the sign-in goal. This was confirmed by running the draft: 8 rounds on a day whose goal was 16 became "goal met", because the sign-in goal was 4. This breaks the Decided rule "A day counts when the person completes their own goal for that day". It also breaks the rule that earlier days keep the goal they had (Proposed, in use, P12). Phase 1 must bring the phone's goal history to the server before any card is sent. No solution is chosen yet.
+- **b. Goal history at sign-in.** With the shorter start (D2) a new person signs in before the first card. So this concerns phones that already have cards when sign-in arrives (today: phones used for testing). `create_profile` makes one first goal dated the sign-in day, so every older goal from the phone is then refused with `newer_goal_exists`, and `save_card` judges older cards by the sign-in goal. This was confirmed by running the draft: 8 rounds on a day whose goal was 16 became "goal met", because the sign-in goal was 4. This breaks the Decided rule "A day counts when the person completes their own goal for that day". It also breaks the rule that earlier days keep the goal they had (Proposed, in use, P12). Phase 1 must bring the phone's goal history to the server before any card is sent. No solution is chosen yet.
 - **c. Goals before cards.** When the goal changes, the phone also changes today's card but does not mark that card for sending. This is on purpose, because `set_mala_goal` does the same on the server. So sync must always send goals before cards.
 - **d. Rules only in the app.** The refusals in P20 are not in the server draft, and the app is also stricter about web links. Decide in Phase 4 whether the server needs them.
 - **e. Two sets of cards.** Not decided: what happens when the phone already has cards and someone signs in to an account that has its own cards, or a second person signs in on the same phone.
+
+Needed for the new screens:
+
+- **f. Photo.** A photo is decided (D1), but the draft has nowhere to keep one. To settle before Phase 1: where the file is kept, its size limit, and that a hidden profile must not show it to others. A stored file is not a table row, so deleting the account does not remove it by itself. It needs its own step.
+- **g. Replies and "New" comments.** The new design shows a box where the card's owner can write back, and a "New" mark on comments. The draft lets only mentors and counsellors write comments (P5 says the same) and does not store what was read. The order in P23 needs this too: the draft cannot tell which comments are new, and a mentor gets a new comment only if the devotee can reply.
+- **h. Ended and declined links.** The design shows "did not accept", and P22 wants one quiet line when a link ends. `my_links` returns only waiting and active links, so it does not tell the app about them. After an account is deleted its links are gone too, so no line is possible then.
+- **i. Streak in search results.** The design shows it there. `search_people` does not return it.
+- **j. Two hidden people with the same name** cannot be told apart, also when one of them sends a request. This follows from D1.
 
 Other limits:
 
@@ -532,7 +544,7 @@ Other limits:
 
 ## Proposed and Open
 
-Product items P1 to P21 and open questions Q1 to Q9 are in the [overview](overview.md#proposed). Some of the P items are now decided, fully or in part. Technical proposals, with **in use** marking those already built:
+Product items P1 to P23 and open questions Q1 to Q9 are in the [overview](overview.md#proposed). Some of the P items are now decided, fully or in part, and Q3 is answered. Technical proposals, with **in use** marking those already built:
 
 | ID | Proposal |
 |----|----------|
@@ -552,6 +564,7 @@ Product items P1 to P21 and open questions Q1 to Q9 are in the [overview](overvi
 | T14 | Three levels of privacy testing. **In use:** only unit tests |
 | T15 | Folder structure. **In use** for the parts that exist |
 | T16 | Pilot first, then a full developer account if more than 50 phones |
+| T17 | The temple or city line is stored as `profiles.temple_or_city`, at most 60 characters. The name and the limit are our choice |
 
 The data model and functions as a whole are a draft, so they are Proposed too. Open technical points are Q2 (names, account, region), Q8 (who holds accounts and keys) and the items under "Known limits of the draft".
 
@@ -568,12 +581,14 @@ create type public.link_kind as enum ('mentor', 'counsellor');
 create type public.link_status as enum ('pending', 'active', 'declined', 'cancelled', 'ended');
 
 create table public.profiles (
-  id           uuid primary key references auth.users (id) on delete cascade,
-  display_name text not null check (char_length(btrim(display_name)) between 2 and 60),
-  role         public.app_role not null default 'devotee',
-  is_visible   boolean not null default true,
-  time_zone    text not null default 'Asia/Kolkata',
-  created_at   timestamptz not null default now()
+  id             uuid primary key references auth.users (id) on delete cascade,
+  display_name   text not null check (char_length(btrim(display_name)) between 2 and 60),
+  -- Optional line that tells people with the same name apart. Empty is always stored as null.
+  temple_or_city text check (char_length(temple_or_city) between 1 and 60),
+  role           public.app_role not null default 'devotee',
+  is_visible     boolean not null default true,
+  time_zone      text not null default 'Asia/Kolkata',
+  created_at     timestamptz not null default now()
 );
 
 create table public.friend_visibility (
@@ -705,6 +720,16 @@ language sql stable security definer set search_path = '' as $$
   ), 0);
 $$;
 
+-- Keeps the temple or city on one line without extra spaces, however it is written.
+create function private.tidy_temple_or_city() returns trigger
+language plpgsql set search_path = '' as $$
+begin
+  new.temple_or_city := nullif(btrim(regexp_replace(new.temple_or_city, '\s+', ' ', 'g')), '');
+  return new;
+end $$;
+create trigger tidy_temple_or_city before insert or update of temple_or_city on public.profiles
+  for each row execute function private.tidy_temple_or_city();
+
 -- "No seva" and seva entries exclude each other, also for writes that do not go through save_card.
 create function private.refuse_no_seva_with_entries() returns trigger
 language plpgsql set search_path = '' as $$
@@ -778,13 +803,14 @@ create policy delete_owner_or_author on public.comments for delete to authentica
 
 -- ===== 4. Functions the app calls =====
 -- Creates the profile, the privacy settings and the first goal together.
-create function private.create_profile(p_name text, p_role public.app_role, p_goal smallint, p_time_zone text)
+create function private.create_profile(p_name text, p_role public.app_role, p_goal smallint, p_time_zone text, p_temple_or_city text)
 returns void language plpgsql security definer set search_path = '' as $$
 declare v_me uuid := auth.uid();
 begin
   if v_me is null then raise exception 'not_signed_in'; end if;
   perform now() at time zone p_time_zone;
-  insert into public.profiles (id, display_name, role, time_zone) values (v_me, btrim(p_name), p_role, p_time_zone);
+  insert into public.profiles (id, display_name, temple_or_city, role, time_zone)
+  values (v_me, btrim(p_name), p_temple_or_city, p_role, p_time_zone);
   insert into public.friend_visibility (owner_id) values (v_me);
   insert into public.mala_goals (owner_id, starts_on, goal) values (v_me, private.sadhana_today(v_me), p_goal);
 end $$;
@@ -933,20 +959,25 @@ begin
   if not found then raise exception 'link_not_found'; end if;
 end $$;
 
+-- The temple or city follows the same rule as in search_people.
 create function private.my_links()
-returns table (link_id uuid, i_am_devotee boolean, other_id uuid, other_name text, kind public.link_kind,
-               status public.link_status, i_asked boolean, created_at timestamptz)
+returns table (link_id uuid, i_am_devotee boolean, other_id uuid, other_name text, other_temple_or_city text,
+               kind public.link_kind, status public.link_status, i_asked boolean, created_at timestamptz)
 language sql stable security definer set search_path = '' as $$
-  select l.id, l.devotee_id = auth.uid(), p.id, p.display_name, l.kind, l.status, l.requested_by = auth.uid(), l.created_at
+  select l.id, l.devotee_id = auth.uid(), p.id, p.display_name,
+    case when p.is_visible or private.is_active_helper(p.id) then p.temple_or_city end, l.kind, l.status, l.requested_by = auth.uid(), l.created_at
   from public.mentor_links l
   join public.profiles p on p.id = case when l.devotee_id = auth.uid() then l.helper_id else l.devotee_id end
   where auth.uid() in (l.devotee_id, l.helper_id) and l.status in ('pending', 'active');
 $$;
 
+-- A hidden person shows only the name, except to their active mentors and counsellor. Only names are searched.
 create function private.search_people(p_query text)
-returns table (person_id uuid, display_name text, role public.app_role, is_visible boolean)
+returns table (person_id uuid, display_name text, temple_or_city text, role public.app_role, is_visible boolean)
 language sql stable security definer set search_path = '' as $$
-  select p.id, p.display_name, case when p.is_visible or private.is_active_helper(p.id) then p.role end, p.is_visible
+  select p.id, p.display_name,
+    case when p.is_visible or private.is_active_helper(p.id) then p.temple_or_city end,
+    case when p.is_visible or private.is_active_helper(p.id) then p.role end, p.is_visible
   from public.profiles p
   where auth.uid() is not null and p.id <> auth.uid() and char_length(btrim(p_query)) >= 2
     and strpos(lower(p.display_name), lower(btrim(p_query))) > 0
@@ -965,7 +996,7 @@ begin
   v_out := jsonb_build_object('person_id', p.id, 'display_name', p.display_name, 'is_visible', p.is_visible);
   if not p.is_visible then return v_out; end if;
   select * into v from public.friend_visibility where owner_id = p_person;
-  v_out := v_out || jsonb_build_object('role', p.role);
+  v_out := v_out || jsonb_build_object('role', p.role, 'temple_or_city', p.temple_or_city);
   if v.show_streak then v_out := v_out || jsonb_build_object('mala_streak', private.mala_streak(p_person)); end if;
   if not (v.show_rounds or v.show_reading or v.show_hearing or v.show_seva or v.show_wake_sleep or v.show_phone_waste) then
     return v_out;
@@ -1001,8 +1032,9 @@ language sql security definer set search_path = '' as $$
 $$;
 
 -- ===== 5. Thin public doors to the private functions =====
-create function public.create_profile(p_name text, p_role public.app_role, p_goal smallint, p_time_zone text) returns void
-  language sql security invoker set search_path = '' as $$ select private.create_profile(p_name, p_role, p_goal, p_time_zone) $$;
+create function public.create_profile(p_name text, p_role public.app_role, p_goal smallint, p_time_zone text,
+    p_temple_or_city text default null) returns void
+  language sql security invoker set search_path = '' as $$ select private.create_profile(p_name, p_role, p_goal, p_time_zone, p_temple_or_city) $$;
 create function public.change_role(p_role public.app_role) returns void
   language sql security invoker set search_path = '' as $$ select private.change_role(p_role) $$;
 create function public.request_link(p_other uuid, p_kind public.link_kind, p_i_am_devotee boolean) returns uuid
@@ -1012,9 +1044,10 @@ create function public.answer_link(p_link uuid, p_accept boolean) returns void
 create function public.end_link(p_link uuid) returns void
   language sql security invoker set search_path = '' as $$ select private.end_link(p_link) $$;
 create function public.my_links() returns table (link_id uuid, i_am_devotee boolean, other_id uuid, other_name text,
-    kind public.link_kind, status public.link_status, i_asked boolean, created_at timestamptz)
+    other_temple_or_city text, kind public.link_kind, status public.link_status, i_asked boolean, created_at timestamptz)
   language sql stable security invoker set search_path = '' as $$ select * from private.my_links() $$;
-create function public.search_people(p_query text) returns table (person_id uuid, display_name text, role public.app_role, is_visible boolean)
+create function public.search_people(p_query text) returns table (person_id uuid, display_name text, temple_or_city text,
+    role public.app_role, is_visible boolean)
   language sql stable security invoker set search_path = '' as $$ select * from private.search_people(p_query) $$;
 create function public.friend_profile(p_person uuid) returns jsonb
   language sql stable security invoker set search_path = '' as $$ select private.friend_profile(p_person) $$;
@@ -1031,14 +1064,14 @@ revoke all on schema private from public, anon;
 
 grant usage on schema private to authenticated;
 grant select on all tables in schema public to authenticated;
-grant update (display_name, is_visible, time_zone) on public.profiles to authenticated;
+grant update (display_name, temple_or_city, is_visible, time_zone) on public.profiles to authenticated;
 grant update (show_streak, show_rounds, show_reading, show_hearing, show_seva, show_wake_sleep, show_phone_waste)
   on public.friend_visibility to authenticated;
 grant insert, update, delete on public.mala_goals, public.daily_cards,
   public.reading_entries, public.hearing_entries, public.seva_entries to authenticated;
 grant insert (owner_id, card_date, author_id, body), delete on public.comments to authenticated;
 grant execute on all functions in schema public to authenticated;
-grant execute on function private.is_active_helper(uuid), private.create_profile(text, public.app_role, smallint, text),
+grant execute on function private.is_active_helper(uuid), private.create_profile(text, public.app_role, smallint, text, text),
   private.change_role(public.app_role), private.request_link(uuid, public.link_kind, boolean),
   private.answer_link(uuid, boolean), private.end_link(uuid), private.my_links(), private.search_people(text),
   private.friend_profile(uuid), private.streak_for(uuid), private.delete_my_account() to authenticated;

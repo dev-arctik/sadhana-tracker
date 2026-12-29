@@ -17,7 +17,7 @@ Three labels are used in all project documents. **Decided** means the owner of t
 
 A free Android app for ISKCON devotees to record their daily sadhana (daily spiritual practice) and share it with their mentors and their counsellor. (Decided)
 
-Related documents: [technical overview](tech-overview.md) and [build plan](planning/android-mvp.md).
+Related documents: [technical overview](tech-overview.md), [build plan](planning/android-mvp.md) and [UX checklist](ui/ux-checklist.md) (UX means how easy and clear the app is to use).
 
 The main choices already made:
 
@@ -70,18 +70,29 @@ One card per person per day. (Decided, except where tagged)
 
 1. Download the app file from GitHub Releases and install it. Android asks the person to allow installs from the browser.
 2. Sign in with Google. (Decided) (Proposed, P18: Google's sign-in page opens in the phone's browser, then returns to the app)
-3. Enter a name, choose a role and set a daily mala goal.
+3. Enter a name. A photo and a line for "Temple or city" are optional. The screen says who can see them. (Decided, D1 and D2)
+4. Choose a role. (Decided, D2)
+5. Set a daily mala goal. This step says that anyone with an account can see the streak. Then the first card opens. (Decided, D2)
+
+After that, the app offers two more things on Today, and each offer can be closed with "Not now" (Decided, D2):
+
+- Finding a guide, meaning a mentor or counsellor.
+- The evening reminder, on the next day. Only the time of this offer is decided. The reminder itself is still Proposed (P5, P15).
+
+Choosing what others see is not part of the start. It is in Settings. (Decided, D2)
+
+The start needs internet, because signing in comes first. The card itself works without internet afterwards.
 
 ### Every day
 
 1. Open today's card and fill it in. Items can be left empty. (Proposed, in use, P17: empty means "not filled in", 0 means "did none")
 2. Save. Rounds are saved at every touch, and the other items have a Save button. The card is kept on the phone first, so no internet is needed. (Proposed, in use, P1)
 3. See the mala streak.
-4. (Proposed, P5) Get an evening reminder if the card is empty, fill in or correct missed days, and look at week and month views.
+4. (Proposed, P5) Get an evening reminder if the card is empty, fill in or correct missed days, and look at week and month views. The app offers the reminder on Today the day after the start. (Decided, D2)
 
 ### Connecting with a mentor or counsellor
 
-1. Find the person by name.
+1. Find the person by name. Their photo and temple or city help to tell apart people with the same name. (Decided, D1)
 2. Send a request. Either side can send it. The other side must accept. (Decided)
 3. Once accepted, the mentor or counsellor sees everything, including days before the link. (Decided)
 
@@ -99,7 +110,7 @@ If a devotee already has a counsellor, another counsellor can only be their ment
 
 ### Searching for a friend
 
-Search works like Instagram: type a name, then see the profile and streak, unless that person has turned visibility off. (Decided)
+Search works like Instagram: type a name, then see the profile and streak, unless that person has turned visibility off. (Decided) The profile shows a large photo and the temple or city line, if the person added them. A hidden profile shows only the name. (Decided, D1)
 
 ### Leaving
 
@@ -139,21 +150,22 @@ Search works like Instagram: type a name, then see the profile and streak, unles
 
 - The mala streak is visible to everyone by default. (Decided)
 - Each other item has a checkbox for whether friends can see it. (Decided) (Proposed, P2: the checkboxes start unticked)
-- In the design, the screen for this is called "What others see".
-- A person can turn their visibility off. Then only their mentors and counsellor see their details. (Decided) (Proposed, P2: the name, and only the name, still appears in search)
+- In the design, the screen for this is called "What others see". It is in Settings and is not part of the start. (Decided, D2)
+- A person can turn their visibility off. Then only their mentors and counsellor see their details. (Decided) A hidden profile shows only the name, so no photo and no temple or city. (Decided, D1) (Proposed, P2: the hidden name can still be found in search)
 - Anyone with an account can see your ticked items. There are no friend requests, but strangers can see them too. (Decided, 2026-12-29, P7) So in these documents "friend" means **any signed-in person** who is not your active mentor or counsellor, and anyone can make an account.
 - (Proposed, P8 and P9) Friends see ticked items for the last 7 days only, plus the streak number. Ticking lecture hearing also shares its notes and link. Wake and sleep are one checkbox.
 
 ## Privacy in plain words
 
 - Your sadhana is for you, your mentors and your counsellor. Other people see only what the visibility rules above allow.
+- Your photo and your temple or city, if you add them, are shown to anyone with an account while your profile is visible. (Decided, D1)
 - Your mentor or counsellor sees **all** your cards, old ones too, once the link is accepted.
 - A person who is not signed in sees nothing. (Proposed, T9)
 - Your Google email address stays in Supabase's sign-in records (its auth table) and is never shown to other people. (Proposed, T9)
 - Removing a link stops access from the next request. What the person already read or photographed cannot be taken back. (Proposed, P4)
 - Whoever runs the database (the Supabase project) can technically read all data, and so can anyone who holds the key to the backups. This should be told to users before they join.
-- A signed-in person could collect many names by searching again and again. The draft has no limit on searching.
-- (Proposed, P16 and T13) Deleting your account removes your profile, cards, links and comments, including comments you wrote for others. Copies can remain in backups until those backups expire (30 days).
+- A signed-in person could collect many names, and the photos and temple or city lines of visible profiles, by searching again and again. The draft has no limit on searching.
+- (Proposed, P16 and T13) Deleting your account removes your profile, photo, temple or city, cards, links and comments, including comments you wrote for others. Copies can remain in backups until those backups expire (30 days). The draft database cannot remove a photo yet ([Known limits, item f](tech-overview.md#known-limits-of-the-draft)).
 
 ## Who sees what
 
@@ -164,6 +176,7 @@ Columns: **You**; **Helper** = your active mentor or counsellor; **Friend** = an
 | Item | You | Helper | Friend | Signed out |
 |------|-----|--------|--------|------------|
 | Name and role | ✅ | ✅ | ✅ | 🚫 |
+| Photo and temple or city (Decided, D1) | ✅ | ✅ | ✅ | 🚫 |
 | Mala streak | ✅ | ✅ | ✅ on by default (see Q9) | 🚫 |
 | Ticked items, last 7 days (Proposed, P8) | ✅ | ✅ | ✅ | 🚫 |
 | Unticked items | ✅ | ✅ | 🚫 | 🚫 |
@@ -173,7 +186,8 @@ Columns: **You**; **Helper** = your active mentor or counsellor; **Friend** = an
 
 | Item | You | Helper | Friend | Signed out |
 |------|-----|--------|--------|------------|
-| Name (Proposed, P2) | ✅ | ✅ | ✅ | 🚫 |
+| Name (Decided, D1) | ✅ | ✅ | ✅ | 🚫 |
+| Photo and temple or city (Decided, D1) | ✅ | ✅ | 🚫 | 🚫 |
 | Role, streak and every item | ✅ | ✅ | 🚫 | 🚫 |
 
 ### Other information
@@ -191,10 +205,18 @@ Columns: **You**; **Helper** = your active mentor or counsellor; **Friend** = an
 
 **Later:** a home screen widget (Decided to be later). (Proposed, no date) Sending the week by WhatsApp, a PDF report, a mangala arati field, and reading phone waste time automatically.
 
+## Decided on names and the start (2026-12-29)
+
+| ID | Decided |
+|----|---------|
+| D1 (answers Q3) | Same names: a large photo and one optional line for the temple or city help to tell people apart. A hidden profile still shows only the name. |
+| D2 | A shorter start: sign in, then name, role and goal, then the first card. Finding a guide is offered on Today. The reminder is offered on the next day. "What others see" is in Settings, not in the start. The goal step says that anyone with an account can see the streak. |
+
 ## Decided from the proposals (2026-12-29)
 
 | ID | Decided part |
 |----|--------------|
+| P2 | A hidden profile shows only the name (through D1). |
 | P6 | Filling a missed day repairs the streak. A broken streak can be fixed later. |
 | P7 | Anyone with an account can see your ticked items. No friend requests, but strangers can see them too. |
 | P10 | The day changes at 2 am. Filling the card at 12:40 am still counts for the day before. |
@@ -212,7 +234,7 @@ Suggestions that wait for a yes or no. The technical proposals T1 onwards are li
 | ID | Proposal |
 |----|----------|
 | P1 | Build with Expo, TypeScript and React Native Paper, and keep data on the phone in SQLite (a small database inside the phone). **In use.** |
-| P2 | The item checkboxes start unticked (the streak is separate: see Q9). With visibility off, the name (only the name) still appears in search. |
+| P2 | The item checkboxes start unticked (the streak is separate: see Q9). With visibility off, the name can still be found in search. |
 | P3 | The old counsellor stays until the new one accepts, then the swap happens in one step. Other waiting counsellor requests are cancelled. The old counsellor's link ends and they do not become a mentor automatically. |
 | P4 | Either side can remove a link at any time. Access stops at the next request. What was already read or photographed cannot be taken back. |
 | P5 | Evening reminder on the phone if today's card is empty. Filling in or correcting missed days. Week and month views. Comments by a mentor or counsellor on a day. Extra rounds do not carry over. **In use** only for filling in and correcting earlier days. |
@@ -231,17 +253,20 @@ Suggestions that wait for a yes or no. The technical proposals T1 onwards are li
 | P19 | The daily goal starts at 16 until the person changes it. **In use.** |
 | P20 | The app refuses a wake time that is not after the bed time, and a night of 16 hours or more, because am and pm are then most likely mixed up. **In use.** |
 | P21 | A reading or lecture entry needs a time. 0 is allowed. **In use.** |
+| P22 | Suggested answer, not confirmed: when a link ends, the other person sees one quiet line in People. |
+| P23 | Suggested answer, not confirmed: "My devotees" has one fixed order. New comments come first, then the longest time without a card, then the name. |
 
 ## Open questions
+
+Q3 is answered: see D1 under [Decided on names and the start](#decided-on-names-and-the-start-2026-12-29). A suggested answer below is not a decision.
 
 | ID | Question |
 |----|----------|
 | Q1 | Does the counsellor want hours and rounds, or marks? Raw values are stored, so marks can be worked out later without changing old data. **In use:** the app stores raw values. |
 | Q2 | App name and Android package name (the app's permanent ID; changing it after release means everyone reinstalls): the app uses "Sadhana" and `com.devarctik.sadhana` as working choices, to be confirmed before the first release. Which Supabase region is unanswered. The GitHub account is settled in practice: the [public repository](https://github.com/dev-arctik/sadhana-tracker) is under `dev-arctik`. |
-| Q3 | How are two people with the same name told apart in search? Many devotees share names. A temple or city line would help, but then what shows when visibility is off? |
 | Q4 | Anyone can register as counsellor or mentor with no proof. Is the devotee's own "accept" enough? |
-| Q5 | After a declined request, may the person ask again? Is a block button needed? The draft database allows asking again. |
+| Q5 | After a declined request, may the person ask again? Is a block button needed? Suggested answer, not confirmed: a person may ask again after a "no", and there is no block button in the first version. The draft database already allows asking again. |
 | Q6 | For seva, is a description with optional minutes right? The draft requires the description and makes minutes optional. **In use** as drafted. "No seva today" is decided (see [Seva](#seva)). |
-| Q7 | Will minors use the app? If yes, being findable by name by default needs a second look. |
+| Q7 | Will minors use the app? If yes, being findable by name by default needs a second look. This matters more now, because a visible profile also shows its photo and temple or city to strangers. |
 | Q8 | Who pays for and holds the accounts: Google developer verification ($25, or free for up to 50 devices), Supabase, GitHub, and the signing key backups? |
-| Q9 | The streak is visible by default. May a person untick it? The draft database has a streak checkbox, ticked at the start. |
+| Q9 | The streak is visible by default. May a person untick it? Suggested answer, not confirmed: the streak cannot be unticked while the profile is visible, and hiding the profile hides it. The draft database still has a streak checkbox (`show_streak`), ticked at the start. A yes means removing it from the draft. |

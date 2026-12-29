@@ -16,6 +16,12 @@ A first version that a small group can use on real phones: record daily sadhana 
 
 The phases are a **Proposed** plan. Each phase ends with a check on an Android phone. The checks recorded so far used a virtual phone (a phone simulated on a computer, Android 15), not a real one. There are no calendar estimates.
 
+## Design and review
+
+The design has a page "After the UI/UX review" (UI and UX mean the look of the screens and how easy they are to use). For the coming screens it is newer than the first designs, so it wins where they differ.
+
+Every phase with screens is reviewed against [the UX checklist](../ui/ux-checklist.md) before it counts as done.
+
 ## Build order
 
 **Order: 0, 2, 3, 1, 4, 5, 6, 7, 8, 9.** The owner agreed to build the daily card and the streak before sign-in, because they need no accounts. The phase numbers stay as they were, and the phases are listed below in number order.
@@ -27,13 +33,13 @@ Each phase needs these answers first. "Confirm" means a yes or no on a proposal;
 | Phase | Confirm | Answer |
 |-------|---------|--------|
 | 0 | P1 (tools), T1, T10 (release), T15 (folders) | Q2 app name and package name, before the first release; where signing key backups live (part of Q8) |
-| 1 | **P18 (how Google sign-in works)**, P13 (roles), P16 (deletion), and what shapes the tables and row rules: P2, P9; T2, T3, T5, T6, T9, T11, T14 | Q2 Supabase region; Q4 (unproven mentors); Q7 (minors); Q8 (who holds Supabase) |
+| 1 | **P18 (how Google sign-in works)**, P13 (roles), P16 (deletion), and what shapes the tables and row rules: P2, P9; T2, T3, T5, T6, T9, T11, T14, T17 (temple or city) | Q2 Supabase region; Q4 (unproven mentors); Q7 (minors); Q8 (who holds Supabase); where photos are kept ([Known limits, item f](../tech-overview.md#known-limits-of-the-draft)) |
 | 2 | P17 (empty and zero), P19 (starting goal), P20 (times that are refused), P21 (entries need a time) | Q1 (marks or raw values); Q6 (seva) |
 | 3 | P5 (week and month views), P12 (goal change), T4 | |
 | 4 | T7 (sync and conflict rule), T8 (time zone) | |
-| 5 | P3 (counsellor swap), P4 (removing links) | Q5 (ask again, block) |
-| 6 | P5 (comments) | |
-| 7 | P2, P8, P9 | Q3 (same names); Q9 (hiding the streak) |
+| 5 | P3 (counsellor swap), P4 (removing links), P22 (line when a link ends) | Q5 (ask again, block; there is a suggested answer) |
+| 6 | P5 (comments), P23 (order of "My devotees") | |
+| 7 | P2, P8, P9 | Q9 (hiding the streak; there is a suggested answer). Q3 is answered |
 | 8 | P5 and P15 (reminder, no push), T12 | |
 | 9 | T13 (backups), T16 (developer verification) | Q8 (who pays) |
 
@@ -56,9 +62,9 @@ P6, P7, P10, P11 and P14 are decided (2026-12-29). The small details still Propo
 
 - **Status:** Not started.
 - **Goal:** a person signs in and has a profile.
-- **Build:** Google sign-in through Supabase (Decided), by the method confirmed for P18; name, role and goal screen; all database tables, row rules and grants from the first migration, with their tests. Functions for set-up (`create_profile`, `change_role`) plus `delete_my_account`, so its permissions are checked early. Other functions arrive with the phase that uses them.
-- **Takes over what is already on the phone:** people can record cards before signing in, so sign-in must attach the cards, goals and unsaved drafts on the phone to the new account. It must bring the phone's goal history to the server before any card is sent, or old days are judged by the wrong goal ([Known limits, items b and e](../tech-overview.md#known-limits-of-the-draft)). No solution is chosen yet.
-- **Done when:** on a phone, a new person signs in with Google, sets name, role and goal, closes the app, and is still signed in. Cards recorded before signing in are still there, each with the goal it had.
+- **Build:** Google sign-in through Supabase (Decided), by the method confirmed for P18; then three steps (Decided, D1 and D2): (1) name, with an optional photo and "Temple or city (optional)", and a line saying who can see them; (2) role; (3) daily goal, with a sentence that anyone with an account can see the streak, and then the first card opens. "What others see" is not part of the start. Keeping photos needs a solution first ([Known limits, item f](../tech-overview.md#known-limits-of-the-draft)). Also: all database tables, row rules and grants from the first migration, with their tests. Functions for set-up (`create_profile`, `change_role`) plus `delete_my_account`, so its permissions are checked early. Other functions arrive with the phase that uses them.
+- **Takes over what is already on the phone:** a new person now signs in before the first card. But a phone may already have cards when sign-in arrives (today: phones used for testing), so sign-in must attach the cards, goals and unsaved drafts on the phone to the new account. It must bring the phone's goal history to the server before any card is sent, or old days are judged by the wrong goal ([Known limits, items b and e](../tech-overview.md#known-limits-of-the-draft)). No solution is chosen yet.
+- **Done when:** on a phone, a new person signs in with Google, goes through the three steps, lands on the first card, closes the app, and is still signed in. On a phone that already had cards before sign-in existed, they are still there, each with the goal it had.
 - **Automatic tests:** pgTAP tests for every table, including signed-out callers; `create_profile`; `delete_my_account` on a real Supabase project; the take-over of cards and goals from the phone.
 - **Depends on:** Phases 0 and 2.
 
@@ -93,7 +99,7 @@ P6, P7, P10, P11 and P14 are decided (2026-12-29). The small details still Propo
 
 - **Status:** Not started.
 - **Goal:** connect devotees with mentors and a counsellor.
-- **Build:** a simple find-by-name to pick the person (using `search_people`); request, accept, decline, cancel, end; change counsellor.
+- **Build:** a simple find-by-name to pick the person (using `search_people`); an offer on Today to find a guide, which can be closed with "Not now" (Decided, D2); a profile with a large photo and the temple or city line (Decided, D1); request, accept, decline, cancel, end; change counsellor; one quiet line in People when a link ends (P22, suggested, not confirmed). Before writing it, read [Known limits of the draft](../tech-overview.md#known-limits-of-the-draft), items f and h to j.
 - **Done when:** on two phones, each side can send a request and the other accepts; a second counsellor is refused; a counsellor swap works in one step.
 - **Automatic tests:** `request_link`, `answer_link`, `end_link`, `my_links`, role rules, `change_role`, and two requests at the same moment.
 - **Depends on:** Phase 1.
@@ -102,7 +108,7 @@ P6, P7, P10, P11 and P14 are decided (2026-12-29). The small details still Propo
 
 - **Status:** Not started.
 - **Goal:** a mentor or counsellor can review a devotee.
-- **Build:** list of devotees; week view of a devotee; comments.
+- **Build:** list of devotees, in one fixed order: new comments first, then the longest time without a card, then the name (P23, suggested, not confirmed); week view of a devotee; comments. Before writing it, read [Known limits of the draft](../tech-overview.md#known-limits-of-the-draft), item g.
 - **Done when:** on two phones, the mentor sees the devotee's days including older ones, cannot change them, and writes a comment the devotee sees. After the link ends, the mentor sees nothing.
 - **Automatic tests:** helper read access, mentor cannot edit, comment visibility between two mentors.
 - **Depends on:** Phases 4 and 5.
@@ -111,7 +117,7 @@ P6, P7, P10, P11 and P14 are decided (2026-12-29). The small details still Propo
 
 - **Status:** Not started.
 - **Goal:** friends see exactly what was ticked.
-- **Build:** the checkboxes and visibility switch (the "What others see" screen); the full search screen; the friend profile.
+- **Build:** the checkboxes and visibility switch (the "What others see" screen, reached from Settings only, D2); the full search screen; the friend profile. Before writing it, read [Known limits of the draft](../tech-overview.md#known-limits-of-the-draft), items f, i and j.
 - **Done when:** on two phones, ticking and unticking changes what the other sees, and turning visibility off leaves only the name.
 - **Automatic tests:** `friend_profile` returns only ticked keys; 7-day limit; hidden person in `search_people`.
 - **Depends on:** Phases 4 and 5.
@@ -120,8 +126,8 @@ P6, P7, P10, P11 and P14 are decided (2026-12-29). The small details still Propo
 
 - **Status:** Not started.
 - **Goal:** the everyday extras.
-- **Build:** evening reminder; update notice from `latest.json`; settings; delete account button; sign out with warning. The very first version given to users must already read `minVersionCode`, so nothing goes to users before this phase is done.
-- **Done when:** on a phone, a reminder appears for an empty card and not for a filled one; an older installed version shows the update notice; deleting a test account removes its data.
+- **Build:** evening reminder, offered on Today on the day after the start and not during the start (Decided, D2); update notice from `latest.json`; settings; delete account button; sign out with warning. The very first version given to users must already read `minVersionCode`, so nothing goes to users before this phase is done.
+- **Done when:** on a phone, the reminder is offered on Today on the day after the start, a reminder appears for an empty card and not for a filled one; an older installed version shows the update notice; deleting a test account removes its data.
 - **Automatic tests:** version comparison; reminder scheduling logic; deletion removes all rows.
 - **Depends on:** Phases 0 to 7.
 
@@ -197,6 +203,7 @@ Named cases that must be covered:
 | Person with a pending request | Read the devotee's cards | 🚫 |
 | Removed mentor | Read cards or own old comments | 🚫 |
 | Any friend, visibility off | See anything but the name | 🚫 |
+| Any friend, visibility off | See the photo or the temple or city, in search, a request or the profile | 🚫 |
 | Signed-out caller | Any table or function | 🚫 |
 | Mentor | Edit a devotee's card | 🚫 |
 | Anyone | Add a second active counsellor | 🚫 |
@@ -209,7 +216,8 @@ Named cases that must be covered:
 | Risk | What to do |
 |------|------------|
 | Signing key lost: no updates ever | Two backups in separate places, password in a password manager |
-| Cards recorded before sign-in get the wrong goal on the server, so "goal met" changes on old days | Phase 1 brings the goal history over before any card is sent ([Known limits, item b](../tech-overview.md#known-limits-of-the-draft)) |
+| Cards already on a phone when sign-in arrives get the wrong goal on the server, so "goal met" changes on old days | Phase 1 brings the goal history over before any card is sent ([Known limits, item b](../tech-overview.md#known-limits-of-the-draft)) |
+| A photo stays reachable after its owner hides the profile or deletes the account | Settle how photos are kept before Phase 1 ([Known limits, item f](../tech-overview.md#known-limits-of-the-draft)) |
 | A privacy rule is wrong | Tests from the first migration; hand checks before release; remove default function rights in every new migration |
 | Data lost (free plan has no backups) | Nightly dump and practised restore before real users |
 | Free project paused when unused | Watch for the warning; a paused project can be restored for up to 1 year |
@@ -226,6 +234,6 @@ Untested points are listed under [Not verified](../tech-overview.md#not-verified
 
 **In use** (built as proposed, waiting for the owner's yes): see the notes in the [overview](../overview.md#proposed) and the [technical overview](../tech-overview.md#proposed-and-open).
 
-**Decided (2026-12-29):** the build order, the "No seva today" choice, P7, and the main parts of P6, P10, P11 and P14 (see the [overview](../overview.md#decided-from-the-proposals-2026-12-29)).
+**Decided (2026-12-29):** the build order, the "No seva today" choice, P7, and the main parts of P6, P10, P11 and P14 (see the [overview](../overview.md#decided-from-the-proposals-2026-12-29)). Also D1 (photo and temple or city; a hidden profile shows only the name) and D2 (the shorter start) (see [Decided on names and the start](../overview.md#decided-on-names-and-the-start-2026-12-29)).
 
-**Open:** Q1 to Q9, listed in the [overview](../overview.md#open-questions).
+**Open:** Q1 to Q9, listed in the [overview](../overview.md#open-questions). Q3 is answered (D1). Q5 and Q9 have suggested answers that are not confirmed.
