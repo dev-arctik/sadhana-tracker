@@ -15,6 +15,7 @@ type CardRow = {
   wake_time: string | null;
   sleep_time: string | null;
   phone_waste_minutes: number | null;
+  no_seva: number;
   edited_at: string;
 };
 
@@ -51,7 +52,7 @@ export function createCardStore(db: Db, now: () => Date = () => new Date()) {
   }
 
   const findRow = (date: string) =>
-    db.getFirstSync<CardRow>('SELECT mala_goal, rounds, wake_time, sleep_time, phone_waste_minutes, edited_at FROM daily_cards WHERE owner_id = ? AND card_date = ?', [owner, date]);
+    db.getFirstSync<CardRow>('SELECT mala_goal, rounds, wake_time, sleep_time, phone_waste_minutes, no_seva, edited_at FROM daily_cards WHERE owner_id = ? AND card_date = ?', [owner, date]);
 
   function readCard(date: string): Card {
     const row = findRow(date);
@@ -66,6 +67,7 @@ export function createCardStore(db: Db, now: () => Date = () => new Date()) {
       reading: entries<Reading>('reading_entries', 'minutes, book'),
       hearing: entries<Hearing>('hearing_entries', 'minutes, notes, link'),
       seva: entries<Seva>('seva_entries', 'description, minutes'),
+      noSeva: row?.no_seva === 1,
     };
   }
 
@@ -75,19 +77,21 @@ export function createCardStore(db: Db, now: () => Date = () => new Date()) {
     const editedAt = new Date(Math.max(now().getTime(), lastEdit ? Date.parse(lastEdit) + 1 : 0)).toISOString();
     const key = [owner, card.date];
 
-    // The goal is set only when the card is made. Later saves keep it, so an old day keeps the goal it had.
-    db.runSync(
-      `INSERT INTO daily_cards (owner_id, card_date, mala_goal, rounds, wake_time, sleep_time, phone_waste_minutes, edited_at, needs_sync)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1)
-       ON CONFLICT (owner_id, card_date) DO UPDATE SET
-         rounds = excluded.rounds, wake_time = excluded.wake_time, sleep_time = excluded.sleep_time,
-         phone_waste_minutes = excluded.phone_waste_minutes, edited_at = excluded.edited_at, needs_sync = 1`,
-      [...key, card.malaGoal, card.rounds, card.wakeTime, card.sleepTime, card.phoneWasteMinutes, editedAt],
-    );
-
+    // The old entries go first, because the database refuses "no seva" while there still are seva entries.
     for (const table of ['reading_entries', 'hearing_entries', 'seva_entries']) {
       db.runSync(`DELETE FROM ${table} WHERE owner_id = ? AND card_date = ?`, key);
     }
+
+    // The goal is set only when the card is made. Later saves keep it, so an old day keeps the goal it had.
+    db.runSync(
+      `INSERT INTO daily_cards (owner_id, card_date, mala_goal, rounds, wake_time, sleep_time, phone_waste_minutes, no_seva, edited_at, needs_sync)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1)
+       ON CONFLICT (owner_id, card_date) DO UPDATE SET
+         rounds = excluded.rounds, wake_time = excluded.wake_time, sleep_time = excluded.sleep_time,
+         phone_waste_minutes = excluded.phone_waste_minutes, no_seva = excluded.no_seva, edited_at = excluded.edited_at, needs_sync = 1`,
+      [...key, card.malaGoal, card.rounds, card.wakeTime, card.sleepTime, card.phoneWasteMinutes, Number(card.noSeva), editedAt],
+    );
+
     card.reading.forEach((entry, index) =>
       db.runSync('INSERT INTO reading_entries (owner_id, card_date, position, minutes, book) VALUES (?, ?, ?, ?, ?)', [...key, index + 1, entry.minutes, entry.book]),
     );

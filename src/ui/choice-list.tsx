@@ -1,22 +1,42 @@
 // src/ui/choice-list.tsx
-// A list of choices with a round mark in front, of which one can be chosen. The whole row is one button for the finger and for the screen reader.
+// Rows with a mark in front: a list of which one can be chosen, or one single yes or no. The whole row is one button for the finger and for the screen reader.
 import { StyleSheet, View } from 'react-native';
 import { Icon, Text, TouchableRipple, useTheme } from 'react-native-paper';
 
-type Props = { choices: { label: string; chosen: boolean; onPress: () => void }[] };
+type Choice = { label: string; chosen: boolean; onPress: () => void };
 
-export function ChoiceList({ choices }: Props) {
+const ICONS = {
+  radio: ['radiobox-marked', 'radiobox-blank'],
+  checkbox: ['checkbox-marked', 'checkbox-blank-outline'],
+} as const;
+
+function Row({ role, label, chosen, onPress }: Choice & { role: keyof typeof ICONS }) {
   const { colors } = useTheme();
+  const [marked, blank] = ICONS[role];
 
   return (
+    <TouchableRipple accessibilityRole={role} accessibilityState={{ checked: chosen }} accessibilityLabel={label} onPress={onPress}>
+      <View style={styles.row}>
+        <Icon source={chosen ? marked : blank} size={24} color={chosen ? colors.primary : colors.onSurfaceVariant} />
+        <Text style={styles.label}>{label}</Text>
+      </View>
+    </TouchableRipple>
+  );
+}
+
+export function CheckRow(choice: Choice) {
+  return (
+    <View style={styles.list}>
+      <Row role="checkbox" {...choice} />
+    </View>
+  );
+}
+
+export function ChoiceList({ choices }: { choices: Choice[] }) {
+  return (
     <View accessibilityRole="radiogroup" style={styles.list}>
-      {choices.map(({ label, chosen, onPress }) => (
-        <TouchableRipple key={label} accessibilityRole="radio" accessibilityState={{ checked: chosen }} accessibilityLabel={label} onPress={onPress}>
-          <View style={styles.row}>
-            <Icon source={chosen ? 'radiobox-marked' : 'radiobox-blank'} size={24} color={chosen ? colors.primary : colors.onSurfaceVariant} />
-            <Text style={styles.label}>{label}</Text>
-          </View>
-        </TouchableRipple>
+      {choices.map((choice) => (
+        <Row key={choice.label} role="radio" {...choice} />
       ))}
     </View>
   );

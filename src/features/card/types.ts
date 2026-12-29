@@ -12,6 +12,8 @@ export type CardValues = {
   reading: Reading[];
   hearing: Hearing[];
   seva: Seva[];
+  // True when the person said there was no seva that day. Never true together with entries. False and no entries means "not filled in".
+  noSeva: boolean;
 };
 
 export type Card = CardValues & { date: string; malaGoal: number };

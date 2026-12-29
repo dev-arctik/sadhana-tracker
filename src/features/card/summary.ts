@@ -38,6 +38,9 @@ export function saySeva(entries: Seva[]): string | null {
   return join([minutes === null ? null : sayMinutes(minutes), ...entries.map(({ description }) => description)]);
 }
 
+// The whole seva row of a card. Null means it was not filled in.
+export const saySevaRow = ({ noSeva, seva }: Pick<CardValues, 'noSeva' | 'seva'>) => (noSeva ? 'None' : saySeva(seva));
+
 export function sayTimes({ wakeTime, sleepTime }: Pick<CardValues, 'wakeTime' | 'sleepTime'>): string | null {
   const wake = wakeTime && `Up at ${sayTime(wakeTime)}`;
   if (!sleepTime) return wake;

@@ -64,6 +64,8 @@ function checkEntries<Entry>(entries: Entry[], check: (entry: Entry) => string |
   return entries.map(check).find((message) => message !== null) ?? null;
 }
 
+export const checkNoSeva = ({ noSeva, seva }: Pick<CardValues, 'noSeva' | 'seva'>) => (noSeva && seva.length > 0 ? 'A day has either no seva or a seva you did, not both.' : null);
+
 const checkBothTimes = ({ sleepTime, wakeTime }: CardValues) => checkTimes(sleepTime, wakeTime);
 
 const CHECKS: { [Part in keyof CardValues]: (card: CardValues) => string | null } = {
@@ -73,7 +75,8 @@ const CHECKS: { [Part in keyof CardValues]: (card: CardValues) => string | null 
   wakeTime: checkBothTimes,
   reading: ({ reading }) => checkEntries(reading, checkReading),
   hearing: ({ hearing }) => checkEntries(hearing, checkHearing),
-  seva: ({ seva }) => checkEntries(seva, checkSeva),
+  seva: (card) => checkNoSeva(card) ?? checkEntries(card.seva, checkSeva),
+  noSeva: checkNoSeva,
 };
 
 // Checks only the parts being changed. Otherwise a value saved before a rule became stricter would block every other change to that day.

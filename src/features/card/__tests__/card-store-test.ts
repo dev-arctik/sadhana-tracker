@@ -9,6 +9,7 @@ import { migrate, migrations, prepareDatabase } from '@/lib/db/migrations';
 
 import { createCardStore } from '../card-store';
 import { createDraftStore } from '../draft-store';
+import { saySevaRow } from '../summary';
 
 let clock = new Date(2026, 11, 29, 20, 0);
 const TODAY = '2026-12-29';
@@ -35,6 +36,7 @@ const full = {
   ],
   hearing: [{ minutes: 60, notes: 'Class', link: 'https://example.com/a' }],
   seva: [{ description: 'Kitchen', minutes: null }],
+  noSeva: false,
 };
 
 test('a filled card survives closing and opening the database', () => {
@@ -94,6 +96,53 @@ test('a refused value leaves the whole card as it was', () => {
   expect(() => store.updateCard(TODAY, { rounds: 3, seva: [{ description: ' ', minutes: 5 }] })).toThrow(/seva/);
   expect(() => store.updateCard(TODAY, { reading: Array(21).fill({ minutes: 1, book: null }) })).toThrow(/up to 20/);
   expect(store.getCard(TODAY)).toMatchObject(full);
+});
+
+test('seva not filled in, no seva, and a seva stay apart after a restart', () => {
+  const folder = mkdtempSync(join(tmpdir(), 'sadhana-'));
+  const kitchen = [{ description: 'Kitchen', minutes: null }];
+  try {
+    const first = start(join(folder, 'test.db'));
+    first.store.updateCard('2026-12-27', { rounds: 1 });
+    first.store.updateCard(YESTERDAY, { noSeva: true });
+    first.store.updateCard(TODAY, { seva: kitchen });
+    first.db.close();
+    const { db, store } = start(join(folder, 'test.db'));
+    const cards = ['2026-12-27', YESTERDAY, TODAY].map(store.getCard);
+    expect(cards.map(({ noSeva, seva }) => ({ noSeva, seva }))).toEqual([
+      { noSeva: false, seva: [] },
+      { noSeva: true, seva: [] },
+      { noSeva: false, seva: kitchen },
+    ]);
+    expect(cards.map(saySevaRow)).toEqual([null, 'None', 'Kitchen']);
+    db.close();
+  } finally {
+    rmSync(folder, { recursive: true });
+  }
+});
+
+test('seva can switch between all three states, and each switch is marked for sending', () => {
+  const { db, store } = start();
+  const none = { seva: [], noSeva: true };
+  const some = { seva: full.seva, noSeva: false };
+  const empty = { seva: [], noSeva: false };
+  store.updateCard(TODAY, full);
+  for (const state of [none, some, empty, none, empty, some, none]) {
+    db.execSync('UPDATE daily_cards SET needs_sync = 0');
+    store.updateCard(TODAY, state);
+    expect(store.getCard(TODAY)).toMatchObject({ ...full, ...state });
+    expect(db.getFirstSync('SELECT needs_sync FROM daily_cards', [])).toMatchObject({ needs_sync: 1 });
+  }
+});
+
+test('no seva together with a seva is refused and loses nothing', () => {
+  const { store } = start();
+  store.updateCard(TODAY, full);
+  expect(() => store.updateCard(TODAY, { noSeva: true })).toThrow(/not both/);
+  expect(store.getCard(TODAY)).toMatchObject(full);
+  store.updateCard(YESTERDAY, { noSeva: true });
+  expect(() => store.updateCard(YESTERDAY, { seva: full.seva })).toThrow(/not both/);
+  expect(store.getCard(YESTERDAY)).toMatchObject({ noSeva: true, seva: [] });
 });
 
 test('wrong times and wrong entries are refused when saving, not only on the screen', () => {
@@ -220,14 +269,37 @@ describe('the database', () => {
     expect(store.getCard(TODAY)).toMatchObject(longest);
   });
 
-  test('a phone with the first version keeps its cards and gets the drafts table', () => {
+  // Written as SQL, because the store of today no longer knows the older tables.
+  test.each([1, 2])('a phone with version %i keeps its cards and gets the new parts', (version) => {
     const db = openNodeDb();
-    migrate(db, migrations.slice(0, 1));
-    createCardStore(db, () => clock).updateCard(TODAY, full);
+    migrate(db, migrations.slice(0, version));
+    db.execSync(`
+      INSERT INTO owners (id) VALUES ('me');
+      INSERT INTO mala_goals (owner_id, starts_on, goal) VALUES ('me', '2026-12-28', 16);
+      INSERT INTO daily_cards (owner_id, card_date, mala_goal, rounds, edited_at, needs_sync) VALUES ('me', '2026-12-28', 16, 0, '2026-12-28T10:00:00.000Z', 0);
+      INSERT INTO daily_cards (owner_id, card_date, mala_goal, rounds, wake_time, sleep_time, phone_waste_minutes, edited_at) VALUES ('me', '2026-12-29', 16, 16, '04:10', '21:45', 25, '2026-12-29T10:00:00.000Z');
+      INSERT INTO reading_entries VALUES ('me', '2026-12-29', 1, 45, 'Bhagavad-gītā As It Is'), ('me', '2026-12-29', 2, 10, NULL);
+      INSERT INTO hearing_entries VALUES ('me', '2026-12-29', 1, 60, 'Class', 'https://example.com/a');
+      INSERT INTO seva_entries VALUES ('me', '2026-12-29', 1, 'Kitchen', NULL);
+    `);
     prepareDatabase(db);
     const store = createCardStore(db, () => clock);
-    expect(store.getCard(TODAY)).toMatchObject(full);
+    expect(store.owner).toBe('me');
+    expect(store.getCard(TODAY)).toEqual({ date: TODAY, malaGoal: 16, ...full });
+    expect(store.getCard(YESTERDAY)).toMatchObject({ rounds: 0, seva: [], noSeva: false });
+    expect(db.getAllSync('SELECT needs_sync FROM daily_cards ORDER BY card_date', [])).toEqual([{ needs_sync: 0 }, { needs_sync: 1 }]);
     expect(createDraftStore(db, store.owner).list()).toEqual([]);
+    store.updateCard(YESTERDAY, { noSeva: true });
+    expect(store.getCard(YESTERDAY).noSeva).toBe(true);
+  });
+
+  test('itself refuses no seva together with a seva, in both orders', () => {
+    const { db, store } = start();
+    store.updateCard(TODAY, { seva: full.seva });
+    store.updateCard(YESTERDAY, { noSeva: true });
+    expect(() => db.execSync(`UPDATE daily_cards SET no_seva = 1 WHERE card_date = '${TODAY}'`)).toThrow(/constraint failed/);
+    expect(() => db.execSync(`INSERT INTO seva_entries SELECT id, '${YESTERDAY}', 1, 'Kitchen', NULL FROM owners`)).toThrow(/constraint failed/);
+    expect(() => db.execSync(`UPDATE daily_cards SET no_seva = 2 WHERE card_date = '${YESTERDAY}'`)).toThrow(/constraint failed/);
   });
 
   test('an update runs only the new steps and keeps the data', () => {

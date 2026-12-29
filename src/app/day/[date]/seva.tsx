@@ -1,5 +1,5 @@
 // src/app/day/[date]/seva.tsx
-// Fill in the seva of one day: what was done, and how long if the person wants to say it.
+// Fill in the seva of one day: what was done, and how long if the person wants to say it. Or say that there was none.
 import { sevaKind } from '@/features/card/entries';
 import { EntriesPage } from '@/features/card/entries-page';
 import { MinutesPicker } from '@/features/card/minutes-picker';
@@ -9,7 +9,7 @@ import { type CardDay, withCardDate } from '@/features/card/with-card-date';
 import { TextField } from '@/ui/text-field';
 
 function SevaScreen({ date, today }: CardDay) {
-  const { seva } = useCard(date);
+  const { seva, noSeva } = useCard(date);
 
   return (
     <EntriesPage<Seva, Seva>
@@ -23,7 +23,8 @@ function SevaScreen({ date, today }: CardDay) {
       addMoreLabel="Add another seva"
       removeLabel="Remove this seva"
       stored={seva}
-      onSave={(entries) => saveCard(date, { seva: entries })}>
+      none={{ label: date === today ? 'No seva today' : 'No seva that day', stored: noSeva, question: 'The seva you filled in for this day will be removed when you save.', keepLabel: 'Keep my seva' }}
+      onSave={(entries, isNone) => saveCard(date, { seva: entries, noSeva: isNone })}>
       {({ minutes, description }, change) => (
         <>
           <MinutesPicker value={minutes} choices={[30, 60, 90, 120]} onChange={(value) => change({ minutes: value })} />

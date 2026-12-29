@@ -75,6 +75,24 @@ export const migrations: string[] = [
     PRIMARY KEY (owner_id, path)
   ) STRICT;
   `,
+
+  // 3. "No seva today": 1 when the person said so. 0 with no seva entries still means "not filled in".
+  // The two triggers refuse a card that has both. A plain CHECK cannot look into another table.
+  `
+  ALTER TABLE daily_cards ADD COLUMN no_seva INTEGER NOT NULL DEFAULT 0 CHECK (no_seva IN (0, 1));
+
+  CREATE TRIGGER no_seva_with_entries BEFORE UPDATE OF no_seva ON daily_cards
+  WHEN NEW.no_seva = 1 AND EXISTS (SELECT 1 FROM seva_entries WHERE owner_id = NEW.owner_id AND card_date = NEW.card_date)
+  BEGIN
+    SELECT RAISE(ABORT, 'constraint failed: no_seva with seva entries');
+  END;
+
+  CREATE TRIGGER seva_entry_with_no_seva BEFORE INSERT ON seva_entries
+  WHEN (SELECT no_seva FROM daily_cards WHERE owner_id = NEW.owner_id AND card_date = NEW.card_date) = 1
+  BEGIN
+    SELECT RAISE(ABORT, 'constraint failed: seva entry with no_seva');
+  END;
+  `,
 ];
 
 // The version number changes in the same transaction as the tables, so a crash halfway leaves the old version intact.
