@@ -29,17 +29,18 @@ export function createDraftStore(db: Db, owner: string) {
 
     list,
 
-    read(path: string): unknown {
-      const row = db.getFirstSync<{ content: string }>('SELECT content FROM drafts WHERE owner_id = ? AND path = ?', [owner, path]);
-      return row ? JSON.parse(row.content) : null;
+    read(path: string): { value: unknown; startedFrom: string | null } | null {
+      const row = db.getFirstSync<{ content: string; startedFrom: string | null }>('SELECT content, started_from AS startedFrom FROM drafts WHERE owner_id = ? AND path = ?', [owner, path]);
+      return row && { value: JSON.parse(row.content), startedFrom: row.startedFrom };
     },
 
-    keep({ path, title, date }: DraftPlace, value: unknown) {
+    // startedFrom is what the card said when the person began (see follow.ts).
+    keep({ path, title, date }: DraftPlace, value: unknown, startedFrom: string) {
       const isNew = !has(path);
       db.runSync(
-        `INSERT INTO drafts (owner_id, path, title, card_date, content) VALUES (?, ?, ?, ?, ?)
-         ON CONFLICT (owner_id, path) DO UPDATE SET content = excluded.content`,
-        [owner, path, title, date, JSON.stringify(value)],
+        `INSERT INTO drafts (owner_id, path, title, card_date, content, started_from) VALUES (?, ?, ?, ?, ?, ?)
+         ON CONFLICT (owner_id, path) DO UPDATE SET content = excluded.content, started_from = excluded.started_from`,
+        [owner, path, title, date, JSON.stringify(value), startedFrom],
       );
       if (isNew) changed();
     },

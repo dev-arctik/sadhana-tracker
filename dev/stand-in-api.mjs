@@ -48,18 +48,22 @@ async function data(db, method, path, query, body, user) {
 
 export async function createStandIn({ people = [], sessionLength = 3600 } = {}) {
   const db = await openDatabase();
-  const auth = createStandInAuth(Date.now, sessionLength);
+  // How far the server's clock is ahead of the real one, to let sessions run out.
+  const clock = { ahead: 0 };
+  const auth = createStandInAuth(() => Date.now() + clock.ahead, sessionLength);
   const addPerson = (id) => db.query('insert into auth.users (id) values ($1)', [id]);
   for (const id of people) await addPerson(id);
 
   return {
     db,
     auth,
+    clock,
     addPerson,
     // Answers like Supabase. body is the parsed JSON of the request.
     async handle({ method, path, query, body, token }) {
       const answer = auth.handle({ method, path, query, body, token });
       if (answer) return answer;
+      if (auth.isRefused(token)) return { status: 401, body: { code: 'PGRST303', message: 'JWT expired' } };
       try {
         return { status: 200, ...(await data(db, method, path, query, body, auth.whoIs(token))) };
       } catch (error) {

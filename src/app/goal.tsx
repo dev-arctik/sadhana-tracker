@@ -12,7 +12,7 @@ import { EditPage } from '@/ui/edit-page';
 export default function GoalScreen() {
   const { colors } = useTheme();
   const stored = useGoal(useToday());
-  const { value: goal, setValue: setGoal, edit } = useDraft({ path: '/goal', title: 'Your daily mala goal', date: null }, stored, (value) => value !== stored);
+  const { value: goal, setValue: setGoal, edit } = useDraft({ path: '/goal', title: 'Your daily mala goal', date: null }, stored, String);
   const [problem, setProblem] = useState<string | null>(null);
 
   function save() {

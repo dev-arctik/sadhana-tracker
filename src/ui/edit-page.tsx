@@ -15,8 +15,8 @@ type Props = PropsWithChildren<{
   subtitle?: string;
   saveLabel: string;
   problem: string | null;
-  // Whether something is unsaved, whether it was brought back from an earlier time, and what to call when it was saved or thrown away.
-  edit: { changed: boolean; restored: boolean; finish: () => void };
+  // Whether something is unsaved, whether it was brought back from an earlier time, whether saving replaces a change from another phone, and what to call when it was saved or thrown away.
+  edit: { changed: boolean; restored: boolean; replaces: boolean; finish: () => void };
   // Returns true when everything was saved, and then the page closes.
   onSave: () => boolean;
 }>;
@@ -68,7 +68,8 @@ export function EditPage({ title, subtitle, saveLabel, problem, edit, onSave, ch
           <AppButton look="filled" icon={saved ? 'check' : undefined} label={saved ? 'Saved' : saveLabel} onPress={save} />
         </>
       }>
-      {edit.restored && edit.changed && <Note text={`You had not saved this yet. Touch “${saveLabel}” to keep it.`} />}
+      {edit.replaces && <Note text={`This was changed on another phone meanwhile. “${saveLabel}” replaces that with what you see here. To keep the other one, go back without saving.`} />}
+      {edit.restored && edit.changed && !edit.replaces && <Note text={`You had not saved this yet. Touch “${saveLabel}” to keep it.`} />}
       {children}
       {leave && (
         <AppWindow

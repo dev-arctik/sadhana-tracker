@@ -39,12 +39,11 @@ export function EntriesPage<Filling extends object, Entry extends Filling>(props
   const { date, today, name, title, saveLabel, kind, stored, none } = props;
   const [problem, setProblem] = useState<Problem | null>(null);
   const [asking, setAsking] = useState(false);
-  const storedNone = none?.stored ?? false;
-  const start: { entries: Filling[]; open: number; isNone?: boolean } = { entries: stored.length > 0 ? stored : [kind.blank], open: 0, isNone: storedNone };
+  const start: { entries: Filling[]; open: number; isNone?: boolean } = { entries: stored.length > 0 ? stored : [kind.blank], open: 0, isNone: none?.stored ?? false };
   const { value, setValue, edit } = useDraft(
     { path: `/day/${date}/${name}`, title, date },
     start,
-    (now) => (now.isNone ?? false) !== storedNone || JSON.stringify(entriesToStore(kind, now)) !== JSON.stringify(stored),
+    (now) => JSON.stringify([now.isNone ?? false, entriesToStore(kind, now)]),
   );
   const { entries, open, isNone = false } = value;
 
@@ -108,7 +107,8 @@ export function EntriesPage<Filling extends object, Entry extends Filling>(props
       {none && <CheckRow label={none.label} chosen={isNone} onPress={touchNone} />}
       {!isNone && entries.map((entry, index) =>
         index === open ? (
-          <View key={index} style={styles.form}>
+          // A new form when the card was changed elsewhere, so a window that is still open cannot write into another entry.
+          <View key={`${index} ${edit.startedFrom}`} style={styles.form}>
             {props.children(entry, change, problemOf)}
           </View>
         ) : (

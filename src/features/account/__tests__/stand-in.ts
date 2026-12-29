@@ -43,6 +43,7 @@ export function createWorld() {
     if (url.searchParams.get('grant_type') === 'refresh_token') await net.renewing;
     const answer = auth.handle({ method: init.method ?? 'GET', path: url.pathname, query: url.searchParams, body, token });
     if (answer) return new Response(answer.body ? JSON.stringify(answer.body) : null, { status: answer.status, headers: { 'content-type': 'application/json' } });
+    if (auth.isRefused(token)) return new Response('{"code":"PGRST303","message":"JWT expired"}', { status: 401, headers: { 'content-type': 'application/json' } });
     const user = auth.whoIs(token);
     const known = user ? people.get(user) : undefined;
     const reply = (value: unknown, status = 200) => new Response(value === null ? null : JSON.stringify(value), { status, headers: { 'content-type': 'application/json' } });

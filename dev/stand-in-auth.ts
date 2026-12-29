@@ -4,6 +4,7 @@
 import { createHash, randomUUID } from 'node:crypto';
 
 const MINUTE = 60 * 1000;
+const ACCESS = 'access-';
 
 type Request = { method: string; path: string; query: URLSearchParams; body: Record<string, string>; token: string | null };
 export type Answer = { status: number; body?: unknown; redirect?: string };
@@ -13,7 +14,7 @@ const refuse = (code: string, message: string, status = 400): Answer => ({ statu
 export function createStandInAuth(now: () => number = Date.now, sessionLength = 3600) {
   const codes = new Map<string, { challenge: string; user: string; made: number }>();
   // Each phone has its own session, so signing out on one leaves the others alone.
-  type Session = { user: string; id: string };
+  type Session = { user: string; id: string; until: number };
   const refreshTokens = new Map<string, Session>();
   const accessTokens = new Map<string, Session>();
 
@@ -22,11 +23,12 @@ export function createStandInAuth(now: () => number = Date.now, sessionLength = 
   }
 
   function session(user: string, id: string = randomUUID()): Answer {
-    const access_token = `access-${randomUUID()}`;
+    const access_token = `${ACCESS}${randomUUID()}`;
     const refresh_token = randomUUID();
-    accessTokens.set(access_token, { user, id });
-    refreshTokens.set(refresh_token, { user, id });
     const expires_at = Math.floor(now() / 1000) + sessionLength;
+    const known = { user, id, until: expires_at * 1000 };
+    accessTokens.set(access_token, known);
+    refreshTokens.set(refresh_token, known);
     return { status: 200, body: { access_token, refresh_token, token_type: 'bearer', expires_in: sessionLength, expires_at, user: { id: user, aud: 'authenticated', email: `${user.slice(0, 8)}@example.com`, app_metadata: {}, user_metadata: {}, created_at: '2026-12-29T00:00:00Z' } } };
   }
 
@@ -42,7 +44,16 @@ export function createStandInAuth(now: () => number = Date.now, sessionLength = 
     // Signed in without Google's page, for tests that are about something else.
     signIn: (user: string) => session(user),
 
-    whoIs: (token: string | null) => (token && accessTokens.get(token)?.user) || null,
+    // Null for a request without a session, or with one that has run out.
+    whoIs(token: string | null): string | null {
+      const known = accessTokens.get(token ?? '');
+      return known && known.until > now() ? known.user : null;
+    },
+
+    // The app sends its public key when nobody is signed in. Anything else in its place is a session, and the real server refuses one that it does not take.
+    isRefused(token: string | null): boolean {
+      return token?.startsWith(ACCESS) === true && this.whoIs(token) === null;
+    },
 
     // Makes every session of this person worthless, as when their account is removed.
     revoke: (user: string) => end((session) => session.user === user),

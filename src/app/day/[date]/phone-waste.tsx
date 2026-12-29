@@ -13,7 +13,7 @@ import { EditPage } from '@/ui/edit-page';
 function PhoneWasteScreen({ date, today }: CardDay) {
   const { colors } = useTheme();
   const { phoneWasteMinutes } = useCard(date);
-  const { value: minutes, setValue: setMinutes, edit } = useDraft({ path: `/day/${date}/phone-waste`, title: 'Phone waste', date }, phoneWasteMinutes, (value) => value !== phoneWasteMinutes);
+  const { value: minutes, setValue: setMinutes, edit } = useDraft({ path: `/day/${date}/phone-waste`, title: 'Phone waste', date }, phoneWasteMinutes, String);
   const [problem, setProblem] = useState<string | null>(null);
 
   function save() {

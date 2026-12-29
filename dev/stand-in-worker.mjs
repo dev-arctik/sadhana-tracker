@@ -13,6 +13,8 @@ const ANSWERS = {
     await standIn.addPerson(id);
     return standIn.auth.signIn(id).body;
   },
+  // The server's clock goes on, and the phones' clocks do not.
+  wait: async ({ hours }) => void (standIn.clock.ahead += hours * 3_600_000),
   sql: async ({ text, values }) => (await standIn.db.query(text, values)).rows,
 };
 

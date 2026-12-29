@@ -335,7 +335,7 @@ describe('the cards on this phone', () => {
     await app.store.finishStart({ ...start, name: 'Ananda' });
     expect(app.opened.cards!.getCard('2026-12-20')).toMatchObject({ rounds: 16, malaGoal: 16 });
     expect(app.opened.cards!.getCard('2026-12-25')).toMatchObject({ rounds: 4, malaGoal: 4 });
-    expect(app.opened.drafts!.read('/goal')).toBe(8);
+    expect(app.opened.drafts!.read('/goal')?.value).toBe(8);
     expect(world.people.get(ANANDA)!.goals).toEqual([
       { starts_on: '2026-12-20', goal: 16 },
       { starts_on: '2026-12-25', goal: 4 },

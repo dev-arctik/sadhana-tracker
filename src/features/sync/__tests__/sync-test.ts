@@ -184,6 +184,36 @@ test('a card that the server refuses is shown, does not stop the others and is n
   log.mockRestore();
 });
 
+test('a phone whose clock is behind still sends when its session has run out', async () => {
+  const person = await newPerson(server);
+  const phone = await phoneOn().signIn(person);
+  // The server's clock is three hours ahead of the phone from now on, so the phone thinks that its session is still good.
+  await server.ask('wait', { hours: 3 });
+  phone.cards.updateCard(TODAY, { rounds: 5 });
+  phone.net.requests.length = 0;
+  expect(await phone.sync.wake()).toBeNull();
+  expect(await rows(person.id)).toMatchObject([{ rounds: 5 }]);
+  // Renewed once for all requests.
+  expect(phone.net.requests.filter((path) => path === 'token')).toHaveLength(1);
+});
+
+test('a refused request is never repeated in the name of somebody else', async () => {
+  const log = quietly();
+  const ananda = await newPerson(server);
+  const phone = await phoneOn().signIn(ananda);
+  await server.ask('wait', { hours: 3 });
+  phone.cards.updateCard(TODAY, { rounds: 5 });
+  const govinda = await newPerson(server);
+  phone.net.after = async ({ path }) => {
+    if (path.endsWith('mala_goals')) phone.changeSession(govinda);
+  };
+  phone.net.requests.length = 0;
+  expect(await phone.sync.wake()).toBe('later');
+  expect(phone.net.requests).toEqual(['mala_goals']);
+  for (const { id } of [ananda, govinda]) expect(await rows(id)).toEqual([]);
+  log.mockRestore();
+});
+
 test('a server with a problem of its own does not mark any card', async () => {
   const log = quietly();
   const phone = await phoneOn().signIn(await newPerson(server));

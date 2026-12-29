@@ -11,15 +11,20 @@ const sayDays = (days: string[], today: string) => {
 
 const sayGoal = (goal: number) => `goal of ${goal} ${goal === 1 ? 'round' : 'rounds'}`;
 
-export function saySending({ days, goal }: Left): string {
-  if (days.length === 0 && goal !== null) return 'Sending your new goal';
-  return days.length === 1 ? 'Sending 1 card' : `Sending ${days.length} cards`;
+// What a try could send now. The server takes no card for a day that has not come yet. There can only be one when the phone's date was once ahead.
+export const sendable = ({ days, goal }: Left, today: string) => ({ cards: days.filter((day) => day <= today).length, goal });
+
+export function saySending(left: Left, today: string): string {
+  const { cards, goal } = sendable(left, today);
+  if (cards === 0 && goal !== null) return 'Sending your new goal';
+  return cards === 1 ? 'Sending 1 card' : `Sending ${cards} cards`;
 }
 
 export function sayLeft({ days, goal, offline }: Left, today: string): { title: string; text: string[] } {
   const isOne = days.length + (goal === null ? 0 : 1) === 1;
   const [it, isAre, stays] = isOne ? ['it', 'is', 'stays'] : ['them', 'are', 'stay'];
-  const why = offline ? `There is no internet to send ${it}.` : `${isOne ? 'It' : 'They'} could not be sent right now.`;
+  const isAhead = goal === null && days.every((day) => day > today);
+  const why = isAhead ? `${isOne ? 'Its day has' : 'Their days have'} not come yet, so ${isOne ? 'it' : 'they'} cannot be sent.` : offline ? `There is no internet to send ${it}.` : `${isOne ? 'It' : 'They'} could not be sent right now.`;
   const back = 'when you sign in here again with the same Google account.';
   if (days.length === 0 && goal !== null) {
     return {
@@ -27,7 +32,8 @@ export function sayLeft({ days, goal, offline }: Left, today: string): { title: 
       text: [`If you sign out now, your ${sayGoal(goal)} stays on this phone. It is sent ${back}`],
     };
   }
-  const things = days.length === 1 ? 'this card is' : 'these cards are';
+  const cards = days.length === 1 ? 'this card' : 'these cards';
+  const things = goal === null ? `${cards} ${days.length === 1 ? 'is' : 'are'}` : `${cards} and your new goal are`;
   return {
     title: days.length === 1 ? '1 card is not sent yet' : `${days.length} cards are not sent yet`,
     text: [

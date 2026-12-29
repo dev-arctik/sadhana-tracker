@@ -44,7 +44,7 @@ function TimesScreen({ date, today }: CardDay) {
   const card = useCard(date);
   const is24 = useIs24Hour();
   const start = { sleepTime: card.sleepTime, wakeTime: card.wakeTime };
-  const { value, setValue, edit } = useDraft({ path: `/day/${date}/times`, title: 'Wake and sleep', date }, start, (times) => times.sleepTime !== card.sleepTime || times.wakeTime !== card.wakeTime);
+  const { value, setValue, edit } = useDraft({ path: `/day/${date}/times`, title: 'Wake and sleep', date }, start, JSON.stringify);
   const { sleepTime, wakeTime } = value;
   const [problem, setProblem] = useState<string | null>(null);
   // A phone that could not save is not a mistake in one of the fields.
