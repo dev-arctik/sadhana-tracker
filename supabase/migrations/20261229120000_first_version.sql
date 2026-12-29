@@ -177,10 +177,14 @@ language sql stable security definer set search_path = '' as $$
   );
 $$;
 
--- The sadhana day starts at 02:00 in the owner's own time zone.
+-- The sadhana day starts at 02:00.
+create function private.sadhana_day(p_time_zone text) returns date language sql stable set search_path = '' as $$
+  select ((now() at time zone p_time_zone) - interval '2 hours')::date $$;
+
+-- Today for this person, in their own time zone. It stays closed to the app, because it would tell something about other people.
 create function private.sadhana_today(p_owner uuid) returns date
 language sql stable security definer set search_path = '' as $$
-  select ((now() at time zone p.time_zone) - interval '2 hours')::date
+  select private.sadhana_day(p.time_zone)
   from public.profiles p where p.id = p_owner;
 $$;
 
@@ -362,34 +366,68 @@ begin
   update public.profiles set role = p_role where id = v_me;
 end $$;
 
--- Runs with the caller's own rights, so the row rules above still apply.
-create function public.set_mala_goal(p_goal smallint, p_starts_on date)
-returns void language plpgsql security invoker set search_path = '' as $$
-declare v_me uuid := auth.uid();
+-- Every function that changes or fetches a person's own cards starts here. p_owner is the account whose cards the phone has open.
+-- A phone that has just changed to another account would otherwise put the cards of one person into the account of the other.
+-- The lock lets two phones of one person take turns, so a card never gets a goal that was replaced a moment earlier.
+create function private.take_turn(p_owner uuid) returns uuid
+language plpgsql security invoker set search_path = '' as $$
+begin
+  if p_owner is distinct from auth.uid() then raise exception 'wrong_account'; end if;
+  perform 1 from public.profiles where id = p_owner for no key update;
+  if not found then raise exception 'no_profile'; end if;
+  return p_owner;
+end $$;
+
+-- One card as JSON, in the form the phone keeps it. The phone knows no seconds in a time of day.
+create function private.card_json(p_card public.daily_cards) returns jsonb
+language sql stable security invoker set search_path = '' as $$
+  select jsonb_build_object(
+    'card_date', p_card.card_date, 'mala_goal', p_card.mala_goal, 'rounds', p_card.rounds,
+    'wake_time', left(p_card.wake_time::text, 5), 'sleep_time', left(p_card.sleep_time::text, 5),
+    'phone_waste_minutes', p_card.phone_waste_minutes, 'no_seva', p_card.no_seva,
+    'edited_at', to_char(p_card.edited_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'), 'updated_at', p_card.updated_at,
+    'reading', coalesce((select jsonb_agg(jsonb_build_object('minutes', e.minutes, 'book', e.book) order by e.position)
+      from public.reading_entries e where e.owner_id = p_card.owner_id and e.card_date = p_card.card_date), '[]'),
+    'hearing', coalesce((select jsonb_agg(jsonb_build_object('minutes', e.minutes, 'notes', e.notes, 'link', e.link) order by e.position)
+      from public.hearing_entries e where e.owner_id = p_card.owner_id and e.card_date = p_card.card_date), '[]'),
+    'seva', coalesce((select jsonb_agg(jsonb_build_object('description', e.description, 'minutes', e.minutes) order by e.position)
+      from public.seva_entries e where e.owner_id = p_card.owner_id and e.card_date = p_card.card_date), '[]'));
+$$;
+
+-- A goal counts from its first day until the day before the next goal. One that was chosen offline may arrive late and then stands between two others.
+-- Returns all goals as they are now, because one of them may have gone.
+create function public.set_mala_goal(p_owner uuid, p_goal smallint, p_starts_on date)
+returns jsonb language plpgsql security invoker set search_path = '' as $$
+declare v_me uuid := private.take_turn(p_owner);
 begin
   if p_starts_on > current_date + 1 then raise exception 'date_in_future'; end if;
-  if exists (select 1 from public.mala_goals g where g.owner_id = v_me and g.starts_on > p_starts_on) then
-    raise exception 'newer_goal_exists';
+  -- A goal that starts later than today can only come from a phone whose clock was ahead. It would hide the goal chosen now.
+  if p_starts_on >= (select private.sadhana_day(p.time_zone) from public.profiles p where p.id = v_me) then
+    delete from public.mala_goals where owner_id = v_me and starts_on > p_starts_on;
   end if;
   insert into public.mala_goals (owner_id, starts_on, goal) values (v_me, p_starts_on, p_goal)
   on conflict (owner_id, starts_on) do update set goal = excluded.goal;
   update public.daily_cards set mala_goal = p_goal, updated_at = now()
-  where owner_id = v_me and card_date >= p_starts_on;
+  where owner_id = v_me and card_date >= p_starts_on and mala_goal <> p_goal
+    and card_date < coalesce((select min(g.starts_on) from public.mala_goals g where g.owner_id = v_me and g.starts_on > p_starts_on), 'infinity');
+  return (select jsonb_agg(jsonb_build_object('starts_on', g.starts_on, 'goal', g.goal) order by g.starts_on) from public.mala_goals g where g.owner_id = v_me);
 end $$;
 
--- Saves one whole card. Returns true when saved, false when the server already has a newer edit.
-create function public.save_card(p_date date, p_edited_at timestamptz, p_card jsonb)
-returns boolean language plpgsql security invoker set search_path = '' as $$
+-- Saves one whole card, unless the server already has a newer edit. Returns the card as it is stored afterwards, so the phone sees which one won.
+create function public.save_card(p_owner uuid, p_date date, p_edited_at timestamptz, p_card jsonb)
+returns jsonb language plpgsql security invoker set search_path = '' as $$
 declare
-  v_me uuid := auth.uid();
-  v_edited timestamptz := least(p_edited_at, now());
+  v_me uuid := private.take_turn(p_owner);
+  -- The phone keeps milliseconds. With more than that, a card that came back unchanged would look like an older one.
+  v_edited timestamptz := date_trunc('milliseconds', least(p_edited_at, now()));
   v_no_seva boolean := coalesce((p_card->>'no_seva')::boolean, false);
   v_goal smallint;
   v_saved boolean;
 begin
   if p_date > current_date + 1 then raise exception 'date_in_future'; end if;
   if v_no_seva and jsonb_array_length(coalesce(p_card->'seva', '[]')) > 0 then raise exception 'no_seva_with_entries'; end if;
-  -- A new card gets the goal it has on the phone, so both judge the day in the same way. Without one, it is the goal that applied on that date, or before the first goal the first one.
+  -- A new card gets the goal that applied on that date, or before the first goal the first one.
+  -- The phone sends a goal only when its card has another one: a card from before the sign-in, or of a day before the first goal.
   -- A card that exists keeps its goal, because an old phone could otherwise bring back an old goal. Only set_mala_goal changes it.
   v_goal := coalesce((p_card->>'mala_goal')::smallint, (
     select g.goal from public.mala_goals g where g.owner_id = v_me
@@ -404,7 +442,7 @@ begin
     phone_waste_minutes = excluded.phone_waste_minutes, no_seva = false, edited_at = excluded.edited_at, updated_at = now()
   where c.edited_at <= excluded.edited_at
   returning true into v_saved;
-  if v_saved is null then return false; end if;
+  if v_saved is null then return (select private.card_json(c) from public.daily_cards c where c.owner_id = v_me and c.card_date = p_date); end if;
 
   delete from public.reading_entries where owner_id = v_me and card_date = p_date;
   delete from public.hearing_entries where owner_id = v_me and card_date = p_date;
@@ -422,7 +460,24 @@ begin
   if v_no_seva then
     update public.daily_cards set no_seva = true where owner_id = v_me and card_date = p_date;
   end if;
-  return true;
+  return (select private.card_json(c) from public.daily_cards c where c.owner_id = v_me and c.card_date = p_date);
+end $$;
+
+-- The person's own cards that changed since the last time, in parts of 200, the longest unchanged first. Without p_since it begins with the first one.
+-- The next part starts after the last card of the one before: p_since is its updated_at and p_after its date.
+-- A first part goes back five more minutes. updated_at is the moment a save began, so a slow save can be older than a fetch that has already ended.
+create function public.my_cards(p_owner uuid, p_since timestamptz default null, p_after date default null)
+returns jsonb language plpgsql security invoker set search_path = '' as $$
+declare v_me uuid := private.take_turn(p_owner);
+begin
+  return (
+    select coalesce(jsonb_agg(private.card_json(c) order by c.updated_at, c.card_date), '[]') from (
+      select * from public.daily_cards d
+      where d.owner_id = v_me and case
+        when p_since is null then true
+        when p_after is null then d.updated_at >= p_since - interval '5 minutes'
+        else (d.updated_at, d.card_date) > (p_since, p_after) end
+      order by d.updated_at, d.card_date limit 200) c);
 end $$;
 
 -- Comments by the other person that the caller has not read. Runs with the caller's own rights, so it only finds what the caller may read.
@@ -639,7 +694,7 @@ grant insert, update, delete on public.mala_goals, public.daily_cards,
 grant insert (owner_id, card_date, helper_id, author_id, body), delete on public.comments to authenticated;
 grant insert on public.comment_reads to authenticated;
 grant execute on all functions in schema public to authenticated;
-grant execute on function private.one_line(text), private.is_active_helper(uuid), private.may_reply(date, uuid),
+grant execute on function private.one_line(text), private.sadhana_day(text), private.take_turn(uuid), private.card_json(public.daily_cards), private.is_active_helper(uuid), private.may_reply(date, uuid),
   private.set_my_photo(text), private.photos_of(uuid[]), private.create_profile(text, public.app_role, smallint, text, text, jsonb, text),
   private.change_role(public.app_role), private.request_link(uuid, public.link_kind, boolean),
   private.answer_link(uuid, boolean), private.end_link(uuid), private.my_links(), private.search_people(text),

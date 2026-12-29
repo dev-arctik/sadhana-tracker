@@ -79,9 +79,9 @@ $$;
 create function tests.fill_card(ago integer default 0) returns void language plpgsql as $$
 declare answer text;
 begin
-  answer := tests.sees('devotee', format($q$select public.save_card(%L, now(), '{"rounds": 16, "wake_time": "04:15", "sleep_time": "21:30", "phone_waste_minutes": 30,
-    "reading": [{"minutes": 45, "book": "Bhagavad-gita"}], "hearing": [{"minutes": 20, "notes": "On humility"}], "seva": [{"description": "Kitchen", "minutes": 60}]}')$q$, tests.day(ago)));
-  if answer <> '(t)' then raise exception '%', answer; end if;
+  answer := tests.sees('devotee', format($q$select public.save_card(%L, %L, now(), '{"rounds": 16, "wake_time": "04:15", "sleep_time": "21:30", "phone_waste_minutes": 30,
+    "reading": [{"minutes": 45, "book": "Bhagavad-gita"}], "hearing": [{"minutes": 20, "notes": "On humility"}], "seva": [{"description": "Kitchen", "minutes": 60}]}')$q$, tests.id('devotee'), tests.day(ago)));
+  if answer like 'refused%' then raise exception '%', answer; end if;
 end $$;
 
 select no_plan();
