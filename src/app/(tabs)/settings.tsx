@@ -1,9 +1,10 @@
 // src/app/(tabs)/settings.tsx
-// Settings tab: the daily goal and the installed version for now. Sharing, reminder and account arrive in later phases.
+// Settings tab: the daily goal, the installed version and the account for now. Sharing and the reminder arrive in later phases.
 import { nativeApplicationVersion, nativeBuildVersion } from 'expo-application';
 import { StyleSheet, View } from 'react-native';
 import { Divider, Text } from 'react-native-paper';
 
+import { AccountRows } from '@/features/account/account-rows';
 import { useGoal } from '@/features/card/use-card';
 import { useToday } from '@/lib/use-today';
 import { ListRow } from '@/ui/list-row';
@@ -29,6 +30,7 @@ export default function SettingsScreen() {
         </Text>
         <ListRow title={`Version ${nativeApplicationVersion}`} text={`Build ${nativeBuildVersion}`} />
       </View>
+      <AccountRows />
     </Screen>
   );
 }

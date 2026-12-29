@@ -7,9 +7,9 @@ import { join } from 'node:path';
 import { openNodeDb } from '@/lib/db/__tests__/node-db';
 import { migrate, migrations, prepareDatabase } from '@/lib/db/migrations';
 
-import { createCardStore } from '../card-store';
 import { createDraftStore } from '../draft-store';
 import { saySevaRow } from '../summary';
+import { openCards } from './open-cards';
 
 let clock = new Date(2026, 11, 29, 20, 0);
 const TODAY = '2026-12-29';
@@ -18,7 +18,7 @@ const YESTERDAY = '2026-12-28';
 function start(path?: string) {
   const db = openNodeDb(path);
   prepareDatabase(db);
-  return { db, store: createCardStore(db, () => clock) };
+  return { db, store: openCards(db, () => clock) };
 }
 
 beforeEach(() => {
@@ -299,7 +299,7 @@ describe('the database', () => {
       INSERT INTO seva_entries VALUES ('me', '2026-12-29', 1, 'Kitchen', NULL);
     `);
     prepareDatabase(db);
-    const store = createCardStore(db, () => clock);
+    const store = openCards(db, () => clock);
     expect(store.owner).toBe('me');
     expect(store.getCard(TODAY)).toEqual({ date: TODAY, malaGoal: 16, ...full });
     expect(store.getCard(YESTERDAY)).toMatchObject({ rounds: 0, seva: [], noSeva: false });
@@ -324,7 +324,7 @@ describe('the database', () => {
     migrate(db, [...migrations, 'ALTER TABLE daily_cards ADD COLUMN extra TEXT']);
     migrate(db, [...migrations, 'ALTER TABLE daily_cards ADD COLUMN extra TEXT']);
     expect(db.getFirstSync('PRAGMA user_version', [])).toMatchObject({ user_version: migrations.length + 1 });
-    expect(createCardStore(db, () => clock).getCard(TODAY)).toMatchObject(full);
+    expect(openCards(db, () => clock).getCard(TODAY)).toMatchObject(full);
   });
 
   test('a failed step changes nothing', () => {
@@ -336,7 +336,7 @@ describe('the database', () => {
 
   test('a second start keeps the same owner', () => {
     const { db } = start();
-    createCardStore(db, () => clock);
+    openCards(db, () => clock);
     expect(db.getAllSync('SELECT id, account_id FROM owners', [])).toEqual([{ id: expect.stringMatching(/^[0-9a-f]{32}$/), account_id: null }]);
   });
 });

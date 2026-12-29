@@ -7,8 +7,8 @@ import { join } from 'node:path';
 import { openNodeDb } from '@/lib/db/__tests__/node-db';
 import { prepareDatabase } from '@/lib/db/migrations';
 
-import { createCardStore } from '../card-store';
 import { createDraftStore } from '../draft-store';
+import { openCards } from './open-cards';
 
 const TODAY = '2026-12-29';
 const place = { path: `/day/${TODAY}/hearing`, title: 'Lecture hearing', date: TODAY };
@@ -18,7 +18,7 @@ const value = { entries: [{ minutes: null, notes: 'Notes “with” quotes\nand 
 function start(path?: string) {
   const db = openNodeDb(path);
   prepareDatabase(db);
-  const cards = createCardStore(db, () => new Date(2026, 11, 29, 20, 0));
+  const cards = openCards(db, () => new Date(2026, 11, 29, 20, 0));
   return { db, cards, drafts: createDraftStore(db, cards.owner) };
 }
 

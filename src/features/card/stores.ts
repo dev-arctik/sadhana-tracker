@@ -1,11 +1,22 @@
 // src/features/card/stores.ts
-// Opens the phone's database once and makes the two stores on top of it: saved cards, and drafts that are not saved yet.
+// Opens the phone's database once, and the two stores of the person who uses the app now: saved cards, and drafts that are not saved yet.
+import { createOwners } from '@/features/account/owners';
 import { openAppDatabase } from '@/lib/db/app-database';
 
-import { createCardStore } from './card-store';
-import { createDraftStore } from './draft-store';
+import { type CardStore, createCardStore } from './card-store';
+import { createDraftStore, type DraftStore } from './draft-store';
 
 const db = openAppDatabase();
 
-export const cardStore = createCardStore(db);
-export const draftStore = createDraftStore(db, cardStore.owner);
+export const owners = createOwners(db);
+
+// Empty until openStores is called. No screen that uses them is shown before that.
+export let cardStore: CardStore;
+export let draftStore: DraftStore;
+
+// Call it only while no card screen is open. Those screens expect that their store stays the same.
+export function openStores(owner: string): CardStore {
+  cardStore = createCardStore(db, owner);
+  draftStore = createDraftStore(db, owner);
+  return cardStore;
+}

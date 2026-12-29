@@ -1,13 +1,12 @@
 // src/features/card/card-store.ts
 // Reads and writes daily cards and goals in the phone's database, and tells the screens when something changed.
 // Everything is saved here first and marked needs_sync, so sync (phase 4) can send it later.
+import { DEFAULT_GOAL } from '@/features/account/owners';
 import { sadhanaDay } from '@/lib/dates';
 import type { Db } from '@/lib/db/types';
 
 import { checkCard, checkGoal, ValueProblem } from './limits';
 import type { AllRounds, Card, CardValues, DayRounds, Hearing, Reading, Seva } from './types';
-
-const DEFAULT_GOAL = 16;
 
 type CardRow = {
   mala_goal: number;
@@ -19,20 +18,8 @@ type CardRow = {
   edited_at: string;
 };
 
-// There is no sign-in yet, so the first start makes one local owner with the default goal.
-function findOrCreateOwner(db: Db, today: string): string {
-  const find = () => db.getFirstSync<{ id: string }>('SELECT id FROM owners LIMIT 1', [])?.id;
-  if (!find()) {
-    db.withTransactionSync(() => {
-      db.runSync('INSERT INTO owners (id) VALUES (lower(hex(randomblob(16))))', []);
-      db.runSync('INSERT INTO mala_goals (owner_id, starts_on, goal) VALUES (?, ?, ?)', [find()!, today, DEFAULT_GOAL]);
-    });
-  }
-  return find()!;
-}
-
-export function createCardStore(db: Db, now: () => Date = () => new Date()) {
-  const owner = findOrCreateOwner(db, sadhanaDay(now()));
+// A store belongs to one owner for good, so nothing can end up in the cards of another account.
+export function createCardStore(db: Db, owner: string, now: () => Date = () => new Date()) {
   const listeners = new Set<() => void>();
   // The same object is returned until something is saved, which is how React knows that nothing changed.
   const cards = new Map<string, Card>();

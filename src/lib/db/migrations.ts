@@ -1,7 +1,7 @@
 // src/lib/db/migrations.ts
 // Every change to the database on the phone, in order. The database remembers how many it has had, so an update runs only the new ones.
 // Never edit an entry that has been released: add a new one at the end instead.
-// Columns and limits follow the data model in docs/tech-overview.md. Only needs_sync and the tables owners and drafts exist on the phone alone.
+// Columns and limits follow the data model in docs/tech-overview.md. Only needs_sync and the tables owners, drafts and start_answers exist on the phone alone.
 
 import type { Db } from './types';
 
@@ -92,6 +92,22 @@ export const migrations: string[] = [
   BEGIN
     SELECT RAISE(ABORT, 'constraint failed: seva entry with no_seva');
   END;
+  `,
+
+  // 4. Accounts. An owner with a profile has finished the start, so the app can open its cards without internet.
+  // start_answers keeps what a person filled in at the start until the account is made. It belongs to the account, because there may be no owner yet.
+  `
+  CREATE TABLE profiles (
+    owner_id       TEXT PRIMARY KEY NOT NULL REFERENCES owners (id) ON DELETE CASCADE,
+    display_name   TEXT NOT NULL CHECK (length(trim(display_name)) BETWEEN 2 AND 60),
+    temple_or_city TEXT CHECK (length(temple_or_city) BETWEEN 1 AND 60),
+    role           TEXT NOT NULL CHECK (role IN ('devotee', 'mentor', 'counsellor'))
+  ) STRICT;
+
+  CREATE TABLE start_answers (
+    account_id TEXT PRIMARY KEY NOT NULL,
+    content    TEXT NOT NULL
+  ) STRICT;
   `,
 ];
 

@@ -1,6 +1,6 @@
 // src/features/streak/__tests__/streak-test.ts
 // Runs the shared streak cases against the phone's rule, on plain lists and on a real database. The server function must pass the same file.
-import { createCardStore } from '@/features/card/card-store';
+import { openCards } from '@/features/card/__tests__/open-cards';
 import type { AllRounds } from '@/features/card/types';
 import { openNodeDb } from '@/lib/db/__tests__/node-db';
 import { prepareDatabase } from '@/lib/db/migrations';
@@ -18,7 +18,7 @@ describe('the shared streak cases', () => {
 
     const db = openNodeDb();
     prepareDatabase(db);
-    const store = createCardStore(db, () => new Date(2026, 0, 1, 12));
+    const store = openCards(db, () => new Date(2026, 0, 1, 12));
     for (const { card_date, mala_goal, rounds } of cards as Row[]) {
       db.runSync("INSERT INTO daily_cards (owner_id, card_date, mala_goal, rounds, edited_at) VALUES (?, ?, ?, ?, 'x')", [store.owner, card_date, mala_goal, rounds]);
     }
@@ -29,7 +29,7 @@ describe('the shared streak cases', () => {
 test('ten years of cards are counted within a moment', () => {
   const db = openNodeDb();
   prepareDatabase(db);
-  const store = createCardStore(db, () => new Date(2026, 11, 29, 12));
+  const store = openCards(db, () => new Date(2026, 11, 29, 12));
   db.runSync(
     `WITH RECURSIVE days (day) AS (SELECT '2017-01-01' UNION ALL SELECT date(day, '+1 day') FROM days WHERE day < '2026-12-29')
      INSERT INTO daily_cards (owner_id, card_date, mala_goal, rounds, edited_at) SELECT ?, day, 16, 16, 'x' FROM days`,
@@ -47,7 +47,7 @@ describe('through the real store', () => {
     clock = installed;
     const db = openNodeDb();
     prepareDatabase(db);
-    const store = createCardStore(db, () => clock);
+    const store = openCards(db, () => clock);
     return { store, streak: (today = '2026-12-29') => malaStreak(store.getAllRounds(), today) };
   };
 

@@ -32,11 +32,14 @@ const config: ExpoConfig = {
     versionCode: toVersionCode(version),
     // Keeps the private sadhana data out of the phone's automatic Google Drive backup.
     allowBackup: false,
-    // Added by the React Native template but never used here. People installing outside the Play Store look at this list, so keep it short.
+    // Added by the React Native template and by packages, but never used here. People installing outside the Play Store look at this list, so keep it short.
     blockedPermissions: [
       'android.permission.READ_EXTERNAL_STORAGE',
       'android.permission.WRITE_EXTERNAL_STORAGE',
       'android.permission.SYSTEM_ALERT_WINDOW',
+      // The secure storage could ask for a fingerprint, but this app never does.
+      'android.permission.USE_BIOMETRIC',
+      'android.permission.USE_FINGERPRINT',
     ],
     adaptiveIcon: {
       backgroundColor: LOGO_BLUE,
@@ -49,6 +52,11 @@ const config: ExpoConfig = {
     'expo-sqlite',
     'expo-status-bar',
     'expo-system-ui',
+    // The app has its own rule for backups above: none at all.
+    ['expo-secure-store', { configureAndroidBackup: false, faceIDPermission: false }],
+    // Only Android's photo picker is used, which needs no permission. The package would ask for camera and microphone.
+    ['expo-image-picker', { cameraPermission: false, microphonePermission: false }],
+    './plugins/fresh-sign-in-page.js',
     ['expo-splash-screen', { backgroundColor: LOGO_BLUE, image: './assets/images/splash-icon.png', imageWidth: 240 }],
     [
       'expo-font',

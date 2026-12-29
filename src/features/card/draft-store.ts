@@ -51,3 +51,5 @@ export function createDraftStore(db: Db, owner: string) {
     },
   };
 }
+
+export type DraftStore = ReturnType<typeof createDraftStore>;
