@@ -11,19 +11,21 @@ type Props = {
   spokenLabel?: string;
   onPress: () => void;
   icon?: string;
-  // filled is the one main action of a screen, quiet is for an action that should not draw attention.
-  look?: 'filled' | 'text' | 'quiet';
+  // filled is the one main action of a screen, outlined a second one beside it, and quiet is for an action that should not draw attention.
+  look?: 'filled' | 'outlined' | 'text' | 'quiet';
+  // Red, for something that takes a thing away.
+  danger?: boolean;
   // Something is going on. The button shows a turning ring and does nothing until it is done.
   busy?: boolean;
   style?: StyleProp<ViewStyle>;
 };
 
-export function AppButton({ label, spokenLabel = label, onPress, icon, look = 'text', busy = false, style }: Props) {
+export function AppButton({ label, spokenLabel = label, onPress, icon, look = 'text', danger = false, busy = false, style }: Props) {
   const { colors } = useTheme();
-  const colour = { filled: colors.onPrimary, text: colors.primary, quiet: colors.onSurfaceVariant }[look];
+  const colour = danger ? colors.error : { filled: colors.onPrimary, outlined: colors.primary, text: colors.primary, quiet: colors.onSurfaceVariant }[look];
 
   return (
-    <TouchableRipple borderless accessibilityRole="button" accessibilityLabel={spokenLabel} accessibilityState={{ busy, disabled: busy }} disabled={busy} onPress={onPress} style={[styles.button, look === 'filled' && [styles.filled, { backgroundColor: colors.primary }], style]}>
+    <TouchableRipple borderless accessibilityRole="button" accessibilityLabel={spokenLabel} accessibilityState={{ busy, disabled: busy }} disabled={busy} onPress={onPress} style={[styles.button, look === 'filled' && [styles.wide, { backgroundColor: colors.primary }], look === 'outlined' && [styles.wide, styles.outlined, { borderColor: danger ? colors.error : colors.outline }], style]}>
       <View style={styles.inside}>
         {busy && <ActivityIndicator size={20} color={colour} />}
         {icon && !busy && <Icon source={icon} size={20} color={colour} />}
@@ -35,7 +37,8 @@ export function AppButton({ label, spokenLabel = label, onPress, icon, look = 't
 
 const styles = StyleSheet.create({
   button: { minHeight: TOUCH, minWidth: TOUCH, borderRadius: radius.full, justifyContent: 'center', paddingHorizontal: space.m, paddingVertical: space.s },
-  filled: { paddingHorizontal: space.xl },
+  wide: { paddingHorizontal: space.xl },
+  outlined: { borderWidth: 1 },
   inside: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.s },
   label: { flexShrink: 1, textAlign: 'center' },
 });

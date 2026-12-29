@@ -16,7 +16,10 @@ export function goBack() {
 }
 
 type Props = PropsWithChildren<{
-  title: string;
+  // Left out where the content begins with a name of its own, such as the page of a person.
+  title?: string;
+  // In the place of the title, such as a search field.
+  header?: ReactNode;
   subtitle?: string;
   action?: ReactNode;
   footer?: ReactNode;
@@ -26,7 +29,7 @@ type Props = PropsWithChildren<{
   step?: { now: number; of: number };
 }>;
 
-export function Page({ title, subtitle, action, footer, fullWidth, onBack = goBack, step, children }: Props) {
+export function Page({ title, header, subtitle, action, footer, fullWidth, onBack = goBack, step, children }: Props) {
   const { colors } = useTheme();
   const { top, bottom } = useSafeAreaInsets();
   useIgnoreTapsOnArrival();
@@ -45,9 +48,12 @@ export function Page({ title, subtitle, action, footer, fullWidth, onBack = goBa
           </View>
         ) : (
           <View style={styles.fill}>
-            <Text variant="headlineSmall" accessibilityRole="header">
-              {title}
-            </Text>
+            {header}
+            {title && (
+              <Text variant="headlineSmall" accessibilityRole="header">
+                {title}
+              </Text>
+            )}
             {subtitle && <Text variant="bodyMedium" style={{ color: colors.onSurfaceVariant }}>{subtitle}</Text>}
           </View>
         )}

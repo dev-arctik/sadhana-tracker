@@ -14,7 +14,7 @@ type Props = PropsWithChildren<{
   title: string;
   // A line under the title, such as the day it is about.
   about?: string;
-  actions: { label: string; onPress: () => void }[];
+  actions: { label: string; onPress: () => void; busy?: boolean; danger?: boolean }[];
   onClose: () => void;
   // A window with a typing field stays near the top, so it does not jump when the keyboard comes up.
   typing?: boolean;
@@ -108,8 +108,8 @@ export function AppWindow({ title, about, actions, onClose, typing, children }: 
               {children}
             </ScrollView>
             <View style={styles.actions}>
-              {actions.map(({ label, onPress }) => (
-                <AppButton key={label} label={label} onPress={onPress} />
+              {actions.map((action, index) => (
+                <AppButton key={index} {...action} />
               ))}
             </View>
           </View>

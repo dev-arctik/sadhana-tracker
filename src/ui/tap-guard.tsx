@@ -36,6 +36,13 @@ export function openScreen(href: Href) {
   router.navigate(href);
 }
 
+// Closes every page above the tabs and shows this tab, for example after a request was sent.
+export function openTab(href: Href) {
+  ignoreTaps();
+  if (router.canDismiss()) router.dismissAll();
+  router.navigate(href);
+}
+
 // Sits around the whole app. pointerEvents is what stops Android's own typing fields: they take a touch before JavaScript hears of it.
 // The other check covers the few milliseconds until Android has been told.
 export function TapGuard({ children }: PropsWithChildren) {

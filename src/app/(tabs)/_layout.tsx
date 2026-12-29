@@ -1,16 +1,20 @@
 // src/app/(tabs)/_layout.tsx
-// The bottom bar with the four main tabs. Uses Android's own Material 3 bar, so it behaves like other Android apps.
+// The bottom bar with the main tabs. Devotees is only there for a mentor or counsellor, and a dot on People means that a request waits for my answer. Uses Android's own Material 3 bar, so it behaves like other Android apps.
 import { NativeTabs } from 'expo-router/native-tabs';
 import { useWindowDimensions } from 'react-native';
 import { useTheme } from 'react-native-paper';
 
-// Four names have to fit next to each other, so they grow less than other text. At the largest text size they would be cut off.
-const MOST_GROWTH = 1.4;
+import { useMyRole, useSortedLinks } from '@/features/people/use-people';
+
+// The names have to fit next to each other, so they grow less than other text, and five of them less than four. At the largest text size they would be cut off.
+const MOST_GROWTH = { four: 1.4, five: 1.25 };
 
 export default function TabsLayout() {
   const { colors, fonts } = useTheme();
   const { fontScale } = useWindowDimensions();
-  const fontSize = (fonts.labelMedium.fontSize * Math.min(fontScale, MOST_GROWTH)) / fontScale;
+  const isGuide = useMyRole() !== 'devotee';
+  const mustAnswer = useSortedLinks().toAnswer.length > 0;
+  const fontSize = (fonts.labelMedium.fontSize * Math.min(fontScale, isGuide ? MOST_GROWTH.five : MOST_GROWTH.four)) / fontScale;
 
   return (
     <NativeTabs
@@ -30,9 +34,14 @@ export default function TabsLayout() {
         <NativeTabs.Trigger.Icon md="bar_chart" />
         <NativeTabs.Trigger.Label>Progress</NativeTabs.Trigger.Label>
       </NativeTabs.Trigger>
-      <NativeTabs.Trigger name="people">
+      <NativeTabs.Trigger name="devotees" hidden={!isGuide}>
+        <NativeTabs.Trigger.Icon md="volunteer_activism" />
+        <NativeTabs.Trigger.Label>Devotees</NativeTabs.Trigger.Label>
+      </NativeTabs.Trigger>
+      <NativeTabs.Trigger name="people" accessibilityLabel={mustAnswer ? 'People, a request is waiting' : 'People'}>
         <NativeTabs.Trigger.Icon md="group" />
         <NativeTabs.Trigger.Label>People</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Badge hidden={!mustAnswer} />
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="settings">
         <NativeTabs.Trigger.Icon md="tune" />

@@ -10,6 +10,7 @@ import { RoundsBox } from '@/features/card/rounds-box';
 import { RoundsCounter } from '@/features/card/rounds-counter';
 import { useCard } from '@/features/card/use-card';
 import { WeekStrip } from '@/features/card/week-strip';
+import { GuideOffer } from '@/features/people/guide-offer';
 import { StreakLabel } from '@/features/streak/streak-label';
 import { DayNotice, SyncNotice } from '@/features/sync/notices';
 import { addDays, longDate } from '@/lib/dates';
@@ -41,6 +42,7 @@ export default function TodayScreen() {
         <WeekStrip today={today} />
       </RoundsBox>
       <CardRows card={card} />
+      <GuideOffer />
     </Screen>
   );
 }

@@ -1,10 +1,11 @@
 // src/features/account/account-rows.tsx
-// The account in Settings: who is signed in, and signing out. Without a server there is no account and nothing is shown.
+// The account in Settings: who is signed in, the role, and signing out. Without a server there is no account and nothing is shown.
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Divider, Text } from 'react-native-paper';
 
 import { ListRow } from '@/ui/list-row';
+import { openScreen } from '@/ui/tap-guard';
 import { SIDE } from '@/ui/theme';
 
 import { useAccount } from './account';
@@ -26,6 +27,7 @@ export function AccountRows() {
           My account
         </Text>
         <ListRow title={name} text={[ROLES[role].name, templeOrCity].filter(Boolean).join(', ')} />
+        <ListRow title="My role" text={ROLES[role].name} onPress={() => openScreen('/role')} />
         <ListRow title="Sign out" onPress={() => setAsking(true)} />
       </View>
       {asking && <SignOutWindow onClose={() => setAsking(false)} />}

@@ -17,14 +17,15 @@ type Props = PropsWithChildren<{
   problem: string | null;
   // Whether something is unsaved, whether it was brought back from an earlier time, whether saving replaces a change from another phone, and what to call when it was saved or thrown away.
   edit: { changed: boolean; restored: boolean; replaces: boolean; finish: () => void };
-  // Returns true when everything was saved, and then the page closes.
-  onSave: () => boolean;
+  // Returns true when everything was saved, and then the page closes. A promise when the server has to say it.
+  onSave: () => boolean | Promise<boolean>;
 }>;
 
 export function EditPage({ title, subtitle, saveLabel, problem, edit, onSave, children }: Props) {
   const { colors } = useTheme();
   const navigation = useNavigation();
   const [saved, setSaved] = useState(false);
+  const [busy, setBusy] = useState(false);
   const [leave, setLeave] = useState<{ go: () => void } | null>(null);
   const [choosing, setChoosing] = useState(false);
 
@@ -41,7 +42,18 @@ export function EditPage({ title, subtitle, saveLabel, problem, edit, onSave, ch
 
   function save() {
     setChoosing(false);
-    if (saved || !onSave()) return;
+    if (saved) return;
+    const answer = onSave();
+    if (answer === true) finish();
+    if (!(answer instanceof Promise)) return;
+    setBusy(true);
+    void answer.then((isSaved) => {
+      setBusy(false);
+      if (isSaved) finish();
+    });
+  }
+
+  function finish() {
     ignoreTaps();
     edit.finish();
     allowLeaving();
@@ -68,7 +80,7 @@ export function EditPage({ title, subtitle, saveLabel, problem, edit, onSave, ch
               {problem}
             </Text>
           )}
-          <AppButton look="filled" icon={saved ? 'check' : undefined} label={saved ? 'Saved' : saveLabel} onPress={edit.replaces ? () => setChoosing(true) : save} />
+          <AppButton look="filled" icon={saved ? 'check' : undefined} label={saved ? 'Saved' : saveLabel} busy={busy} onPress={edit.replaces ? () => setChoosing(true) : save} />
         </>
       }>
       {edit.restored && edit.changed && <Note text={`You had not saved this yet. Touch “${saveLabel}” to keep it.`} />}
