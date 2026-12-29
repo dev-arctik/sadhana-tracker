@@ -1,5 +1,5 @@
 // src/features/card/time-window.tsx
-// Small window to type a clock time as hour, minute, and am or pm.
+// Small window to type a clock time as hour and minute, with am or pm unless the phone is set to 24 hours.
 // It is our own because the library's picker changed the hour while it was being typed.
 import { useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
@@ -16,10 +16,11 @@ const HALVES: { value: Half; label: string }[] = [
 ];
 
 // time is what the window opens with. Nothing is given back until Set is touched.
-type Props = { title: string; time: string; onSave: (time: string) => void; onClose: () => void };
+type Props = { title: string; time: string; is24: boolean; onSave: (time: string) => void; onClose: () => void };
 
-export function TimeWindow({ title, time, onSave, onClose }: Props) {
-  const start = splitTime(time);
+export function TimeWindow({ title, time, is24, onSave, onClose }: Props) {
+  // Taken once. The setting could change while the window is open, and a typed 9 would then mean another time.
+  const [start] = useState(() => splitTime(time, is24));
   const [hour, setHour] = useState(start.hour);
   const [minute, setMinute] = useState(start.minute);
   const [half, setHalf] = useState(start.half);
@@ -56,10 +57,10 @@ export function TimeWindow({ title, time, onSave, onClose }: Props) {
         </Text>
         <TextInput ref={(field: unknown) => void (minuteField.current = field as { focus: () => void } | null)} mode="outlined" label="Minute" accessibilityLabel="Minute" value={minute} onChangeText={type(setMinute)} keyboardType="number-pad" maxLength={2} selectTextOnFocus error={wrong} onSubmitEditing={save} maxFontSizeMultiplier={1.5} style={styles.field} />
       </View>
-      <ChoiceChips choices={HALVES} value={half} onChoose={setHalf} />
+      {start.half && <ChoiceChips choices={HALVES} value={half} onChoose={setHalf} />}
       {wrong && (
         <HelperText type="error" padding="none" accessibilityLiveRegion="polite" style={styles.help}>
-          Write an hour from 1 to 12 and minutes from 0 to 59.
+          {`Write an hour from ${start.half ? '1 to 12' : '0 to 23'} and minutes from 0 to 59.`}
         </HelperText>
       )}
     </AppWindow>

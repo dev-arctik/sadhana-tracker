@@ -9,6 +9,7 @@ import { openDay } from '@/features/card/open-day';
 import { dayState, sayDayRounds } from '@/features/card/summary';
 import { useCard } from '@/features/card/use-card';
 import { dayNumber, longDate, shortWeekday } from '@/lib/dates';
+import { useIs24Hour } from '@/lib/use-24-hour';
 
 import { sayWeekCells, weekCells } from './week-cells';
 
@@ -30,7 +31,7 @@ type Sizes = ReturnType<typeof useSizes>;
 function DayColumn({ day, today, sizes }: { day: string; today: string; sizes: Sizes }) {
   const { colors } = useTheme();
   const card = useCard(day);
-  const cells = weekCells(card);
+  const cells = weekCells(card, useIs24Hour());
   const line = { height: sizes.row, borderColor: colors.outlineVariant };
   const isToday = day === today;
 

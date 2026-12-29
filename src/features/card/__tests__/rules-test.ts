@@ -54,14 +54,25 @@ describe('sleep time belongs to the night before', () => {
     for (let hour = 0; hour < 24; hour++) {
       for (let minute = 0; minute < 60; minute++) {
         const time = `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`;
-        const parts = splitTime(time);
-        expect(readTime(parts.hour, parts.minute, parts.half)).toBe(time);
+        for (const is24 of [false, true]) {
+          const parts = splitTime(time, is24);
+          expect(readTime(parts.hour, parts.minute, parts.half)).toBe(time);
+        }
       }
     }
   });
 
   test('writes times with am and pm', () => {
-    expect(['00:05', '04:10', '12:00', '21:45'].map(sayTime)).toEqual(['12:05 am', '4:10 am', '12:00 pm', '9:45 pm']);
+    expect(['00:05', '04:10', '12:00', '21:45'].map((time) => sayTime(time, false))).toEqual(['12:05 am', '4:10 am', '12:00 pm', '9:45 pm']);
+  });
+
+  test('a phone set to 24 hours has no am and pm anywhere', () => {
+    expect(['00:05', '04:10', '12:00', '21:45'].map((time) => sayTime(time, true))).toEqual(['00:05', '04:10', '12:00', '21:45']);
+    expect([readTime('0', '5', null), readTime('9', '45', null), readTime('23', '59', null)]).toEqual(['00:05', '09:45', '23:59']);
+    expect([readTime('24', '00', null), readTime('9', '60', null), readTime('', '45', null)]).toEqual([null, null, null]);
+    expect(sayTimes({ wakeTime: '04:10', sleepTime: '21:45' }, true)).toBe('Up at 04:10, slept 21:45');
+    expect(checkTimes('09:45', '04:10', true)).toBe('The wake time is before the bed time. Please check both times.');
+    expect(checkTimes('13:30', '16:00', true)).toBe('That would be 26 h 30 min of sleep. Please check both times.');
   });
 });
 
@@ -141,9 +152,9 @@ describe('short lines on the card', () => {
   });
 
   test('times and rounds', () => {
-    expect(sayTimes({ wakeTime: '04:10', sleepTime: '21:45' })).toBe('Up at 4:10 am, slept 9:45 pm');
-    expect(sayTimes({ wakeTime: null, sleepTime: '21:45' })).toBe('Slept 9:45 pm');
-    expect(sayTimes({ wakeTime: null, sleepTime: null })).toBeNull();
+    expect(sayTimes({ wakeTime: '04:10', sleepTime: '21:45' }, false)).toBe('Up at 4:10 am, slept 9:45 pm');
+    expect(sayTimes({ wakeTime: null, sleepTime: '21:45' }, false)).toBe('Slept 9:45 pm');
+    expect(sayTimes({ wakeTime: null, sleepTime: null }, false)).toBeNull();
     expect([12, 15, 16, 17, 20].map((rounds) => sayRounds({ rounds, malaGoal: 16 }, 'full'))).toEqual(['4 rounds to go', '1 round to go', 'Goal met', '1 extra round', '4 extra rounds']);
     expect([3, 20].map((rounds) => sayRounds({ rounds, malaGoal: 4 }, 'short'))).toEqual(['1 to go', '16 extra']);
   });

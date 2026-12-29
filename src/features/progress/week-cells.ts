@@ -9,16 +9,21 @@ export type WeekCell = { name: string; short: string; spoken: string } | { name:
 // Whole hours are marked with h, everything else is in minutes, as the line below the table explains.
 const shortMinutes = (minutes: number) => (minutes > 0 && minutes % 60 === 0 ? `${minutes / 60} h` : String(minutes));
 
-function shortTime(time: string) {
-  const { hour, minute } = splitTime(time);
+function shortTime(time: string, is24: boolean) {
+  const { hour, minute } = splitTime(time, is24);
   return `${hour}:${minute}`;
 }
 
-export function weekCells({ reading, hearing, seva, noSeva, wakeTime, sleepTime, phoneWasteMinutes }: Card): WeekCell[] {
+export function weekCells({ reading, hearing, seva, noSeva, wakeTime, sleepTime, phoneWasteMinutes }: Card, is24: boolean): WeekCell[] {
   const cell = <Value>(name: string, value: Value | null, short: (value: Value) => string, spoken: (value: Value) => string): WeekCell =>
     value === null ? { name, short: null, spoken: null } : { name, short: short(value), spoken: spoken(value) };
   const minutes = (name: string, value: number | null) => cell(name, value, shortMinutes, sayMinutes);
-  const time = (name: string, value: string | null) => cell(name, value, shortTime, sayTime);
+  const time = (name: string, value: string | null) => cell(
+      name,
+      value,
+      (one) => shortTime(one, is24),
+      (one) => sayTime(one, is24),
+    );
 
   const sevaMinutes = total(seva);
   return [

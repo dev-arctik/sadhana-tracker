@@ -41,10 +41,10 @@ export function saySeva(entries: Seva[]): string | null {
 // The whole seva row of a card. Null means it was not filled in.
 export const saySevaRow = ({ noSeva, seva }: Pick<CardValues, 'noSeva' | 'seva'>) => (noSeva ? 'None' : saySeva(seva));
 
-export function sayTimes({ wakeTime, sleepTime }: Pick<CardValues, 'wakeTime' | 'sleepTime'>): string | null {
-  const wake = wakeTime && `Up at ${sayTime(wakeTime)}`;
+export function sayTimes({ wakeTime, sleepTime }: Pick<CardValues, 'wakeTime' | 'sleepTime'>, is24: boolean): string | null {
+  const wake = wakeTime && `Up at ${sayTime(wakeTime, is24)}`;
   if (!sleepTime) return wake;
-  return wake ? `${wake}, slept ${sayTime(sleepTime)}` : `Slept ${sayTime(sleepTime)}`;
+  return wake ? `${wake}, slept ${sayTime(sleepTime, is24)}` : `Slept ${sayTime(sleepTime, is24)}`;
 }
 
 export const sayPhoneWaste = (minutes: number | null) => (minutes === null ? null : minutes === 0 ? 'None' : sayMinutes(minutes));

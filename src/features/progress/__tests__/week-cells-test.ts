@@ -6,11 +6,11 @@ import type { Card } from '@/features/card/types';
 import { sayWeekCells, weekCells } from '../week-cells';
 
 const empty: Card = { date: '2026-12-29', malaGoal: 16, rounds: null, wakeTime: null, sleepTime: null, phoneWasteMinutes: null, reading: [], hearing: [], seva: [], noSeva: false };
-const shorts = (card: Partial<Card>) => weekCells({ ...empty, ...card }).map(({ short }) => short);
+const shorts = (card: Partial<Card>) => weekCells({ ...empty, ...card }, false).map(({ short }) => short);
 
 test('an empty card has no numbers', () => {
   expect(shorts({})).toEqual([null, null, null, null, null, null]);
-  expect(sayWeekCells(weekCells(empty))).toBe('Not filled in: Reading, Hearing, Seva, Woke, Slept, Phone.');
+  expect(sayWeekCells(weekCells(empty, false))).toBe('Not filled in: Reading, Hearing, Seva, Woke, Slept, Phone.');
 });
 
 test('0 is shown as 0, also for "No seva today"', () => {
@@ -33,7 +33,8 @@ test('adds up entries and marks whole hours only', () => {
     sleepTime: '22:15',
   };
   expect(shorts(card)).toEqual(['75', '1 h', '2 h', '4:10', '10:15', null]);
-  expect(sayWeekCells(weekCells({ ...empty, ...card }))).toBe('Reading 1 h 15 min. Hearing 1 h. Seva 2 h. Woke 4:10 am. Slept 10:15 pm. Not filled in: Phone.');
+  expect(sayWeekCells(weekCells({ ...empty, ...card }, false))).toBe('Reading 1 h 15 min. Hearing 1 h. Seva 2 h. Woke 4:10 am. Slept 10:15 pm. Not filled in: Phone.');
+  expect(weekCells({ ...empty, ...card }, true).map(({ short }) => short)).toEqual(['75', '1 h', '2 h', '04:10', '22:15', null]);
 });
 
 test('a seva without a time is not an empty one', () => {

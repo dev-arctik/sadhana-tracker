@@ -12,6 +12,7 @@ import { saveCard, useCard } from '@/features/card/use-card';
 import { useDraft } from '@/features/card/use-draft';
 import { type CardDay, withCardDate } from '@/features/card/with-card-date';
 import { longDate } from '@/lib/dates';
+import { useIs24Hour } from '@/lib/use-24-hour';
 import { EditPage } from '@/ui/edit-page';
 import { FieldLabel } from '@/ui/field-label';
 
@@ -20,18 +21,19 @@ type FieldProps = { label: string; problem: string | null; value: string | null;
 // startAt is only what the window opens with when nothing is filled in yet. It is never saved by itself.
 function TimeField({ label, problem, value, startAt, onChange }: FieldProps) {
   const { colors } = useTheme();
+  const is24 = useIs24Hour();
   const [open, setOpen] = useState(false);
 
   return (
     <View style={styles.field}>
       <FieldLabel label={label} wrong={problem !== null} />
       <View style={[styles.box, { backgroundColor: colors.elevation.level3 }]}>
-        <TouchableRipple borderless accessibilityRole="button" accessibilityLabel={[label, value ? sayTime(value) : 'Not filled yet', problem].filter(Boolean).join('. ')} onPress={() => setOpen(true)} style={styles.touch}>
-          <Text style={value ? styles.time : [styles.empty, { color: colors.primary }]}>{value ? sayTime(value) : 'Add a time'}</Text>
+        <TouchableRipple borderless accessibilityRole="button" accessibilityLabel={[label, value ? sayTime(value, is24) : 'Not filled yet', problem].filter(Boolean).join('. ')} onPress={() => setOpen(true)} style={styles.touch}>
+          <Text style={value ? styles.time : [styles.empty, { color: colors.primary }]}>{value ? sayTime(value, is24) : 'Add a time'}</Text>
         </TouchableRipple>
         {value && <IconButton icon="close" size={24} iconColor={colors.onSurfaceVariant} accessibilityLabel={`Clear: ${label}`} onPress={() => onChange(null)} style={styles.clear} />}
       </View>
-      {open && <TimeWindow title={label} time={value ?? startAt} onSave={onChange} onClose={() => setOpen(false)} />}
+      {open && <TimeWindow is24={is24} title={label} time={value ?? startAt} onSave={onChange} onClose={() => setOpen(false)} />}
     </View>
   );
 }
@@ -39,6 +41,7 @@ function TimeField({ label, problem, value, startAt, onChange }: FieldProps) {
 function TimesScreen({ date, today }: CardDay) {
   const { colors } = useTheme();
   const card = useCard(date);
+  const is24 = useIs24Hour();
   const start = { sleepTime: card.sleepTime, wakeTime: card.wakeTime };
   const { value, setValue, edit } = useDraft({ path: `/day/${date}/times`, title: 'Wake and sleep', date }, start, (times) => times.sleepTime !== card.sleepTime || times.wakeTime !== card.wakeTime);
   const { sleepTime, wakeTime } = value;
@@ -50,7 +53,7 @@ function TimesScreen({ date, today }: CardDay) {
 
   function save() {
     // Saving a blank screen on a day that has nothing is most likely a slip, so it says what is missing.
-    const message = !edit.changed && !sleepTime && !wakeTime ? 'Add a time first.' : saveCard(date, value);
+    const message = !edit.changed && !sleepTime && !wakeTime ? 'Add a time first.' : (checkTimes(sleepTime, wakeTime, is24) ?? saveCard(date, value));
     setProblem(message);
     return message === null;
   }

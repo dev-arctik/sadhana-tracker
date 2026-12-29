@@ -57,11 +57,13 @@ export function checkSeva({ description, minutes }: Seva): Problem | null {
   return at('minutes', checkMinutes(minutes)) ?? at('description', checkText('The seva', description, LIMITS.seva));
 }
 
-export function checkTimes(sleepTime: string | null, wakeTime: string | null): string | null {
+// am and pm mixed up is the most likely slip, but a phone that is set to 24 hours never shows them.
+export function checkTimes(sleepTime: string | null, wakeTime: string | null, is24 = false): string | null {
+  const advice = is24 ? 'Please check both times.' : 'Please check am and pm.';
   if (sleepTime === null || wakeTime === null) return null;
   const slept = minutesSlept(sleepTime, wakeTime);
-  if (slept <= 0) return 'The wake time is before the bed time. Please check am and pm.';
-  return slept < LONGEST_SLEEP ? null : `That would be ${sayMinutes(slept)} of sleep. Please check am and pm.`;
+  if (slept <= 0) return `The wake time is before the bed time. ${advice}`;
+  return slept < LONGEST_SLEEP ? null : `That would be ${sayMinutes(slept)} of sleep. ${advice}`;
 }
 
 function checkEntries<Entry>(entries: Entry[], check: (entry: Entry) => Problem | null): string | null {
