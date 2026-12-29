@@ -1,0 +1,58 @@
+// src/features/card/summary.ts
+// Turns the values of a card into the short lines shown on the Today and past day screens.
+import { sayTime } from './times';
+import type { Card, CardValues, Draft, Hearing, Reading, Seva } from './types';
+
+export function sayMinutes(minutes: number): string {
+  const hours = Math.floor(minutes / 60);
+  const rest = minutes % 60;
+  if (hours === 0) return `${rest} min`;
+  return rest === 0 ? `${hours} h` : `${hours} h ${rest} min`;
+}
+
+const join = (parts: (string | null)[]) => parts.filter(Boolean).join(', ') || null;
+
+const total = (entries: { minutes: number | null }[]) => {
+  const known = entries.flatMap(({ minutes }) => minutes ?? []);
+  return known.length === 0 ? null : known.reduce((sum, minutes) => sum + minutes, 0);
+};
+
+export function sayReading(entries: Draft<Reading>[]): string | null {
+  const minutes = total(entries);
+  const books = [...new Set(entries.flatMap(({ book }) => book ?? []))];
+  if (minutes === 0 && books.length === 0) return 'None';
+  return join([minutes === null ? null : sayMinutes(minutes), books.length > 1 ? `${books.length} books` : (books[0] ?? null)]);
+}
+
+export function sayHearing(entries: Draft<Hearing>[]): string | null {
+  const minutes = total(entries);
+  const notes = entries.some((entry) => entry.notes);
+  const link = entries.some((entry) => entry.link);
+  if (minutes === 0 && !notes && !link) return 'None';
+  const extra = notes && link ? 'with notes and a link' : notes ? 'with notes' : link ? 'with a link' : null;
+  return join([minutes === null ? null : sayMinutes(minutes), entries.length > 1 ? `${entries.length} lectures` : extra]);
+}
+
+export function saySeva(entries: Seva[]): string | null {
+  const minutes = total(entries);
+  return join([minutes === null ? null : sayMinutes(minutes), ...entries.map(({ description }) => description)]);
+}
+
+export function sayTimes({ wakeTime, sleepTime }: Pick<CardValues, 'wakeTime' | 'sleepTime'>): string | null {
+  const wake = wakeTime && `Up at ${sayTime(wakeTime)}`;
+  if (!sleepTime) return wake;
+  return wake ? `${wake}, slept ${sayTime(sleepTime)}` : `Slept ${sayTime(sleepTime)}`;
+}
+
+export const sayPhoneWaste = (minutes: number | null) => (minutes === null ? null : minutes === 0 ? 'None' : sayMinutes(minutes));
+
+export const goalMet = ({ rounds, malaGoal }: Pick<Card, 'rounds' | 'malaGoal'>) => rounds !== null && rounds >= malaGoal;
+
+// The Today screen writes it in full, the past day screen has room for a short form only.
+export function sayRounds({ rounds, malaGoal }: Pick<Card, 'rounds' | 'malaGoal'>, form: 'full' | 'short'): string {
+  if (rounds === null) return 'Not filled yet';
+  if (rounds === malaGoal) return 'Goal met';
+  const count = Math.abs(malaGoal - rounds);
+  const word = form === 'short' ? '' : count === 1 ? ' round' : ' rounds';
+  return rounds > malaGoal ? `${count} extra${word}` : `${count}${word} to go`;
+}

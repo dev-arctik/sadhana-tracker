@@ -1,0 +1,83 @@
+// src/lib/db/migrations.ts
+// Every change to the database on the phone, in order. The database remembers how many it has had, so an update runs only the new ones.
+// Never edit an entry that has been released: add a new one at the end instead.
+// Columns and limits follow the data model in docs/tech-overview.md. Only needs_sync and the owners table exist on the phone alone.
+
+import type { Db } from './types';
+
+const TIME = (column: string) => `${column} TEXT CHECK (${column} GLOB '[0-2][0-9]:[0-5][0-9]' AND ${column} < '24:00')`;
+const MINUTES = 'CHECK (minutes BETWEEN 0 AND 1440)';
+const ENTRY_KEY = `
+  owner_id  TEXT NOT NULL,
+  card_date TEXT NOT NULL,
+  position  INTEGER NOT NULL CHECK (position BETWEEN 1 AND 20),`;
+const ENTRY_LINKS = `
+  PRIMARY KEY (owner_id, card_date, position),
+  FOREIGN KEY (owner_id, card_date) REFERENCES daily_cards (owner_id, card_date) ON DELETE CASCADE`;
+
+export const migrations: string[] = [
+  // 1. The offline daily card.
+  // Cards belong to a local owner, made before anyone signs in. Sign-in later fills account_id and the cards stay as they are.
+  `
+  CREATE TABLE owners (
+    id         TEXT PRIMARY KEY NOT NULL,
+    account_id TEXT UNIQUE
+  ) STRICT;
+
+  CREATE TABLE mala_goals (
+    owner_id   TEXT NOT NULL REFERENCES owners (id) ON DELETE CASCADE,
+    starts_on  TEXT NOT NULL CHECK (starts_on IS date(starts_on)),
+    goal       INTEGER NOT NULL CHECK (goal BETWEEN 1 AND 200),
+    needs_sync INTEGER NOT NULL DEFAULT 1 CHECK (needs_sync IN (0, 1)),
+    PRIMARY KEY (owner_id, starts_on)
+  ) STRICT;
+
+  CREATE TABLE daily_cards (
+    owner_id            TEXT NOT NULL REFERENCES owners (id) ON DELETE CASCADE,
+    card_date           TEXT NOT NULL CHECK (card_date IS date(card_date)),
+    mala_goal           INTEGER NOT NULL CHECK (mala_goal BETWEEN 1 AND 200),
+    rounds              INTEGER CHECK (rounds BETWEEN 0 AND 500),
+    ${TIME('wake_time')},
+    ${TIME('sleep_time')},
+    phone_waste_minutes INTEGER CHECK (phone_waste_minutes BETWEEN 0 AND 1440),
+    edited_at           TEXT NOT NULL,
+    updated_at          TEXT, -- Set by the server, so empty until the card has been sent.
+    needs_sync          INTEGER NOT NULL DEFAULT 1 CHECK (needs_sync IN (0, 1)),
+    PRIMARY KEY (owner_id, card_date)
+  ) STRICT;
+
+  CREATE TABLE reading_entries (${ENTRY_KEY}
+    minutes INTEGER NOT NULL ${MINUTES},
+    book    TEXT CHECK (length(book) <= 200),${ENTRY_LINKS}
+  ) STRICT;
+
+  CREATE TABLE hearing_entries (${ENTRY_KEY}
+    minutes INTEGER NOT NULL ${MINUTES},
+    notes   TEXT CHECK (length(notes) <= 2000),
+    link    TEXT CHECK (length(link) <= 500 AND (link LIKE 'http://%' OR link LIKE 'https://%')),${ENTRY_LINKS}
+  ) STRICT;
+
+  CREATE TABLE seva_entries (${ENTRY_KEY}
+    description TEXT NOT NULL CHECK (length(trim(description)) BETWEEN 1 AND 300),
+    minutes     INTEGER ${MINUTES},${ENTRY_LINKS}
+  ) STRICT;
+  `,
+];
+
+// The version number changes in the same transaction as the tables, so a crash halfway leaves the old version intact.
+export function migrate(db: Db, steps: string[] = migrations): void {
+  const done = db.getFirstSync<{ user_version: number }>('PRAGMA user_version', [])?.user_version ?? 0;
+  steps.slice(done).forEach((sql, index) => {
+    db.withTransactionSync(() => {
+      db.execSync(sql);
+      db.execSync(`PRAGMA user_version = ${done + index + 1}`);
+    });
+  });
+}
+
+// Foreign keys are off by default in SQLite and must be switched on each time the database is opened.
+export function prepareDatabase(db: Db): void {
+  db.execSync('PRAGMA journal_mode = WAL');
+  db.execSync('PRAGMA foreign_keys = ON');
+  migrate(db);
+}
