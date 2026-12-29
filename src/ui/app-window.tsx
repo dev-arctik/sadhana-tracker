@@ -1,8 +1,8 @@
 // src/ui/app-window.tsx
 // The small window that every question and typing field of the app opens in. Show it only while it is needed.
 // It keeps itself above the keyboard: on a small screen its middle scrolls, and its buttons always stay visible.
-import { type PropsWithChildren, useEffect, useState, useSyncExternalStore } from 'react';
-import { BackHandler, Keyboard, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { type PropsWithChildren, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { BackHandler, Keyboard, Pressable, ScrollView, type ScrollViewInstance, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Portal, Text, useTheme } from 'react-native-paper';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -63,6 +63,14 @@ export function AppWindow({ title, about, actions, onClose, typing, children }: 
   const [height, setHeight] = useState(useWindowDimensions().height);
   const keyboardTop = useKeyboardTop();
   const covered = keyboardTop === null ? 0 : Math.max(0, height - keyboardTop);
+  const middle = useRef<ScrollViewInstance>(null);
+  const contentHeight = useRef<number | null>(null);
+
+  // The middle only grows when a message appears at its end. With large text on a small phone that end is out of sight, so it scrolls there.
+  function showNewMessage(_: number, now: number) {
+    if (contentHeight.current !== null && now > contentHeight.current) middle.current?.scrollToEnd();
+    contentHeight.current = now;
+  }
 
   // A tap that opened or closed this window must not count twice.
   useEffect(() => {
@@ -90,7 +98,7 @@ export function AppWindow({ title, about, actions, onClose, typing, children }: 
         <Pressable accessible={false} importantForAccessibility="no" onPress={onClose} style={[StyleSheet.absoluteFill, { backgroundColor: colors.backdrop }]} />
         <View pointerEvents="box-none" style={[styles.space, typing && styles.high, { paddingTop: top + (typing ? height * 0.05 : space.m), paddingBottom: Math.max(bottom, covered) + space.s }]}>
           <View style={[styles.window, { backgroundColor: colors.elevation.level3 }]}>
-            <ScrollView keyboardShouldPersistTaps="handled" style={styles.scroll} contentContainerStyle={styles.content}>
+            <ScrollView ref={middle} onContentSizeChange={showNewMessage} keyboardShouldPersistTaps="handled" style={styles.scroll} contentContainerStyle={styles.content}>
               <View>
                 <Text variant="headlineSmall" accessibilityRole="header">
                   {title}
