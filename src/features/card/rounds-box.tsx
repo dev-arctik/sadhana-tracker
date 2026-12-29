@@ -22,6 +22,6 @@ export function RoundsBox({ action, children }: PropsWithChildren<{ action?: Rea
 
 const styles = StyleSheet.create({
   box: { marginHorizontal: 16, paddingHorizontal: 20, paddingVertical: 18, borderRadius: 24, gap: 14 },
-  top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  top: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 12, alignItems: 'center', justifyContent: 'space-between' },
   title: { fontSize: 18, lineHeight: 24, fontWeight: '600' },
 });

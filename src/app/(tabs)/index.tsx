@@ -1,5 +1,5 @@
 // src/app/(tabs)/index.tsx
-// Today tab: the daily card of the current sadhana day with a way to open earlier days.
+// Today tab: the daily card of the current sadhana day with the mala streak, and a way to open earlier days.
 import { StyleSheet } from 'react-native';
 import { IconButton, useTheme } from 'react-native-paper';
 
@@ -11,6 +11,7 @@ import { RoundsBox } from '@/features/card/rounds-box';
 import { RoundsCounter } from '@/features/card/rounds-counter';
 import { useCard } from '@/features/card/use-card';
 import { WeekStrip } from '@/features/card/week-strip';
+import { StreakLabel } from '@/features/streak/streak-label';
 import { addDays, longDate } from '@/lib/dates';
 import { useToday } from '@/lib/use-today';
 import { Screen } from '@/ui/screen';
@@ -32,7 +33,7 @@ export default function TodayScreen() {
         </>
       }>
       <DraftNotice today={today} />
-      <RoundsBox>
+      <RoundsBox action={<StreakLabel today={today} />}>
         <RoundsCounter card={card} today={today} />
         <WeekStrip today={today} />
       </RoundsBox>

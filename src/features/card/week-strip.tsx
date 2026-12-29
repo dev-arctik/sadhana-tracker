@@ -1,17 +1,18 @@
 // src/features/card/week-strip.tsx
 // The last seven days in a row, with a tick on each day the goal was reached. Touching an earlier day opens it.
-import { router } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 import { Icon, Text, TouchableRipple, useTheme } from 'react-native-paper';
 
 import { addDays, longDate, shortWeekday } from '@/lib/dates';
 
-import { goalMet } from './summary';
-import { useCard } from './use-card';
+import { openDay } from './open-day';
+import { goalMet, sayDayRounds } from './summary';
+import type { DayRounds } from './types';
+import { useAllRounds } from './use-card';
 
-function WeekDay({ day, today }: { day: string; today: string }) {
+function WeekDay({ day, today, rounds }: { day: string; today: string; rounds?: DayRounds }) {
   const { colors } = useTheme();
-  const met = goalMet(useCard(day));
+  const met = rounds !== undefined && goalMet(rounds);
   const isToday = day === today;
 
   return (
@@ -19,11 +20,11 @@ function WeekDay({ day, today }: { day: string; today: string }) {
       borderless
       disabled={isToday}
       accessibilityRole={isToday ? undefined : 'button'}
-      accessibilityLabel={`${longDate(day, today)}, ${met ? 'goal met' : 'goal not met'}`}
-      onPress={() => router.navigate({ pathname: '/day/[date]', params: { date: day } })}
+      accessibilityLabel={`${longDate(day, today)}, ${sayDayRounds(rounds)}`}
+      onPress={() => openDay(day, today)}
       style={styles.touch}>
       <View style={styles.day}>
-        <Text style={[styles.name, { color: colors.onSurfaceVariant }]}>{shortWeekday(day)}</Text>
+        <Text maxFontSizeMultiplier={1.4} style={[styles.name, { color: colors.onSurfaceVariant }]}>{shortWeekday(day)}</Text>
         <View style={[styles.mark, met && { backgroundColor: colors.primary }, !met && isToday && { borderWidth: 2, borderColor: colors.outline }]}>
           {met && <Icon source="check" size={18} color={colors.onPrimary} />}
           {!met && !isToday && <View style={[styles.dot, { backgroundColor: colors.outlineVariant }]} />}
@@ -34,10 +35,13 @@ function WeekDay({ day, today }: { day: string; today: string }) {
 }
 
 export function WeekStrip({ today }: { today: string }) {
+  const all = useAllRounds();
+  const days = [-6, -5, -4, -3, -2, -1, 0].map((offset) => addDays(today, offset));
+
   return (
     <View style={styles.week}>
-      {[-6, -5, -4, -3, -2, -1, 0].map((offset) => (
-        <WeekDay key={offset} day={addDays(today, offset)} today={today} />
+      {days.map((day) => (
+        <WeekDay key={day} day={day} today={today} rounds={all.get(day)} />
       ))}
     </View>
   );
