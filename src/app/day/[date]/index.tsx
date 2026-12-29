@@ -22,7 +22,7 @@ function PastDayScreen({ date, today }: CardDay) {
   const card = useCard(date);
   const [correcting, setCorrecting] = useState(false);
 
-  // Takes the place of the day shown now, so Back always returns to Today.
+  // Takes the place of the day shown now, so Back always returns to the tab it was opened from.
   const choose = (day: string) => (day === today ? router.dismissTo('/') : router.replace({ pathname: '/day/[date]', params: { date: day } }));
 
   return (

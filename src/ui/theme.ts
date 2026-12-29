@@ -7,7 +7,7 @@ import { configureFonts, MD3DarkTheme, MD3LightTheme, type MD3Theme, useTheme } 
 const fonts = configureFonts({ config: { fontFamily: 'AnekLatin' } });
 
 // Marigold is not a Material colour. It is used only when the person reaches their own goal.
-export type AppTheme = MD3Theme & { colors: { goalMet: string } };
+export type AppTheme = MD3Theme & { colors: { goalMet: string; onGoalMet: string } };
 
 export const useAppTheme = () => useTheme<AppTheme>();
 
@@ -17,6 +17,7 @@ export const lightTheme: AppTheme = {
   colors: {
     ...MD3LightTheme.colors,
     goalMet: '#F2A01E',
+    onGoalMet: '#2C1600',
     primary: '#00658A',
     onPrimary: '#FFFFFF',
     primaryContainer: '#C4E7FF',
@@ -45,6 +46,7 @@ export const darkTheme: AppTheme = {
   colors: {
     ...MD3DarkTheme.colors,
     goalMet: '#FFB547',
+    onGoalMet: '#2C1600',
     primary: '#7BD0FF',
     onPrimary: '#00344A',
     primaryContainer: '#004C69',

@@ -1,11 +1,12 @@
 // src/app/(tabs)/index.tsx
-// Today tab: the daily card of the current sadhana day, with a way to open earlier days.
+// Today tab: the daily card of the current sadhana day with a way to open earlier days.
 import { StyleSheet } from 'react-native';
 import { IconButton, useTheme } from 'react-native-paper';
 
 import { CardRows } from '@/features/card/card-rows';
-import { DayPicker, openDay } from '@/features/card/day-picker';
+import { DayPicker } from '@/features/card/day-picker';
 import { DraftNotice } from '@/features/card/draft-notice';
+import { openDay } from '@/features/card/open-day';
 import { RoundsBox } from '@/features/card/rounds-box';
 import { RoundsCounter } from '@/features/card/rounds-counter';
 import { useCard } from '@/features/card/use-card';

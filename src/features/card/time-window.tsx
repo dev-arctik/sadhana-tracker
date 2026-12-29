@@ -1,6 +1,6 @@
 // src/features/card/time-window.tsx
 // Small window to type a clock time as hour, minute, and am or pm.
-// It is our own because the picker of react-native-paper-dates changed the hour while it was being typed.
+// It is our own because the library's picker changed the hour while it was being typed.
 import { useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { HelperText, Text, TextInput } from 'react-native-paper';
