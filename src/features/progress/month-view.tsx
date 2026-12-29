@@ -40,8 +40,8 @@ export function MonthView({ end, today, onMove }: PeriodProps) {
       </View>
       <BigNumbers
         numbers={[
-          { value: counted === 0 ? '–' : `${met} of ${counted}`, label: 'Days goal met' },
-          { value: rounds === null ? '–' : String(rounds), label: month === monthOf(today) ? 'Rounds this month' : `Rounds in ${monthName(month)}` },
+          { value: counted === 0 ? null : `${met} of ${counted}`, label: 'Days goal met' },
+          { value: rounds === null ? null : String(rounds), label: month === monthOf(today) ? 'Rounds this month' : `Rounds in ${monthName(month)}` },
         ]}
       />
     </>

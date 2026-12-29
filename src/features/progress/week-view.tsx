@@ -1,10 +1,9 @@
 // src/features/progress/week-view.tsx
-// The week on the Progress tab: seven days that end on the given day, the streak of now, and the reading time of those days.
+// The week on the Progress tab: seven days that end on the given day, and the reading time of those days.
 import { Text, useTheme } from 'react-native-paper';
 
 import { sayMinutes } from '@/features/card/summary';
-import { useAllRounds, useReadingMinutes } from '@/features/card/use-card';
-import { malaStreak } from '@/features/streak/streak';
+import { useReadingMinutes } from '@/features/card/use-card';
 import { addDays, dayRange } from '@/lib/dates';
 import { PeriodRow } from '@/ui/period-row';
 
@@ -15,7 +14,6 @@ import { WeekTable } from './week-table';
 export function WeekView({ end, today, sides, onMove }: PeriodProps & { sides: number }) {
   const { colors } = useTheme();
   const days = [-6, -5, -4, -3, -2, -1, 0].map((offset) => addDays(end, offset));
-  const streak = malaStreak(useAllRounds(), today);
   const reading = useReadingMinutes(days);
 
   return (
@@ -27,12 +25,9 @@ export function WeekView({ end, today, sides, onMove }: PeriodProps & { sides: n
         onMove={onMove}
       />
       <WeekTable days={days} today={today} sides={sides} />
-      <Text variant="bodyMedium" style={{ color: colors.onSurfaceVariant }}>Times are in minutes unless marked h. Tap a day to fill or correct it. A day counts for your streak when you meet its goal, also when you fill it in later.</Text>
+      <Text variant="bodyMedium" style={{ color: colors.onSurfaceVariant }}>Times are in minutes unless marked h. Tap a day to fill or correct it. A day counts when you reach your goal, even if you fill it in later.</Text>
       <BigNumbers
-        numbers={[
-          { value: streak === 0 ? 'Not yet' : streak === 1 ? '1 day' : `${streak} days`, label: 'Mala streak' },
-          { value: reading === null ? '–' : sayMinutes(reading), label: end === today ? 'Reading, last 7 days' : 'Reading, these 7 days' },
-        ]}
+        numbers={[{ value: reading === null ? null : sayMinutes(reading), label: end === today ? 'Reading, last 7 days' : 'Reading, these 7 days' }]}
       />
     </>
   );

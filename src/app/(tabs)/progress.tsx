@@ -1,10 +1,11 @@
 // src/app/(tabs)/progress.tsx
-// Progress tab: the week or the month, back to any earlier one.
+// Progress tab: the streak of now, and below it the week or the month, back to any earlier one.
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { MonthView } from '@/features/progress/month-view';
 import { WeekView } from '@/features/progress/week-view';
+import { StreakLabel } from '@/features/streak/streak-label';
 import { addDays, addMonths, monthDays, monthOf } from '@/lib/dates';
 import { useToday } from '@/lib/use-today';
 import type { Step } from '@/ui/period-row';
@@ -36,6 +37,7 @@ export default function ProgressScreen() {
   return (
     <Screen title="Progress" fullWidth>
       <View style={styles.content}>
+        <StreakLabel large today={today} />
         <Segments choices={[...VIEWS]} value={view} onChoose={setView} />
         {view === 'week' ? <WeekView {...period} sides={space.l * 2} /> : <MonthView {...period} />}
       </View>

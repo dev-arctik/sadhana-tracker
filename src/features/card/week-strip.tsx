@@ -1,5 +1,5 @@
 // src/features/card/week-strip.tsx
-// The last seven days in a row, with a tick on each day the goal was reached. Touching an earlier day opens it.
+// The last seven days in a row: a tick when the goal was reached, a dot when there were fewer rounds, and nothing when the day was not filled in. Touching an earlier day opens it.
 import { StyleSheet, View } from 'react-native';
 import { Icon, Text, TouchableRipple, useTheme } from 'react-native-paper';
 
@@ -13,6 +13,7 @@ import { useAllRounds } from './use-card';
 
 function WeekDay({ day, today, rounds }: { day: string; today: string; rounds?: DayRounds }) {
   const { colors } = useTheme();
+  const isFilled = rounds !== undefined && rounds.rounds !== null;
   const met = rounds !== undefined && goalMet(rounds);
   const isToday = day === today;
 
@@ -28,7 +29,7 @@ function WeekDay({ day, today, rounds }: { day: string; today: string; rounds?: 
         <Text variant="labelMedium" maxFontSizeMultiplier={1.4} style={{ color: colors.onSurfaceVariant }}>{shortWeekday(day)}</Text>
         <View style={[styles.mark, met && { backgroundColor: colors.primary }, !met && isToday && { borderWidth: 2, borderColor: colors.outline }]}>
           {met && <Icon source="check" size={18} color={colors.onPrimary} />}
-          {!met && !isToday && <View style={[styles.dot, { backgroundColor: colors.outlineVariant }]} />}
+          {!met && !isToday && isFilled && <View style={[styles.dot, { backgroundColor: colors.outline }]} />}
         </View>
       </View>
     </TouchableRipple>

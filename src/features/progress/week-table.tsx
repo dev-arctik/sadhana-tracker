@@ -1,5 +1,6 @@
 // src/features/progress/week-table.tsx
 // Seven days next to each other with every item of the card. A whole column is one button that opens its day.
+// What was not filled in stays blank, and 0 means none, so the two can never be mixed up.
 import { useRef } from 'react';
 import { PixelRatio, ScrollView, type ScrollViewInstance, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Text, TouchableRipple, useTheme } from 'react-native-paper';
@@ -44,12 +45,12 @@ function DayColumn({ day, today, sizes }: { day: string; today: string; sizes: S
       <View>
         <Text variant="labelMedium" style={[styles.head, { height: sizes.head, color: isToday ? colors.onSurface : colors.onSurfaceVariant }, isToday && styles.today]}>{`${shortWeekday(day)}\n${dayNumber(day)}`}</Text>
         <View style={[styles.cell, line]}>
-          <DayMark state={dayState(card)} size={sizes.mark} label={card.rounds === null ? '–' : String(card.rounds)} />
+          <DayMark state={dayState(card)} size={sizes.mark} label={card.rounds === null ? '' : String(card.rounds)} />
         </View>
         {cells.map(({ name, short }) => (
           <View key={name} style={[styles.cell, line]}>
-            <Text variant="bodyMedium" numberOfLines={1} style={[short === null && { color: colors.onSurfaceVariant }]}>
-              {short ?? '–'}
+            <Text variant="bodyMedium" numberOfLines={1} >
+              {short}
             </Text>
           </View>
         ))}
