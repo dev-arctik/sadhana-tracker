@@ -40,6 +40,8 @@ const config: ExpoConfig = {
       // The secure storage could ask for a fingerprint, but this app never does.
       'android.permission.USE_BIOMETRIC',
       'android.permission.USE_FINGERPRINT',
+      // Only for reading the phone's address in the Wi-Fi. The app just asks whether there is internet.
+      'android.permission.ACCESS_WIFI_STATE',
     ],
     adaptiveIcon: {
       backgroundColor: LOGO_BLUE,
