@@ -1,10 +1,16 @@
 // src/app/(tabs)/_layout.tsx
 // The bottom bar with the four main tabs. Uses Android's own Material 3 bar, so it behaves like other Android apps.
 import { NativeTabs } from 'expo-router/native-tabs';
+import { useWindowDimensions } from 'react-native';
 import { useTheme } from 'react-native-paper';
 
+// Four names have to fit next to each other, so they grow less than other text. At the largest text size they would be cut off.
+const MOST_GROWTH = 1.4;
+
 export default function TabsLayout() {
-  const { colors } = useTheme();
+  const { colors, fonts } = useTheme();
+  const { fontScale } = useWindowDimensions();
+  const fontSize = (fonts.labelMedium.fontSize * Math.min(fontScale, MOST_GROWTH)) / fontScale;
 
   return (
     <NativeTabs
@@ -13,8 +19,8 @@ export default function TabsLayout() {
       iconColor={{ default: colors.onSurfaceVariant, selected: colors.onSecondaryContainer }}
       labelVisibilityMode="labeled"
       labelStyle={{
-        default: { fontFamily: 'AnekLatin', fontWeight: '500', color: colors.onSurfaceVariant },
-        selected: { fontFamily: 'AnekLatin', fontWeight: '700', color: colors.onSurface },
+        default: { fontFamily: 'AnekLatin', fontSize, fontWeight: '500', color: colors.onSurfaceVariant },
+        selected: { fontFamily: 'AnekLatin', fontSize, fontWeight: '700', color: colors.onSurface },
       }}>
       <NativeTabs.Trigger name="index">
         <NativeTabs.Trigger.Icon md="sunny" />
