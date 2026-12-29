@@ -44,7 +44,8 @@ select is(tests.sees('newcomer', 'select display_name, temple_or_city from publi
 select is(tests.sees('stranger', 'select display_name from public.profiles'), '("Sita Dasi")', 'the profile of another person stays as it was');
 select matches(tests.does('newcomer', format('update public.profiles set display_name = %L', name)), '^refused', 'a name cannot be ' || what) from (values
   (repeat('a', 61), '61 letters'), ('A' || repeat(' ', 100) || 'b' || repeat('c', 59), 'longer than 60 with spaces in it'), (E'\n\n\n', 'line breaks only'), (repeat(U&'\200B', 5), 'invisible signs only'),
-  (repeat(U&'\200D', 5), 'joiners only'), (U&'\00A0\2003\3000', 'special spaces only'), (U&'\3164\3164', 'letters without a shape only')) v (name, what);
+  (repeat(U&'\200D', 5), 'joiners only'), (U&'\00A0\2003\3000', 'special spaces only'), (U&'\3164\3164', 'letters without a shape only'),
+  (repeat(U&'\115F', 3), 'U+115F only'), (repeat(U&'\FFA0', 3), 'U+FFA0 only'), (repeat(U&'\034F', 3), 'U+034F only'), (repeat(U&'\FE0F', 3), 'U+FE0F only'), (repeat(U&'\180E', 3), 'U+180E only')) v (name, what);
 select is(tests.does('newcomer', format('update public.profiles set display_name = %L, temple_or_city = %L', written, written)) || ' ' ||
     tests.sees('newcomer', 'select array[display_name, temple_or_city] = array[' || quote_literal(kept) || ', ' || quote_literal(kept) || '] from public.profiles'), '1 (t)', 'a name and a place are kept tidy when written with ' || what)
   from (values ('  Damodara' || repeat(' ', 1000000) || 'Das  ', 'Damodara Das', 'a million spaces'), (E'Damodara Das\nYour counsellor', 'Damodara Das Your counsellor', 'a line break'),

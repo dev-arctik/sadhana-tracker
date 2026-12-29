@@ -1,9 +1,9 @@
 // src/features/account/account-store.ts
 // Knows where the person is: signing in, at the start, or at their cards. It opens the right set of cards before any card is shown.
 import type { CardStore } from '@/features/card/card-store';
+import { tidy } from '@/lib/tidy';
 
 import { AccountProblem, type AccountServer, MESSAGES, readReturn } from './account-server';
-import { tidy } from './limits';
 import { DEFAULT_GOAL, type Owners } from './owners';
 import type { Profile, StartAnswers } from './types';
 

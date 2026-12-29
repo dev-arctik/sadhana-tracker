@@ -61,11 +61,12 @@ select is(tests.stop('devotee', (select id from l where name = 'new counsellor')
 insert into l values ('offer', tests.ask('counsellor', 'devotee', 'counsellor', false));
 insert into l values ('wish', tests.ask('devotee', 'stranger', 'counsellor', true));
 select is(tests.answer('stranger', (select id from l where name = 'wish'), true), '()', 'the chosen counsellor accepts');
-select is(tests.answer('devotee', (select id from l where name = 'offer'), true), 'refused: link_not_pending', 'the waiting offer was cancelled with it');
-
--- The same if such an offer is still there because two things happened at the same moment.
-update public.mentor_links set status = 'pending' where id::text = (select id from l where name = 'offer');
-select is(tests.answer('devotee', (select id from l where name = 'offer'), true), 'refused: counsellor_place_taken', 'an offer never replaces the present counsellor');
+select is(tests.sees('counsellor', format('select status, closed_at, closed_by from public.mentor_links where id = %L', (select id from l where name = 'offer'))), '(pending,,)', 'the one who offered cannot tell that somebody else was chosen');
+select is(tests.lines('counsellor'), '("Damodara Das",counsellor,pending,f,t)', 'nor from the list');
+select is(tests.answer('devotee', (select id from l where name = 'offer'), true), 'refused: counsellor_place_taken', 'the waiting offer never replaces the present counsellor');
+insert into l values ('second wish', tests.ask('devotee', 'counsellor', 'mentor', true));
+select is(tests.answer('counsellor', (select id from l where name = 'second wish'), true), '()', 'the two can still link in another way');
+select is(tests.stop('counsellor', (select id from l where name = 'second wish')), '()', 'and end it');
 select is(tests.stop('counsellor', (select id from l where name = 'offer')), '()', 'the one who offered can cancel');
 
 -- Declining, ending, and what remains to be seen.
@@ -106,6 +107,13 @@ select is(tests.answer(whom, tests.waiting(whom, kind), true), 'refused: helper_
 select is(tests.answer('stranger', tests.waiting('stranger', 'mentor'), false), '()', 'declining always works');
 select is(tests.sees('stranger', $$select public.change_role('counsellor')$$), '()', 'after changing the role');
 select is(tests.answer('stranger', tests.waiting('stranger', 'counsellor'), true), '()', 'accepting works');
+
+-- Own requests to several counsellors: the first who accepts closes the others.
+update public.mentor_links set status = 'ended' where status = 'active';
+update public.mentor_links set status = 'cancelled' where status = 'pending';
+select is(tests.outcome('devotee', whom, 'counsellor', true), 'waits', 'the devotee asks the ' || whom) from unnest(array['counsellor', 'stranger']) whom;
+select is(tests.answer('stranger', tests.waiting('stranger', 'counsellor'), true), '()', 'the stranger, now a counsellor, accepts');
+select is(tests.answer('counsellor', tests.waiting('counsellor', 'counsellor'), true), 'refused: link_not_found', 'the other request is closed');
 
 -- The place of the counsellor, seen by a helper who offers.
 update public.mentor_links set status = 'cancelled' where status = 'pending';

@@ -2,21 +2,15 @@
 // The limits of a person's name and temple or city, the same as in the server's table "profiles", with a plain message for each.
 // Each check returns the message to show, or null when the value is fine.
 import { letters } from '@/lib/letters';
+import { tidy, visibleLetters } from '@/lib/tidy';
 
 import type { Goal } from './types';
 
 export const LIMITS = { nameMin: 2, name: 60, templeOrCity: 60 };
 
-// Signs that nobody can see, or that turn the direction of the text around. Two of them stay, because Indian scripts and emoji need them to join letters.
-const INVISIBLE = /[\u0001-\u0008\u000e-\u001f\u007f-\u0084\u0086-\u009f\u00ad\u200b\u200e\u200f\u202a-\u202e\u2060-\u206f\u2800\u3164\ufeff]/g;
-const JOINERS = /[\u200c\u200d]/g;
-
-// One line without extra spaces and invisible signs. The server stores it the same way (private.one_line).
-export const tidy = (text: string) => text.replace(INVISIBLE, '').replace(/[\s\u0085]+/g, ' ').trim();
-
 export function checkName(name: string): string | null {
   const count = letters(tidy(name));
-  const seen = letters(tidy(name).replace(JOINERS, ''));
+  const seen = visibleLetters(name);
   if (seen === 0) return 'Write your name.';
   if (seen < LIMITS.nameMin) return `Your name needs at least ${LIMITS.nameMin} letters.`;
   return count > LIMITS.name ? `Your name can have up to ${LIMITS.name} letters. Now it has ${count}.` : null;
