@@ -5,6 +5,8 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import { Text, useTheme } from 'react-native-paper';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { useIgnoreTapsOnArrival } from './tap-guard';
+
 type Props = PropsWithChildren<{
   title: string;
   subtitle?: string;
@@ -16,6 +18,7 @@ type Props = PropsWithChildren<{
 export function Screen({ title, subtitle, actions, fullWidth, children }: Props) {
   const { colors } = useTheme();
   const { top } = useSafeAreaInsets();
+  useIgnoreTapsOnArrival();
 
   return (
     <View style={[styles.fill, { backgroundColor: colors.background, paddingTop: top }]}>

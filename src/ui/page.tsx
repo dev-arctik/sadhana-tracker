@@ -6,6 +6,8 @@ import { KeyboardAvoidingView, ScrollView, StyleSheet, View } from 'react-native
 import { IconButton, Text, useTheme } from 'react-native-paper';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { useIgnoreTapsOnArrival } from './tap-guard';
+
 // A screen opened from a link has nothing behind it, so it goes to the Today tab instead.
 export function goBack() {
   if (router.canGoBack()) router.back();
@@ -17,6 +19,7 @@ type Props = PropsWithChildren<{ title: string; subtitle?: string; action?: Reac
 export function Page({ title, subtitle, action, footer, fullWidth, children }: Props) {
   const { colors } = useTheme();
   const { top, bottom } = useSafeAreaInsets();
+  useIgnoreTapsOnArrival();
 
   return (
     <KeyboardAvoidingView behavior="padding" style={[styles.fill, { backgroundColor: colors.background, paddingTop: top }]}>

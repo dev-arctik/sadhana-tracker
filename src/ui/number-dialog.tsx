@@ -2,10 +2,13 @@
 // Small window to type a whole number. It stays open with a message when the number is not allowed.
 import { useState } from 'react';
 import { StyleSheet } from 'react-native';
-import { Button, Dialog, HelperText, Portal, TextInput } from 'react-native-paper';
+import { HelperText, TextInput } from 'react-native-paper';
+
+import { AppWindow } from './app-window';
 
 export type NumberQuestion = {
   title: string;
+  about?: string;
   value: number | null;
   // Shown under the field, for example that it may stay empty.
   hint?: string;
@@ -13,9 +16,10 @@ export type NumberQuestion = {
   onSave: (value: number | null) => string | null;
 };
 
-export function NumberDialog({ title, value, hint, onSave, onClose }: NumberQuestion & { onClose: () => void }) {
+export function NumberDialog({ title, about, value, hint, onSave, onClose }: NumberQuestion & { onClose: () => void }) {
   const [text, setText] = useState(value === null ? '' : String(value));
   const [problem, setProblem] = useState<string | null>(null);
+  const help = problem ?? hint;
 
   function save() {
     const typed = text.trim();
@@ -25,26 +29,25 @@ export function NumberDialog({ title, value, hint, onSave, onClose }: NumberQues
   }
 
   return (
-    <Portal>
-      <Dialog visible onDismiss={onClose} style={styles.dialog}>
-        <Dialog.Title>{title}</Dialog.Title>
-        <Dialog.Content>
-          <TextInput mode="outlined" accessibilityLabel={title} value={text} onChangeText={setText} onSubmitEditing={save} keyboardType="number-pad" autoFocus selectTextOnFocus error={problem !== null} />
-          <HelperText type={problem ? 'error' : 'info'} padding="none" accessibilityLiveRegion="polite" style={styles.help}>
-            {problem ?? hint ?? ''}
-          </HelperText>
-        </Dialog.Content>
-        <Dialog.Actions>
-          <Button onPress={onClose}>Cancel</Button>
-          <Button onPress={save}>Save</Button>
-        </Dialog.Actions>
-      </Dialog>
-    </Portal>
+    <AppWindow
+      typing
+      title={title}
+      about={about}
+      onClose={onClose}
+      actions={[
+        { label: 'Cancel', onPress: onClose },
+        { label: 'Save', onPress: save },
+      ]}>
+      <TextInput mode="outlined" accessibilityLabel={title} value={text} onChangeText={setText} onSubmitEditing={save} keyboardType="number-pad" autoFocus selectTextOnFocus error={problem !== null} />
+      {help && (
+        <HelperText type={problem ? 'error' : 'info'} padding="none" accessibilityLiveRegion="polite" style={styles.help}>
+          {help}
+        </HelperText>
+      )}
+    </AppWindow>
   );
 }
 
 const styles = StyleSheet.create({
-  // Sits high on the screen so the keyboard does not cover its buttons.
-  dialog: { position: 'absolute', left: 0, right: 0, top: 96 },
-  help: { fontSize: 14, lineHeight: 19 },
+  help: { fontSize: 14, lineHeight: 19, paddingVertical: 0, marginTop: -4 },
 });

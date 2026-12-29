@@ -1,11 +1,11 @@
 // src/ui/choice-chips.tsx
-// A row of four quick choices, such as 15 min or 1 h. The chosen one is filled in.
+// A row of a few quick choices, such as 15 min or 1 h. The chosen one is filled in.
 import { StyleSheet, View } from 'react-native';
 import { Text, TouchableRipple, useTheme } from 'react-native-paper';
 
-type Props = { choices: { value: number; label: string }[]; value: number | null; onChoose: (value: number) => void };
+type Props<Value> = { choices: { value: Value; label: string }[]; value: Value | null; onChoose: (value: Value) => void };
 
-export function ChoiceChips({ choices, value, onChoose }: Props) {
+export function ChoiceChips<Value extends string | number>({ choices, value, onChoose }: Props<Value>) {
   const { colors } = useTheme();
 
   return (

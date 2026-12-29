@@ -20,17 +20,18 @@ type Props = {
 
 export function Stepper({ children, valueLabel, lessLabel, moreLabel, onLess, onMore, question, size = 56 }: Props) {
   const { colors } = useTheme();
-  const [typing, setTyping] = useState(false);
+  // The question as it was when the window opened. A new day may start while the window is open, and the number still belongs to the old one.
+  const [asked, setAsked] = useState<NumberQuestion | null>(null);
   const button = { width: size, height: size, borderRadius: size / 2, margin: 0 };
 
   return (
     <View style={styles.row}>
       <IconButton icon="minus" size={24} accessibilityLabel={lessLabel} onPress={onLess} style={button} containerColor={colors.secondaryContainer} iconColor={colors.onSecondaryContainer} />
-      <TouchableRipple borderless accessibilityRole="button" accessibilityLabel={valueLabel} accessibilityHint="Opens a window to type the number" accessibilityLiveRegion="polite" onPress={() => setTyping(true)} style={styles.value}>
+      <TouchableRipple borderless accessibilityRole="button" accessibilityLabel={valueLabel} accessibilityHint="Opens a window to type the number" accessibilityLiveRegion="polite" onPress={() => setAsked(question)} style={styles.value}>
         <View style={styles.center}>{children}</View>
       </TouchableRipple>
       <IconButton icon="plus" size={24} accessibilityLabel={moreLabel} onPress={onMore} style={button} containerColor={colors.primary} iconColor={colors.onPrimary} />
-      {typing && <NumberDialog {...question} onClose={() => setTyping(false)} />}
+      {asked && <NumberDialog {...asked} onClose={() => setAsked(null)} />}
     </View>
   );
 }

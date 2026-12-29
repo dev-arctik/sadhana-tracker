@@ -5,20 +5,23 @@ import { StatusBar } from 'expo-status-bar';
 import { PaperProvider } from 'react-native-paper';
 import { enGB, registerTranslation } from 'react-native-paper-dates';
 
+import { TapGuard } from '@/ui/tap-guard';
 import { useAppThemes } from '@/ui/theme';
 
-// The date and time pickers show no words without this.
+// The calendar shows no words without this.
 registerTranslation('en-GB', enGB);
 
 export default function RootLayout() {
   const { paper, navigation } = useAppThemes();
 
   return (
-    <PaperProvider theme={paper}>
-      <ThemeProvider value={navigation}>
-        <Stack screenOptions={{ headerShown: false }} />
-        <StatusBar style="auto" />
-      </ThemeProvider>
-    </PaperProvider>
+    <TapGuard>
+      <PaperProvider theme={paper}>
+        <ThemeProvider value={navigation}>
+          <Stack screenOptions={{ headerShown: false }} />
+          <StatusBar style="auto" />
+        </ThemeProvider>
+      </PaperProvider>
+    </TapGuard>
   );
 }
