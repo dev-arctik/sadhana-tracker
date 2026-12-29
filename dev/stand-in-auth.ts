@@ -33,6 +33,9 @@ export function createStandInAuth(now: () => number = Date.now, sessionLength = 
       return `${query.get('redirect_to')}?code=${code}`;
     },
 
+    // Signed in without Google's page, for tests that are about something else.
+    signIn: session,
+
     whoIs: (token: string | null) => (token && accessTokens.get(token)) || null,
 
     // Makes every session of this person worthless, as when their account is removed.
