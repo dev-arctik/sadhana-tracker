@@ -30,6 +30,9 @@ jobs:
       - run: npx expo customize tsconfig.json
       - run: npm run typecheck
       - run: npm run lint
+      - run: npm test
+      # The 2 am rule once more, in places where the clocks change during the year.
+      - run: TZ=America/New_York npm test -- dates && TZ=Australia/Lord_Howe npm test -- dates
       - run: npx expo install --check
 
   android:

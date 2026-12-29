@@ -8,7 +8,8 @@
     "android": "expo run:android",
     "lint": "expo lint",
     "typecheck": "tsc --noEmit",
-    "check": "npm run typecheck && npm run lint"
+    "check": "npm run typecheck && npm run lint && npm test",
+    "test": "jest"
   },
   "engines": {
     "node": ">=22.13.0"
@@ -23,6 +24,7 @@
     "expo-linking": "~58.0.18",
     "expo-router": "~58.1.2",
     "expo-splash-screen": "~58.0.16",
+    "expo-sqlite": "~58.0.20",
     "expo-status-bar": "~58.0.6",
     "expo-symbols": "~58.0.5",
     "expo-system-ui": "~58.0.7",
@@ -38,9 +40,22 @@
     "react-native-worklets": "0.13.3"
   },
   "devDependencies": {
+    "@types/jest": "30.0.0",
+    "@types/node": "^24.19.5",
     "@types/react": "~19.3.0",
     "eslint": "^9.39.5",
     "eslint-config-expo": "~58.0.4",
+    "jest": "~30.5.2",
+    "jest-expo": "~58.0.18",
     "typescript": "~6.0.3"
+  },
+  "jest": {
+    "preset": "jest-expo",
+    "moduleNameMapper": {
+      "^@/(.*)$": "<rootDir>/src/$1"
+    },
+    "testMatch": [
+      "<rootDir>/src/**/__tests__/**/*-test.ts"
+    ]
   }
 }

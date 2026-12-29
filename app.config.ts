@@ -46,6 +46,7 @@ const config: ExpoConfig = {
   },
   plugins: [
     'expo-router',
+    'expo-sqlite',
     'expo-status-bar',
     'expo-system-ui',
     ['expo-splash-screen', { backgroundColor: LOGO_BLUE, image: './assets/images/splash-icon.png', imageWidth: 240 }],
