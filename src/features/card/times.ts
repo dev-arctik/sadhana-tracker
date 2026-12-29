@@ -6,7 +6,7 @@ const NOON = 12 * 60;
 
 export const toTime = (hours: number, minutes: number) => `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}`;
 
-export function fromTime(time: string): { hours: number; minutes: number } {
+function fromTime(time: string): { hours: number; minutes: number } {
   const [hours, minutes] = time.split(':').map(Number);
   return { hours, minutes };
 }

@@ -5,6 +5,7 @@ import { IconButton, useTheme } from 'react-native-paper';
 
 import { CardRows } from '@/features/card/card-rows';
 import { DayPicker, openDay } from '@/features/card/day-picker';
+import { DraftNotice } from '@/features/card/draft-notice';
 import { RoundsBox } from '@/features/card/rounds-box';
 import { RoundsCounter } from '@/features/card/rounds-counter';
 import { useCard } from '@/features/card/use-card';
@@ -29,8 +30,9 @@ export default function TodayScreen() {
           <DayPicker day={today} today={today} onChoose={(day) => openDay(day, today)} />
         </>
       }>
+      <DraftNotice today={today} />
       <RoundsBox>
-        <RoundsCounter key={today} card={card} />
+        <RoundsCounter card={card} today={today} />
         <WeekStrip today={today} />
       </RoundsBox>
       <CardRows card={card} />

@@ -3,7 +3,7 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { Button, Divider, Text, useTheme } from 'react-native-paper';
+import { Divider, Text, useTheme } from 'react-native-paper';
 
 import { CardRows } from '@/features/card/card-rows';
 import { DayPicker } from '@/features/card/day-picker';
@@ -14,6 +14,7 @@ import { sayRounds } from '@/features/card/summary';
 import { useCard } from '@/features/card/use-card';
 import { type CardDay, withCardDate } from '@/features/card/with-card-date';
 import { longDate } from '@/lib/dates';
+import { AppButton } from '@/ui/app-button';
 import { Page } from '@/ui/page';
 
 function PastDayScreen({ date, today }: CardDay) {
@@ -28,12 +29,10 @@ function PastDayScreen({ date, today }: CardDay) {
     <Page title={longDate(date, today)} fullWidth action={<DayPicker day={date} today={today} onChoose={choose} />}>
       <RoundsBox
         action={
-          <Button compact onPress={() => setCorrecting(!correcting)} labelStyle={styles.button}>
-            {correcting ? 'Done' : card.rounds === null ? 'Add' : 'Correct'}
-          </Button>
+          <AppButton label={correcting ? 'Done' : card.rounds === null ? 'Add' : 'Correct'} onPress={() => setCorrecting(!correcting)} style={styles.button} />
         }>
         {correcting ? (
-          <RoundsCounter card={card} />
+          <RoundsCounter card={card} today={today} />
         ) : (
           <>
             <View style={styles.numbers}>
@@ -54,7 +53,8 @@ function PastDayScreen({ date, today }: CardDay) {
 export default withCardDate(PastDayScreen);
 
 const styles = StyleSheet.create({
-  button: { fontSize: 16, lineHeight: 22, fontWeight: '600' },
+  // Takes back its own space, so the box keeps the height it has on the Today tab.
+  button: { marginVertical: -12, marginRight: -8 },
   numbers: { flexDirection: 'row', alignItems: 'baseline', gap: 8 },
   done: { fontSize: 44, lineHeight: 50, fontWeight: '600' },
   goal: { flex: 1, fontSize: 16, lineHeight: 22 },

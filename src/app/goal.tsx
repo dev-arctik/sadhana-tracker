@@ -6,6 +6,7 @@ import { Text, useTheme } from 'react-native-paper';
 
 import { checkGoal, LIMITS } from '@/features/card/limits';
 import { saveGoal, useGoal } from '@/features/card/use-card';
+import { useDraft } from '@/features/card/use-draft';
 import { useToday } from '@/lib/use-today';
 import { ChoiceChips } from '@/ui/choice-chips';
 import { EditPage } from '@/ui/edit-page';
@@ -16,7 +17,7 @@ const COMMON = [1, 4, 8, 16].map((value) => ({ value, label: String(value) }));
 export default function GoalScreen() {
   const { colors } = useTheme();
   const stored = useGoal(useToday());
-  const [goal, setGoal] = useState(stored);
+  const { value: goal, setValue: setGoal, edit } = useDraft({ path: '/goal', title: 'Your daily mala goal', date: null }, stored, (value) => value !== stored);
   const [problem, setProblem] = useState<string | null>(null);
   const unit = goal === 1 ? 'round a day' : 'rounds a day';
 
@@ -27,7 +28,7 @@ export default function GoalScreen() {
   }
 
   return (
-    <EditPage title="Your daily mala goal" saveLabel="Save goal" changed={goal !== stored} problem={problem} onSave={save}>
+    <EditPage title="Your daily mala goal" saveLabel="Save goal" problem={problem} edit={edit} onSave={save}>
       <Text style={[styles.text, { color: colors.onSurfaceVariant }]}>A day counts for your streak when you reach this number. You can change it later in Settings.</Text>
       <View style={[styles.box, { backgroundColor: colors.elevation.level2 }]}>
         <Stepper

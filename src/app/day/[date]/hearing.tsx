@@ -3,16 +3,13 @@
 import { StyleSheet } from 'react-native';
 import { Text, useTheme } from 'react-native-paper';
 
+import { hearingKind } from '@/features/card/entries';
 import { EntriesPage } from '@/features/card/entries-page';
-import { checkHearing } from '@/features/card/limits';
 import { MinutesPicker } from '@/features/card/minutes-picker';
-import { sayHearing } from '@/features/card/summary';
 import type { Draft, Hearing } from '@/features/card/types';
 import { saveCard, useCard } from '@/features/card/use-card';
 import { type CardDay, withCardDate } from '@/features/card/with-card-date';
 import { TextField } from '@/ui/text-field';
-
-const BLANK: Draft<Hearing> = { minutes: null, notes: null, link: null };
 
 function HearingScreen({ date, today }: CardDay) {
   const { colors } = useTheme();
@@ -22,17 +19,14 @@ function HearingScreen({ date, today }: CardDay) {
     <EntriesPage<Draft<Hearing>, Hearing>
       date={date}
       today={today}
+      name="hearing"
       title="Lecture hearing"
+      kind={hearingKind}
       saveLabel="Save lecture"
       addSecondLabel="Add a second lecture"
       addMoreLabel="Add another lecture"
       removeLabel="Remove this lecture"
       stored={hearing}
-      blank={BLANK}
-      isBlank={({ minutes, notes, link }) => minutes === null && !notes && !link}
-      tidy={({ minutes, notes, link }) => ({ minutes, notes: notes?.trim() || null, link: link?.trim() || null })}
-      check={checkHearing}
-      say={(draft) => sayHearing([draft])}
       onSave={(entries) => saveCard(date, { hearing: entries })}>
       {({ minutes, notes, link }, change) => (
         <>

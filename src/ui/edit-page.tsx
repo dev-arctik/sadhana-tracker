@@ -1,38 +1,57 @@
 // src/ui/edit-page.tsx
 // A page with one Save button at the bottom. It shows what is wrong when saving is refused, and asks before unsaved changes are thrown away.
-import { usePreventRemove } from 'expo-router';
-import { type PropsWithChildren, useState } from 'react';
+import { useNavigation, usePreventRemove } from 'expo-router';
+import { type PropsWithChildren, useEffect, useState } from 'react';
 import { StyleSheet } from 'react-native';
-import { Button, Dialog, Portal, Text, useTheme } from 'react-native-paper';
+import { Text, useTheme } from 'react-native-paper';
 
+import { AppButton } from './app-button';
+import { AppWindow } from './app-window';
 import { goBack, Page } from './page';
+import { DOUBLE_TAP, ignoreTaps } from './tap-guard';
 
 type Props = PropsWithChildren<{
   title: string;
   subtitle?: string;
   saveLabel: string;
-  changed: boolean;
   problem: string | null;
+  // Whether something is unsaved, whether it was brought back from an earlier time, and what to call when it was saved or thrown away.
+  edit: { changed: boolean; restored: boolean; finish: () => void };
   // Returns true when everything was saved, and then the page closes.
   onSave: () => boolean;
 }>;
 
-export function EditPage({ title, subtitle, saveLabel, changed, problem, onSave, children }: Props) {
+export function EditPage({ title, subtitle, saveLabel, problem, edit, onSave, children }: Props) {
   const { colors } = useTheme();
+  const navigation = useNavigation();
   const [saved, setSaved] = useState(false);
   const [leave, setLeave] = useState<{ go: () => void } | null>(null);
-  const [asking, setAsking] = useState(false);
 
-  const allowLeaving = usePreventRemove(changed && !saved, ({ repeat }) => {
-    setLeave({ go: repeat });
-    setAsking(true);
-  });
+  const allowLeaving = usePreventRemove(edit.changed, ({ repeat }) => setLeave({ go: repeat }));
+
+  // The page stays a moment with the word "Saved". The Save button lies above the tab bar, so closing at once would let a second tap open a tab.
+  useEffect(() => {
+    if (!saved) return;
+    const timer = setTimeout(() => {
+      if (navigation.isFocused()) goBack();
+    }, DOUBLE_TAP);
+    return () => clearTimeout(timer);
+  }, [saved, navigation]);
 
   function save() {
-    if (!onSave()) return;
-    setSaved(true);
+    if (saved || !onSave()) return;
+    ignoreTaps();
+    edit.finish();
     allowLeaving();
-    goBack();
+    setSaved(true);
+  }
+
+  function leaveNow() {
+    const { go } = leave!;
+    edit.finish();
+    allowLeaving();
+    setLeave(null);
+    go();
   }
 
   return (
@@ -42,41 +61,31 @@ export function EditPage({ title, subtitle, saveLabel, changed, problem, onSave,
       footer={
         <>
           {problem && (
-            <Text accessibilityLiveRegion="assertive" style={[styles.problem, { color: colors.error }]}>
+            <Text accessibilityLiveRegion="assertive" style={[styles.text, { color: colors.error }]}>
               {problem}
             </Text>
           )}
-          <Button mode="contained" onPress={save} contentStyle={styles.button} labelStyle={styles.label}>
-            {saveLabel}
-          </Button>
+          <AppButton look="filled" icon={saved ? 'check' : undefined} label={saved ? 'Saved' : saveLabel} onPress={save} />
         </>
       }>
+      {edit.restored && edit.changed && <Text style={[styles.text, styles.note, { backgroundColor: colors.secondaryContainer, color: colors.onSecondaryContainer }]}>{`You had not saved this yet. Touch “${saveLabel}” to keep it.`}</Text>}
       {children}
-      <Portal>
-        <Dialog visible={asking} onDismiss={() => setAsking(false)}>
-          <Dialog.Title>Leave without saving?</Dialog.Title>
-          <Dialog.Content>
-            <Text style={styles.problem}>What you changed on this screen will be lost.</Text>
-          </Dialog.Content>
-          <Dialog.Actions>
-            <Button onPress={() => setAsking(false)}>Stay</Button>
-            <Button
-              onPress={() => {
-                setSaved(true);
-                setAsking(false);
-                leave?.go();
-              }}>
-              Leave
-            </Button>
-          </Dialog.Actions>
-        </Dialog>
-      </Portal>
+      {leave && (
+        <AppWindow
+          title="Leave without saving?"
+          onClose={() => setLeave(null)}
+          actions={[
+            { label: 'Stay', onPress: () => setLeave(null) },
+            { label: 'Leave', onPress: leaveNow },
+          ]}>
+          <Text style={styles.text}>What you changed on this screen will be lost.</Text>
+        </AppWindow>
+      )}
     </Page>
   );
 }
 
 const styles = StyleSheet.create({
-  problem: { fontSize: 16, lineHeight: 22 },
-  button: { height: 48 },
-  label: { fontSize: 16, lineHeight: 22, fontWeight: '600' },
+  text: { fontSize: 16, lineHeight: 22 },
+  note: { borderRadius: 12, paddingHorizontal: 16, paddingVertical: 12 },
 });

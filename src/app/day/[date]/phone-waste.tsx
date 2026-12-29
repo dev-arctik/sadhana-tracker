@@ -6,6 +6,7 @@ import { Text, useTheme } from 'react-native-paper';
 
 import { MinutesPicker } from '@/features/card/minutes-picker';
 import { saveCard, useCard } from '@/features/card/use-card';
+import { useDraft } from '@/features/card/use-draft';
 import { type CardDay, withCardDate } from '@/features/card/with-card-date';
 import { longDate } from '@/lib/dates';
 import { EditPage } from '@/ui/edit-page';
@@ -13,7 +14,7 @@ import { EditPage } from '@/ui/edit-page';
 function PhoneWasteScreen({ date, today }: CardDay) {
   const { colors } = useTheme();
   const { phoneWasteMinutes } = useCard(date);
-  const [minutes, setMinutes] = useState(phoneWasteMinutes);
+  const { value: minutes, setValue: setMinutes, edit } = useDraft({ path: `/day/${date}/phone-waste`, title: 'Phone waste', date }, phoneWasteMinutes, (value) => value !== phoneWasteMinutes);
   const [problem, setProblem] = useState<string | null>(null);
 
   function save() {
@@ -24,7 +25,7 @@ function PhoneWasteScreen({ date, today }: CardDay) {
   }
 
   return (
-    <EditPage title="Phone waste" subtitle={longDate(date, today)} saveLabel="Save phone waste" changed={minutes !== phoneWasteMinutes} problem={problem} onSave={save}>
+    <EditPage title="Phone waste" subtitle={longDate(date, today)} saveLabel="Save phone waste" problem={problem} edit={edit} onSave={save}>
       <Text style={[styles.intro, { color: colors.onSurfaceVariant }]}>{`Time on your phone ${date === today ? 'today' : 'that day'} that you wish you had used better.`}</Text>
       <MinutesPicker
         value={minutes}
