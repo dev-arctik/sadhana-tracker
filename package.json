@@ -10,7 +10,7 @@
     "typecheck": "tsc --noEmit",
     "check": "npm run typecheck && npm run lint && npm test",
     "test": "jest",
-    "test:db": "node dev/test-database.mjs",
+    "test:db": "node dev/test-database.mjs && node dev/test-two-at-once.mjs --in-turn",
     "stand-in": "node dev/stand-in-server.mjs"
   },
   "engines": {

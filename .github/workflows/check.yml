@@ -51,6 +51,9 @@ jobs:
       # Starts the database and applies everything in supabase/migrations.
       - run: supabase db start
       - run: supabase test db
+      # Two connections at the same moment, which the tests above cannot do. It ends with the locks taken away, so it has to come last.
+      - run: node dev/test-two-at-once.mjs
+        timeout-minutes: 5
 
   android:
     runs-on: ubuntu-latest
