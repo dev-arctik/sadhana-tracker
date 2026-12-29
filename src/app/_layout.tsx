@@ -4,6 +4,7 @@ import { Stack, ThemeProvider } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { PaperProvider } from 'react-native-paper';
 
+import { BehindWindows } from '@/ui/app-window';
 import { TapGuard } from '@/ui/tap-guard';
 import { useAppThemes } from '@/ui/theme';
 
@@ -14,7 +15,9 @@ export default function RootLayout() {
     <TapGuard>
       <PaperProvider theme={paper}>
         <ThemeProvider value={navigation}>
-          <Stack screenOptions={{ headerShown: false }} />
+          <BehindWindows>
+            <Stack screenOptions={{ headerShown: false }} />
+          </BehindWindows>
           <StatusBar style="auto" />
         </ThemeProvider>
       </PaperProvider>

@@ -1,7 +1,7 @@
 // src/ui/app-window.tsx
 // The small window that every question and typing field of the app opens in. Show it only while it is needed.
 // It keeps itself above the keyboard: on a small screen its middle scrolls, and its buttons always stay visible.
-import { type PropsWithChildren, useEffect, useState } from 'react';
+import { type PropsWithChildren, useEffect, useState, useSyncExternalStore } from 'react';
 import { BackHandler, Keyboard, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Portal, Text, useTheme } from 'react-native-paper';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -18,6 +18,32 @@ type Props = PropsWithChildren<{
   // A window with a typing field stays near the top, so it does not jump when the keyboard comes up.
   typing?: boolean;
 }>;
+
+let open = 0;
+const listeners = new Set<() => void>();
+
+function subscribe(listener: () => void) {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+}
+
+function countWindow(change: 1 | -1) {
+  open += change;
+  listeners.forEach((listener) => listener());
+}
+
+// Sits around all screens, but not around the windows. While a window is open the screen reader must not reach the page behind it, and Android has no other way to say so.
+export function BehindWindows({ children }: PropsWithChildren) {
+  const covered = useSyncExternalStore(subscribe, () => open > 0);
+
+  return (
+    <View collapsable={false} importantForAccessibility={covered ? 'no-hide-descendants' : 'auto'} style={styles.fill}>
+      {children}
+    </View>
+  );
+}
 
 function useKeyboardTop(): number | null {
   const [top, setTop] = useState(() => Keyboard.metrics()?.screenY ?? null);
@@ -44,6 +70,11 @@ export function AppWindow({ title, about, actions, onClose, typing, children }: 
   }, []);
 
   useEffect(() => {
+    countWindow(1);
+    return () => countWindow(-1);
+  }, []);
+
+  useEffect(() => {
     const listener = BackHandler.addEventListener('hardwareBackPress', () => {
       onClose();
       return true;
@@ -53,8 +84,9 @@ export function AppWindow({ title, about, actions, onClose, typing, children }: 
 
   return (
     <Portal>
-      <View accessibilityViewIsModal onLayout={(event) => setHeight(event.nativeEvent.layout.height)} style={StyleSheet.absoluteFill}>
-        <Pressable accessibilityLabel="Close" accessibilityRole="button" onPress={onClose} style={[StyleSheet.absoluteFill, { backgroundColor: colors.backdrop }]} />
+      <View onLayout={(event) => setHeight(event.nativeEvent.layout.height)} style={StyleSheet.absoluteFill}>
+        {/* Every window has a button that closes it, and so does the phone's own Back. The screen reader would read this one before the title. */}
+        <Pressable accessible={false} importantForAccessibility="no" onPress={onClose} style={[StyleSheet.absoluteFill, { backgroundColor: colors.backdrop }]} />
         <View pointerEvents="box-none" style={[styles.space, typing && styles.high, { paddingTop: top + (typing ? height * 0.05 : 12), paddingBottom: Math.max(bottom, covered) + 8 }]}>
           <View style={[styles.window, { backgroundColor: colors.elevation.level3 }]}>
             <ScrollView keyboardShouldPersistTaps="handled" style={styles.scroll} contentContainerStyle={styles.content}>
@@ -79,6 +111,7 @@ export function AppWindow({ title, about, actions, onClose, typing, children }: 
 }
 
 const styles = StyleSheet.create({
+  fill: { flex: 1 },
   space: { ...StyleSheet.absoluteFill, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 24 },
   high: { justifyContent: 'flex-start' },
   window: { width: '100%', maxWidth: 480, maxHeight: '100%', borderRadius: 28, overflow: 'hidden' },

@@ -20,7 +20,7 @@ function WeekDay({ day, today, rounds }: { day: string; today: string; rounds?: 
       borderless
       disabled={isToday}
       accessibilityRole={isToday ? undefined : 'button'}
-      accessibilityLabel={`${longDate(day, today)}, ${sayDayRounds(rounds)}`}
+      accessibilityLabel={`${longDate(day, today)}, ${sayDayRounds(rounds, isToday)}`}
       onPress={() => openDay(day, today)}
       style={styles.touch}>
       <View style={styles.day}>

@@ -10,7 +10,7 @@ const shorts = (card: Partial<Card>) => weekCells({ ...empty, ...card }).map(({ 
 
 test('an empty card has no numbers', () => {
   expect(shorts({})).toEqual([null, null, null, null, null, null]);
-  expect(sayWeekCells(weekCells(empty))).toBe('Not filled yet: Reading, Hearing, Seva, Woke, Slept, Phone.');
+  expect(sayWeekCells(weekCells(empty))).toBe('Not filled in: Reading, Hearing, Seva, Woke, Slept, Phone.');
 });
 
 test('0 is shown as 0, also for "No seva today"', () => {
@@ -33,7 +33,7 @@ test('adds up entries and marks whole hours only', () => {
     sleepTime: '22:15',
   };
   expect(shorts(card)).toEqual(['75', '1 h', '2 h', '4:10', '10:15', null]);
-  expect(sayWeekCells(weekCells({ ...empty, ...card }))).toBe('Reading 1 h 15 min. Hearing 1 h. Seva 2 h. Woke 4:10 am. Slept 10:15 pm. Not filled yet: Phone.');
+  expect(sayWeekCells(weekCells({ ...empty, ...card }))).toBe('Reading 1 h 15 min. Hearing 1 h. Seva 2 h. Woke 4:10 am. Slept 10:15 pm. Not filled in: Phone.');
 });
 
 test('a seva without a time is not an empty one', () => {
@@ -43,5 +43,6 @@ test('a seva without a time is not an empty one', () => {
 test('every kind of day has its own mark and its own words', () => {
   const day = (rounds: number | null) => ({ rounds, malaGoal: 16 });
   expect([undefined, day(null), day(0), day(1), day(15), day(16), day(17)].map(dayState)).toEqual(['empty', 'empty', 'zero', 'below', 'below', 'met', 'extra']);
-  expect([undefined, day(null), day(0), day(16)].map(sayDayRounds)).toEqual(['rounds not filled yet', 'rounds not filled yet', '0 of 16 rounds, goal not met', '16 of 16 rounds, goal met']);
+  expect([undefined, day(null), day(0), day(16)].map((one) => sayDayRounds(one, false))).toEqual(['rounds not filled in', 'rounds not filled in', '0 of 16 rounds, goal not met', '16 of 16 rounds, goal met']);
+  expect([undefined, day(null), day(0), day(4), day(16)].map((one) => sayDayRounds(one, true))).toEqual(['rounds not filled in', 'rounds not filled in', '0 of 16 rounds so far', '4 of 16 rounds so far', '16 of 16 rounds, goal met']);
 });

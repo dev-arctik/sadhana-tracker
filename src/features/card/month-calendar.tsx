@@ -34,7 +34,7 @@ export function MonthCalendar({ month, today, selected, onMove, onChoose }: Prop
         borderless
         disabled={isLater}
         accessibilityRole="button"
-        accessibilityLabel={`${day === today ? 'Today, ' : ''}${longDate(day, today)}${isLater ? '' : `, ${sayDayRounds(rounds)}`}`}
+        accessibilityLabel={`${day === today ? 'Today, ' : ''}${longDate(day, today)}${isLater ? '' : `, ${sayDayRounds(rounds, day === today)}`}`}
         accessibilityState={{ disabled: isLater, selected: selected === undefined ? undefined : isSelected }}
         onPress={() => onChoose(day)}
         style={styles.cell}>

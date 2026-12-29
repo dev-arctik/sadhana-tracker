@@ -34,7 +34,7 @@ export function RoundsCounter({ card, today }: { card: Card; today: string }) {
         moreLabel="One round more"
         onLess={() => setProblem({ date, message: stepRounds(date, -1) })}
         onMore={() => setProblem({ date, message: stepRounds(date, 1) })}
-        question={{ title: 'Mala rounds', about: longDate(date, today), value: rounds, hint: 'Leave it empty if you do not want to fill it in. Write 0 if you did none.', onSave: save }}>
+        question={{ title: 'Mala rounds', about: longDate(date, today), value: rounds, action: 'Save', hint: 'Leave it empty if you do not want to fill it in. Write 0 if you did none.', onSave: save }}>
         <View style={styles.number}>
           <Text style={[styles.done, rounds === null && { color: colors.onSurfaceVariant }]}>{rounds ?? '–'}</Text>
           <Text style={[styles.goal, { color: colors.onSurfaceVariant }]}>of {malaGoal}</Text>

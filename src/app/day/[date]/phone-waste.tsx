@@ -28,6 +28,7 @@ function PhoneWasteScreen({ date, today }: CardDay) {
     <EditPage title="Phone waste" subtitle={longDate(date, today)} saveLabel="Save phone waste" problem={problem} edit={edit} onSave={save}>
       <Text style={[styles.intro, { color: colors.onSurfaceVariant }]}>{`Time on your phone ${date === today ? 'today' : 'that day'} that you wish you had used better.`}</Text>
       <MinutesPicker
+        problem={minutes === null ? problem : null}
         value={minutes}
         choices={[0, 15, 30, 60]}
         zeroLabel="None"

@@ -10,13 +10,15 @@ export type NumberQuestion = {
   title: string;
   about?: string;
   value: number | null;
+  // "Save" only where the number is stored at once. "Set" where the page behind still has to be saved.
+  action: 'Save' | 'Set';
   // Shown under the field, for example that it may stay empty.
   hint?: string;
   // Returns the message to show, or null when the number was accepted. An empty field gives null.
   onSave: (value: number | null) => string | null;
 };
 
-export function NumberDialog({ title, about, value, hint, onSave, onClose }: NumberQuestion & { onClose: () => void }) {
+export function NumberDialog({ title, about, value, action, hint, onSave, onClose }: NumberQuestion & { onClose: () => void }) {
   const [text, setText] = useState(value === null ? '' : String(value));
   const [problem, setProblem] = useState<string | null>(null);
   const help = problem ?? hint;
@@ -36,7 +38,7 @@ export function NumberDialog({ title, about, value, hint, onSave, onClose }: Num
       onClose={onClose}
       actions={[
         { label: 'Cancel', onPress: onClose },
-        { label: 'Save', onPress: save },
+        { label: action, onPress: save },
       ]}>
       <TextInput mode="outlined" accessibilityLabel={title} value={text} onChangeText={setText} onSubmitEditing={save} keyboardType="number-pad" autoFocus selectTextOnFocus error={problem !== null} />
       {help && (

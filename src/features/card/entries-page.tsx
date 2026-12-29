@@ -12,8 +12,8 @@ import { CheckRow } from '@/ui/choice-list';
 import { EditPage } from '@/ui/edit-page';
 import { ListRow } from '@/ui/list-row';
 
-import { type EntryKind, filledEntries, findProblem } from './entries';
-import { LIMITS, TOO_MANY } from './limits';
+import { entriesToStore, type EntryKind, filledEntries, findProblem } from './entries';
+import { type Field, LIMITS, type Problem, TOO_MANY } from './limits';
 import { useDraft } from './use-draft';
 import type { CardDay } from './with-card-date';
 
@@ -27,53 +27,54 @@ type Props<Filling, Entry extends Filling> = CardDay & {
   removeLabel: string;
   kind: EntryKind<Filling>;
   stored: Entry[];
-  // A yes or no at the top for "there was none that day". It and entries exclude each other.
+  // A yes or no at the top for "there was none that day". While it is chosen the form is hidden, but what was typed stays until Save.
   none?: { label: string; stored: boolean; question: string; keepLabel: string };
   onSave: (entries: Entry[], isNone: boolean) => string | null;
-  children: (entry: Filling, change: (part: Partial<Filling>) => void) => ReactNode;
+  // problemOf gives the message for a field that something is wrong with.
+  children: (entry: Filling, change: (part: Partial<Filling>) => void, problemOf: (field: Field) => string | null) => ReactNode;
 };
 
 export function EntriesPage<Filling extends object, Entry extends Filling>(props: Props<Filling, Entry>) {
   const { date, today, name, title, saveLabel, kind, stored, none } = props;
-  const [problem, setProblem] = useState<string | null>(null);
+  const [problem, setProblem] = useState<Problem | null>(null);
   const [asking, setAsking] = useState(false);
   const storedNone = none?.stored ?? false;
   const start: { entries: Filling[]; open: number; isNone?: boolean } = { entries: stored.length > 0 ? stored : [kind.blank], open: 0, isNone: storedNone };
   const { value, setValue, edit } = useDraft(
     { path: `/day/${date}/${name}`, title, date },
     start,
-    ({ entries, isNone = false }) => isNone !== storedNone || JSON.stringify(filledEntries(kind, entries)) !== JSON.stringify(stored),
+    (now) => (now.isNone ?? false) !== storedNone || JSON.stringify(entriesToStore(kind, now)) !== JSON.stringify(stored),
   );
   const { entries, open, isNone = false } = value;
 
-  function show(index: number, message: string | null = null) {
+  function show(index: number, wrong: Problem | null = null) {
     setValue((now) => ({ ...now, open: index }));
-    setProblem(message);
+    setProblem(wrong);
   }
 
   function change(part: Partial<Filling>) {
-    // Filling in anything means there was some after all.
-    setValue((now) => ({ ...now, isNone: false, entries: now.entries.map((entry, index) => (index === now.open ? { ...entry, ...part } : entry)) }));
+    setValue((now) => ({ ...now, entries: now.entries.map((entry, index) => (index === now.open ? { ...entry, ...part } : entry)) }));
     setProblem(null);
   }
 
-  function chooseNone() {
-    setValue({ entries: [kind.blank], open: 0, isNone: true });
+  const problemOf = (field: Field) => (problem?.fields.includes(field) ? problem.message : null);
+
+  function setNone(chosen: boolean) {
+    setValue((now) => ({ ...now, isNone: chosen }));
     setProblem(null);
     setAsking(false);
   }
 
   function touchNone() {
-    if (isNone) setValue((now) => ({ ...now, isNone: false }));
-    // What is already saved or typed is never thrown away without asking.
-    else if (filledEntries(kind, entries).length > 0) setAsking(true);
-    else chooseNone();
+    // Saving it removes what is filled in, so it asks first.
+    if (!isNone && filledEntries(kind, entries).length > 0) setAsking(true);
+    else setNone(!isNone);
   }
 
   function add() {
-    const message = entries.length >= LIMITS.entries ? TOO_MANY : kind.check(kind.tidy(entries[open]));
-    setProblem(message);
-    if (!message) setValue({ entries: [...entries, kind.blank], open: entries.length });
+    const wrong = entries.length >= LIMITS.entries ? { message: TOO_MANY, fields: [] } : kind.check(kind.tidy(entries[open]));
+    setProblem(wrong);
+    if (!wrong) setValue({ entries: [...entries, kind.blank], open: entries.length });
   }
 
   function remove() {
@@ -83,31 +84,31 @@ export function EntriesPage<Filling extends object, Entry extends Filling>(props
   }
 
   function save(): boolean {
-    const filled = filledEntries(kind, entries);
+    const filled = entriesToStore(kind, value);
     // Saving a blank screen on a day that has nothing is most likely a slip, so it says what is missing.
     if (!isNone && !edit.changed && filled.length === 0) {
       const missing = kind.check(kind.blank);
-      show(open, none ? `${missing} Or choose “${none.label}”.` : missing);
+      show(open, missing && none ? { ...missing, message: `${missing.message} Or choose “${none.label}”.` } : missing);
       return false;
     }
-    const wrong = findProblem(kind, entries);
+    const wrong = isNone ? null : findProblem(kind, entries);
     if (wrong) {
-      show(wrong.index, wrong.message);
+      show(wrong.index, wrong.problem);
       return false;
     }
     // Every entry passed its check, so none of them misses a time any more.
     const message = props.onSave(filled as Entry[], isNone);
-    setProblem(message);
+    setProblem(message === null ? null : { message, fields: [] });
     return message === null;
   }
 
   return (
-    <EditPage title={title} subtitle={longDate(date, today)} saveLabel={saveLabel} problem={problem} edit={edit} onSave={save}>
+    <EditPage title={title} subtitle={longDate(date, today)} saveLabel={saveLabel} problem={problem?.message ?? null} edit={edit} onSave={save}>
       {none && <CheckRow label={none.label} chosen={isNone} onPress={touchNone} />}
-      {entries.map((entry, index) =>
+      {!isNone && entries.map((entry, index) =>
         index === open ? (
           <View key={index} style={styles.form}>
-            {props.children(entry, change)}
+            {props.children(entry, change, problemOf)}
           </View>
         ) : (
           <View key={index} style={styles.row}>
@@ -127,7 +128,7 @@ export function EntriesPage<Filling extends object, Entry extends Filling>(props
           onClose={() => setAsking(false)}
           actions={[
             { label: none.keepLabel, onPress: () => setAsking(false) },
-            { label: none.label, onPress: chooseNone },
+            { label: none.label, onPress: () => setNone(true) },
           ]}>
           <Text style={styles.text}>{none.question}</Text>
         </AppWindow>

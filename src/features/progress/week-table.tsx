@@ -37,7 +37,7 @@ function DayColumn({ day, today, sizes }: { day: string; today: string; sizes: S
   return (
     <TouchableRipple
       accessibilityRole="button"
-      accessibilityLabel={`${isToday ? 'Today, ' : ''}${longDate(day, today)}, ${sayDayRounds(card)}. ${sayWeekCells(cells)}`}
+      accessibilityLabel={`${isToday ? 'Today, ' : ''}${longDate(day, today)}, ${sayDayRounds(card, isToday)}. ${sayWeekCells(cells)}`}
       onPress={() => openDay(day, today)}
       style={{ width: sizes.day }}>
       <View>

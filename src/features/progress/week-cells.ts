@@ -35,5 +35,5 @@ export function weekCells({ reading, hearing, seva, noSeva, wakeTime, sleepTime,
 export function sayWeekCells(cells: WeekCell[]): string {
   const filled = cells.filter(({ spoken }) => spoken !== null).map(({ name, spoken }) => `${name} ${spoken}.`);
   const empty = cells.filter(({ spoken }) => spoken === null).map(({ name }) => name);
-  return [...filled, ...(empty.length > 0 ? [`Not filled yet: ${empty.join(', ')}.`] : [])].join(' ');
+  return [...filled, ...(empty.length > 0 ? [`Not filled in: ${empty.join(', ')}.`] : [])].join(' ');
 }

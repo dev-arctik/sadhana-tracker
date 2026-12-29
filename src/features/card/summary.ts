@@ -62,8 +62,10 @@ export function dayState(day: DayRounds | undefined): DayState {
 }
 
 // What the screen reader says about the rounds of a day.
-export function sayDayRounds(day: DayRounds | undefined): string {
-  if (!day || day.rounds === null) return 'rounds not filled yet';
+// Today is still going on, so it never says that the goal was missed.
+export function sayDayRounds(day: DayRounds | undefined, isToday: boolean): string {
+  if (!day || day.rounds === null) return 'rounds not filled in';
+  if (isToday && !goalMet(day)) return `${day.rounds} of ${day.malaGoal} rounds so far`;
   return `${day.rounds} of ${day.malaGoal} rounds, ${goalMet(day) ? 'goal met' : 'goal not met'}`;
 }
 

@@ -29,7 +29,7 @@ export default function GoalScreen() {
 
   return (
     <EditPage title="Your daily mala goal" saveLabel="Save goal" problem={problem} edit={edit} onSave={save}>
-      <Text style={[styles.text, { color: colors.onSurfaceVariant }]}>A day counts for your streak when you reach this number. You can change it later in Settings.</Text>
+      <Text style={[styles.text, { color: colors.onSurfaceVariant }]}>A day counts for your streak when you reach this number. The new goal counts from today. Earlier days stay as they are.</Text>
       <View style={[styles.box, { backgroundColor: colors.elevation.level2 }]}>
         <Stepper
           size={64}
@@ -41,6 +41,7 @@ export default function GoalScreen() {
           question={{
             title: 'Rounds a day',
             value: goal,
+            action: 'Set',
             onSave: (value) => {
               const message = checkGoal(value ?? 0);
               if (!message && value) setGoal(value);

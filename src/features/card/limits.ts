@@ -1,6 +1,8 @@
 // src/features/card/limits.ts
 // The limits of every value on a card, the same as in the database, with a plain message for each one that is broken.
-// Each check returns the message to show, or null when the value is fine.
+// Each check returns the message to show, or null when the value is fine. The checks of an entry also say which fields it is about.
+import { letters } from '@/lib/letters';
+
 import { sayMinutes } from './summary';
 import { minutesSlept } from './times';
 import type { CardValues, Draft, Hearing, Reading, Seva } from './types';
@@ -18,8 +20,10 @@ export class ValueProblem extends Error {}
 
 export const TOO_MANY = `You can add up to ${LIMITS.entries} for one day.`;
 
-// Counts letters the way the database does. JavaScript's own length counts an emoji as two.
-const letters = (text: string) => [...text].length;
+export type Field = 'minutes' | 'book' | 'notes' | 'link' | 'description';
+export type Problem = { message: string; fields: Field[] };
+
+const at = (field: Field, message: string | null): Problem | null => (message === null ? null : { message, fields: [field] });
 
 const isWhole = (value: number, min: number, max: number) => Number.isInteger(value) && value >= min && value <= max;
 
@@ -34,22 +38,23 @@ export const checkGoal = (goal: number) => (isWhole(goal, 1, LIMITS.goal) ? null
 
 export const checkMinutes = (minutes: number | null) => (minutes === null || isWhole(minutes, 0, LIMITS.minutes) ? null : `The time must be from 0 to ${LIMITS.minutes} minutes, which is 24 hours.`);
 
-export function checkReading({ minutes, book }: Draft<Reading>): string | null {
+export function checkReading({ minutes, book }: Draft<Reading>): Problem | null {
   const noName = book !== null && !book.trim();
-  if (minutes === null) return noName ? 'Add the time you spent reading and the name of the book.' : 'Add the time you spent reading.';
-  if (noName) return 'Write the name of the book.';
-  return checkMinutes(minutes) ?? checkText('The book name', book, LIMITS.book);
+  if (minutes === null && noName) return { message: 'Add the time you spent reading and the name of the book.', fields: ['minutes', 'book'] };
+  if (minutes === null) return at('minutes', 'Add the time you spent reading.');
+  if (noName) return at('book', 'Write the name of the book.');
+  return at('minutes', checkMinutes(minutes)) ?? at('book', checkText('The book name', book, LIMITS.book));
 }
 
-export function checkHearing({ minutes, notes, link }: Draft<Hearing>): string | null {
-  if (minutes === null) return 'Add the time you spent hearing.';
-  if (link !== null && !WEB_LINK.test(link)) return 'This link does not look right. Copy the whole link, such as https://youtube.com/watch.';
-  return checkMinutes(minutes) ?? checkText('The link', link, LIMITS.link) ?? checkText('The notes', notes, LIMITS.notes);
+export function checkHearing({ minutes, notes, link }: Draft<Hearing>): Problem | null {
+  if (minutes === null) return at('minutes', 'Add the time you spent hearing.');
+  if (link !== null && !WEB_LINK.test(link)) return at('link', 'This link does not look right. Copy the whole link, such as https://youtube.com/watch.');
+  return at('minutes', checkMinutes(minutes)) ?? at('link', checkText('The link', link, LIMITS.link)) ?? at('notes', checkText('The notes', notes, LIMITS.notes));
 }
 
-export function checkSeva({ description, minutes }: Seva): string | null {
-  if (!description.trim()) return 'Write what seva you did.';
-  return checkMinutes(minutes) ?? checkText('The seva', description, LIMITS.seva);
+export function checkSeva({ description, minutes }: Seva): Problem | null {
+  if (!description.trim()) return at('description', 'Write what seva you did.');
+  return at('minutes', checkMinutes(minutes)) ?? at('description', checkText('The seva', description, LIMITS.seva));
 }
 
 export function checkTimes(sleepTime: string | null, wakeTime: string | null): string | null {
@@ -59,9 +64,9 @@ export function checkTimes(sleepTime: string | null, wakeTime: string | null): s
   return slept < LONGEST_SLEEP ? null : `That would be ${sayMinutes(slept)} of sleep. Please check am and pm.`;
 }
 
-function checkEntries<Entry>(entries: Entry[], check: (entry: Entry) => string | null): string | null {
+function checkEntries<Entry>(entries: Entry[], check: (entry: Entry) => Problem | null): string | null {
   if (entries.length > LIMITS.entries) return TOO_MANY;
-  return entries.map(check).find((message) => message !== null) ?? null;
+  return entries.map(check).find((problem) => problem !== null)?.message ?? null;
 }
 
 export const checkNoSeva = ({ noSeva, seva }: Pick<CardValues, 'noSeva' | 'seva'>) => (noSeva && seva.length > 0 ? 'A day has either no seva or a seva you did, not both.' : null);

@@ -15,7 +15,7 @@ const HALVES: { value: Half; label: string }[] = [
   { value: 'pm', label: 'pm' },
 ];
 
-// time is what the window opens with. Nothing is given back until OK is touched.
+// time is what the window opens with. Nothing is given back until Set is touched.
 type Props = { title: string; time: string; onSave: (time: string) => void; onClose: () => void };
 
 export function TimeWindow({ title, time, onSave, onClose }: Props) {
@@ -34,7 +34,7 @@ export function TimeWindow({ title, time, onSave, onClose }: Props) {
     onClose();
   }
 
-  // The fields keep exactly what was typed, also when that is nothing. It is only read when OK is touched.
+  // The fields keep exactly what was typed, also when that is nothing. It is only read when Set is touched.
   const type = (set: (text: string) => void) => (text: string) => {
     set(text);
     setWrong(false);
@@ -47,7 +47,7 @@ export function TimeWindow({ title, time, onSave, onClose }: Props) {
       onClose={onClose}
       actions={[
         { label: 'Cancel', onPress: onClose },
-        { label: 'OK', onPress: save },
+        { label: 'Set', onPress: save },
       ]}>
       <View style={styles.fields}>
         <TextInput mode="outlined" label="Hour" accessibilityLabel="Hour" value={hour} onChangeText={type(setHour)} keyboardType="number-pad" maxLength={2} autoFocus selectTextOnFocus error={wrong} submitBehavior="submit" returnKeyType="next" onSubmitEditing={() => minuteField.current?.focus()} maxFontSizeMultiplier={1.5} style={styles.field} />

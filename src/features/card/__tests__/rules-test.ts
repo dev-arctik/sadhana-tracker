@@ -84,21 +84,21 @@ describe('limits', () => {
   });
 
   test('a book or a note needs a time, and 0 is a time', () => {
-    expect(checkReading({ minutes: null, book: 'Bhagavad-gītā As It Is' })).toMatch(/Add the time/);
-    expect(checkHearing({ minutes: null, notes: 'Class', link: null })).toMatch(/Add the time/);
+    expect(checkReading({ minutes: null, book: 'Bhagavad-gītā As It Is' })?.message).toMatch(/Add the time/);
+    expect(checkHearing({ minutes: null, notes: 'Class', link: null })?.message).toMatch(/Add the time/);
     expect(checkReading({ minutes: 0, book: null })).toBeNull();
   });
 
   test('text limits count letters as the database does', () => {
     expect(checkReading({ minutes: 5, book: '🙏'.repeat(200) })).toBeNull();
-    expect(checkReading({ minutes: 5, book: 'a'.repeat(201) })).toMatch(/up to 200 letters. Now it has 201/);
-    expect(checkHearing({ minutes: 5, notes: 'a'.repeat(2001), link: null })).toMatch(/2000/);
-    expect(checkHearing({ minutes: 5, notes: null, link: `https://a.in/${'a'.repeat(488)}` })).toMatch(/500/);
-    expect(checkSeva({ description: 'a'.repeat(301), minutes: null })).toMatch(/300/);
+    expect(checkReading({ minutes: 5, book: 'a'.repeat(201) })?.message).toMatch(/up to 200 letters. Now it has 201/);
+    expect(checkHearing({ minutes: 5, notes: 'a'.repeat(2001), link: null })?.message).toMatch(/2000/);
+    expect(checkHearing({ minutes: 5, notes: null, link: `https://a.in/${'a'.repeat(488)}` })?.message).toMatch(/500/);
+    expect(checkSeva({ description: 'a'.repeat(301), minutes: null })?.message).toMatch(/300/);
   });
 
   test.each(['https://', 'http://', 'http://a b', 'https://a', 'https:///x', 'https://.com', 'https://you tube.com', 'https://youtube.com/a b', 'ftp://youtube.com/x', 'youtube.com/x'])('refuses the link %s', (link) => {
-    expect(checkHearing({ minutes: 5, notes: null, link })).toMatch(/does not look right/);
+    expect(checkHearing({ minutes: 5, notes: null, link })?.message).toMatch(/does not look right/);
   });
 
   test.each(['HTTPS://youtube.com/x', 'https://www.youtube.com/@channel/live?v=x&t=1#a', 'http://192.168.1.5:8080/a.mp3', 'https://youtu.be', 'https://प्रवचन.भारत/क'])('allows the link %s', (link) => {
@@ -106,7 +106,7 @@ describe('limits', () => {
   });
 
   test('seva needs a description and its time is optional', () => {
-    expect(checkSeva({ description: '  ', minutes: 30 })).toMatch(/Write what seva/);
+    expect(checkSeva({ description: '  ', minutes: 30 })?.message).toMatch(/Write what seva/);
     expect(checkSeva({ description: 'Kitchen', minutes: null })).toBeNull();
   });
 });

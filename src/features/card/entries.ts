@@ -1,7 +1,7 @@
 // src/features/card/entries.ts
 // How each kind of entry (reading, lecture hearing, seva) is tidied, checked and compared while a person fills it in.
 // Plain rules without a screen, so they can be tested on their own.
-import { checkHearing, checkReading, checkSeva } from './limits';
+import { checkHearing, checkReading, checkSeva, type Problem } from './limits';
 import { sayHearing, sayReading, saySeva } from './summary';
 import type { Draft, Hearing, Reading, Seva } from './types';
 
@@ -10,7 +10,7 @@ export type EntryKind<Filling> = {
   isBlank: (entry: Filling) => boolean;
   // Removes spaces around texts and turns an empty text into "not filled in".
   tidy: (entry: Filling) => Filling;
-  check: (entry: Filling) => string | null;
+  check: (entry: Filling) => Problem | null;
   say: (entry: Filling) => string | null;
 };
 
@@ -52,12 +52,15 @@ export const sevaKind: EntryKind<Seva> = {
 // The entries that would be saved. An entry that was added but never touched is left out.
 export const filledEntries = <Filling>({ tidy, isBlank }: EntryKind<Filling>, entries: Filling[]) => entries.map(tidy).filter((entry) => !isBlank(entry));
 
-// The first entry that cannot be saved yet, with the message to show there.
-export function findProblem<Filling>(kind: EntryKind<Filling>, entries: Filling[]): { index: number; message: string } | null {
+// What is stored when Save is touched. With "none that day" chosen the form is only hidden, so what was typed is still there and must not be stored.
+export const entriesToStore = <Filling>(kind: EntryKind<Filling>, { entries, isNone }: { entries: Filling[]; isNone?: boolean }) => (isNone ? [] : filledEntries(kind, entries));
+
+// The first entry that cannot be saved yet, with what is wrong in it.
+export function findProblem<Filling>(kind: EntryKind<Filling>, entries: Filling[]): { index: number; problem: Problem } | null {
   for (const [index, entry] of entries.entries()) {
     const tidied = kind.tidy(entry);
-    const message = kind.isBlank(tidied) ? null : kind.check(tidied);
-    if (message) return { index, message };
+    const problem = kind.isBlank(tidied) ? null : kind.check(tidied);
+    if (problem) return { index, problem };
   }
   return null;
 }
