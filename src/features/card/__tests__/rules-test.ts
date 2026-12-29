@@ -1,8 +1,8 @@
 // src/features/card/__tests__/rules-test.ts
 // Tests for the rules of a card that need no database: sleep times, limits and the short lines on the screen.
 import { checkGoal, checkHearing, checkMinutes, checkReading, checkRounds, checkSeva, checkTimes } from '../limits';
-import { sayHearing, sayMinutes, sayPhoneWaste, sayReading, sayRounds, saySeva, sayTimes } from '../summary';
-import { isEveningBefore, minutesSlept, sayTime } from '../times';
+import { goalMet, sayHearing, sayMinutes, sayPhoneWaste, sayReading, sayRounds, saySeva, sayTimes } from '../summary';
+import { isEveningBefore, minutesSlept, readTime, sayTime, splitTime } from '../times';
 
 describe('sleep time belongs to the night before', () => {
   test('noon or later is the evening before, earlier is the card date', () => {
@@ -25,6 +25,39 @@ describe('sleep time belongs to the night before', () => {
     expect(checkTimes('04:10', '04:10')).toMatch(/am and pm/);
     expect(checkTimes('21:45', '04:10')).toBeNull();
     expect(checkTimes(null, '04:10')).toBeNull();
+  });
+
+  test('refuses a night so long that am and pm must be mixed up', () => {
+    expect(checkTimes('13:30', '16:00')).toBe('That would be 26 h 30 min of sleep. Please check am and pm.');
+    expect(checkTimes('21:45', '16:10')).toMatch(/18 h 25 min/);
+    expect(checkTimes('22:00', '14:00')).toMatch(/16 h/);
+  });
+
+  test.each([
+    ['22:00', '13:59'],
+    ['12:00', '03:59'],
+    ['18:00', '09:00'],
+    ['23:55', '00:05'],
+    ['01:00', '04:00'],
+    ['11:59', '12:00'],
+  ])('allows bed %s, up %s', (bed, wake) => {
+    expect(checkTimes(bed, wake)).toBeNull();
+  });
+
+  test('reads a typed time exactly as it was typed', () => {
+    expect(readTime('9', '45', 'pm')).toBe('21:45');
+    expect([readTime('12', '05', 'am'), readTime('12', '00', 'pm'), readTime('04', '5', 'am')]).toEqual(['00:05', '12:00', '04:05']);
+    expect([readTime('', '45', 'pm'), readTime('9', '', 'pm'), readTime('0', '45', 'pm'), readTime('13', '00', 'pm'), readTime('9', '60', 'pm'), readTime('-9', '45', 'pm')]).toEqual(Array(6).fill(null));
+  });
+
+  test('splitting and reading a time gives the same time for every minute of the day', () => {
+    for (let hour = 0; hour < 24; hour++) {
+      for (let minute = 0; minute < 60; minute++) {
+        const time = `${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`;
+        const parts = splitTime(time);
+        expect(readTime(parts.hour, parts.minute, parts.half)).toBe(time);
+      }
+    }
   });
 
   test('writes times with am and pm', () => {
@@ -60,13 +93,16 @@ describe('limits', () => {
     expect(checkReading({ minutes: 5, book: '🙏'.repeat(200) })).toBeNull();
     expect(checkReading({ minutes: 5, book: 'a'.repeat(201) })).toMatch(/up to 200 letters. Now it has 201/);
     expect(checkHearing({ minutes: 5, notes: 'a'.repeat(2001), link: null })).toMatch(/2000/);
-    expect(checkHearing({ minutes: 5, notes: null, link: `https://${'a'.repeat(493)}` })).toMatch(/500/);
+    expect(checkHearing({ minutes: 5, notes: null, link: `https://a.in/${'a'.repeat(488)}` })).toMatch(/500/);
     expect(checkSeva({ description: 'a'.repeat(301), minutes: null })).toMatch(/300/);
   });
 
-  test('a link must be a web address', () => {
-    expect(checkHearing({ minutes: 5, notes: null, link: 'youtube.com/x' })).toMatch(/http/);
-    expect(checkHearing({ minutes: 5, notes: null, link: 'HTTPS://youtube.com/x' })).toBeNull();
+  test.each(['https://', 'http://', 'http://a b', 'https://a', 'https:///x', 'https://.com', 'https://you tube.com', 'https://youtube.com/a b', 'ftp://youtube.com/x', 'youtube.com/x'])('refuses the link %s', (link) => {
+    expect(checkHearing({ minutes: 5, notes: null, link })).toMatch(/does not look right/);
+  });
+
+  test.each(['HTTPS://youtube.com/x', 'https://www.youtube.com/@channel/live?v=x&t=1#a', 'http://192.168.1.5:8080/a.mp3', 'https://youtu.be', 'https://प्रवचन.भारत/क'])('allows the link %s', (link) => {
+    expect(checkHearing({ minutes: 5, notes: null, link })).toBeNull();
   });
 
   test('seva needs a description and its time is optional', () => {
@@ -97,6 +133,11 @@ describe('short lines on the card', () => {
     expect(sayHearing([{ minutes: 60, notes: 'x', link: null }, { minutes: 5, notes: null, link: null }])).toBe('1 h 5 min, 2 lectures');
     expect(saySeva([{ description: 'Kitchen', minutes: 60 }])).toBe('1 h, Kitchen');
     expect(saySeva([{ description: 'Kitchen', minutes: null }])).toBe('Kitchen');
+  });
+
+  test('the goal is met at the goal itself, not one round before', () => {
+    expect([null, 0, 15, 16, 17].map((rounds) => goalMet({ rounds, malaGoal: 16 }))).toEqual([false, false, false, true, true]);
+    expect([0, 1].map((rounds) => goalMet({ rounds, malaGoal: 1 }))).toEqual([false, true]);
   });
 
   test('times and rounds', () => {

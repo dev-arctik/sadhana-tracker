@@ -1,7 +1,7 @@
 // src/lib/db/migrations.ts
 // Every change to the database on the phone, in order. The database remembers how many it has had, so an update runs only the new ones.
 // Never edit an entry that has been released: add a new one at the end instead.
-// Columns and limits follow the data model in docs/tech-overview.md. Only needs_sync and the owners table exist on the phone alone.
+// Columns and limits follow the data model in docs/tech-overview.md. Only needs_sync and the tables owners and drafts exist on the phone alone.
 
 import type { Db } from './types';
 
@@ -60,6 +60,19 @@ export const migrations: string[] = [
   CREATE TABLE seva_entries (${ENTRY_KEY}
     description TEXT NOT NULL CHECK (length(trim(description)) BETWEEN 1 AND 300),
     minutes     INTEGER ${MINUTES},${ENTRY_LINKS}
+  ) STRICT;
+  `,
+
+  // 2. Drafts: what a person typed but has not saved yet, in case Android closes the app. They are never part of a card and never sent.
+  // content is the screen's own value as JSON. When an update changes the shape of a screen's value, empty this table in a new step.
+  `
+  CREATE TABLE drafts (
+    owner_id  TEXT NOT NULL REFERENCES owners (id) ON DELETE CASCADE,
+    path      TEXT NOT NULL,
+    title     TEXT NOT NULL,
+    card_date TEXT CHECK (card_date IS date(card_date)), -- Empty for a screen that does not belong to one day, such as the goal.
+    content   TEXT NOT NULL,
+    PRIMARY KEY (owner_id, path)
   ) STRICT;
   `,
 ];

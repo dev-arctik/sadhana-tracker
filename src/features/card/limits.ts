@@ -1,10 +1,17 @@
 // src/features/card/limits.ts
 // The limits of every value on a card, the same as in the database, with a plain message for each one that is broken.
 // Each check returns the message to show, or null when the value is fine.
+import { sayMinutes } from './summary';
 import { minutesSlept } from './times';
 import type { CardValues, Draft, Hearing, Reading, Seva } from './types';
 
 export const LIMITS = { rounds: 500, minutes: 1440, goal: 200, entries: 20, book: 200, notes: 2000, link: 500, seva: 300 };
+
+// A normal night is far shorter. With am and pm mixed up, a night of 4 hours or more becomes 16 hours or more.
+const LONGEST_SLEEP = 16 * 60;
+
+// A web address: http or https, a name with a dot in it, and no spaces anywhere.
+const WEB_LINK = /^https?:\/\/[^\s/?#@.:]+(\.[^\s/?#@.:]+)+(:\d+)?([/?#]\S*)?$/i;
 
 // Thrown when a value may not be saved. Its message is written for the person using the app.
 export class ValueProblem extends Error {}
@@ -28,14 +35,15 @@ export const checkGoal = (goal: number) => (isWhole(goal, 1, LIMITS.goal) ? null
 export const checkMinutes = (minutes: number | null) => (minutes === null || isWhole(minutes, 0, LIMITS.minutes) ? null : `The time must be from 0 to ${LIMITS.minutes} minutes, which is 24 hours.`);
 
 export function checkReading({ minutes, book }: Draft<Reading>): string | null {
-  if (minutes === null) return 'Add the time you spent reading.';
-  if (book !== null && !book.trim()) return 'Write the name of the book.';
+  const noName = book !== null && !book.trim();
+  if (minutes === null) return noName ? 'Add the time you spent reading and the name of the book.' : 'Add the time you spent reading.';
+  if (noName) return 'Write the name of the book.';
   return checkMinutes(minutes) ?? checkText('The book name', book, LIMITS.book);
 }
 
 export function checkHearing({ minutes, notes, link }: Draft<Hearing>): string | null {
   if (minutes === null) return 'Add the time you spent hearing.';
-  if (link !== null && !/^https?:\/\//i.test(link)) return 'The link must start with http:// or https://.';
+  if (link !== null && !WEB_LINK.test(link)) return 'This link does not look right. Copy the whole link, such as https://youtube.com/watch.';
   return checkMinutes(minutes) ?? checkText('The link', link, LIMITS.link) ?? checkText('The notes', notes, LIMITS.notes);
 }
 
@@ -45,8 +53,10 @@ export function checkSeva({ description, minutes }: Seva): string | null {
 }
 
 export function checkTimes(sleepTime: string | null, wakeTime: string | null): string | null {
-  if (sleepTime === null || wakeTime === null || minutesSlept(sleepTime, wakeTime) > 0) return null;
-  return 'The wake time is before the bed time. Please check am and pm.';
+  if (sleepTime === null || wakeTime === null) return null;
+  const slept = minutesSlept(sleepTime, wakeTime);
+  if (slept <= 0) return 'The wake time is before the bed time. Please check am and pm.';
+  return slept < LONGEST_SLEEP ? null : `That would be ${sayMinutes(slept)} of sleep. Please check am and pm.`;
 }
 
 function checkEntries<Entry>(entries: Entry[], check: (entry: Entry) => string | null): string | null {
@@ -54,13 +64,19 @@ function checkEntries<Entry>(entries: Entry[], check: (entry: Entry) => string |
   return entries.map(check).find((message) => message !== null) ?? null;
 }
 
-export function checkCard(card: CardValues): string | null {
-  return (
-    checkRounds(card.rounds) ??
-    checkMinutes(card.phoneWasteMinutes) ??
-    checkTimes(card.sleepTime, card.wakeTime) ??
-    checkEntries(card.reading, checkReading) ??
-    checkEntries(card.hearing, checkHearing) ??
-    checkEntries(card.seva, checkSeva)
-  );
+const checkBothTimes = ({ sleepTime, wakeTime }: CardValues) => checkTimes(sleepTime, wakeTime);
+
+const CHECKS: { [Part in keyof CardValues]: (card: CardValues) => string | null } = {
+  rounds: ({ rounds }) => checkRounds(rounds),
+  phoneWasteMinutes: ({ phoneWasteMinutes }) => checkMinutes(phoneWasteMinutes),
+  sleepTime: checkBothTimes,
+  wakeTime: checkBothTimes,
+  reading: ({ reading }) => checkEntries(reading, checkReading),
+  hearing: ({ hearing }) => checkEntries(hearing, checkHearing),
+  seva: ({ seva }) => checkEntries(seva, checkSeva),
+};
+
+// Checks only the parts being changed. Otherwise a value saved before a rule became stricter would block every other change to that day.
+export function checkCard(card: CardValues, parts: (keyof CardValues)[]): string | null {
+  return parts.map((part) => CHECKS[part](card)).find((message) => message !== null) ?? null;
 }

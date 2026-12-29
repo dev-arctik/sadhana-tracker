@@ -22,6 +22,23 @@ export function minutesSlept(sleepTime: string, wakeTime: string): number {
 
 // "21:45" becomes "9:45 pm".
 export function sayTime(time: string): string {
+  const { hour, minute, half } = splitTime(time);
+  return `${hour}:${minute} ${half}`;
+}
+
+export type Half = 'am' | 'pm';
+
+// Turns what a person typed, such as 9, 45 and pm, into "21:45". Null means it is not a time.
+export function readTime(hour: string, minute: string, half: Half): string | null {
+  if (!/^\d{1,2}$/.test(hour) || !/^\d{1,2}$/.test(minute)) return null;
+  const hours = Number(hour);
+  const minutes = Number(minute);
+  if (hours < 1 || hours > 12 || minutes > 59) return null;
+  return toTime((hours % 12) + (half === 'pm' ? 12 : 0), minutes);
+}
+
+// The other way round: the three parts to show in the window for "21:45".
+export function splitTime(time: string): { hour: string; minute: string; half: Half } {
   const { hours, minutes } = fromTime(time);
-  return `${hours % 12 || 12}:${String(minutes).padStart(2, '0')} ${hours < 12 ? 'am' : 'pm'}`;
+  return { hour: String(hours % 12 || 12), minute: String(minutes).padStart(2, '0'), half: hours < 12 ? 'am' : 'pm' };
 }

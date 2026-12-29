@@ -2,13 +2,9 @@
 // Connects the screens to the cards on the phone: read a day, read the goal, and save with a message when it fails.
 import { useSyncExternalStore } from 'react';
 
-import { openAppDatabase } from '@/lib/db/app-database';
-
-import { createCardStore } from './card-store';
 import { ValueProblem } from './limits';
+import { cardStore as store } from './stores';
 import type { CardValues } from './types';
-
-const store = createCardStore(openAppDatabase());
 
 export const useCard = (date: string) => useSyncExternalStore(store.subscribe, () => store.getCard(date));
 

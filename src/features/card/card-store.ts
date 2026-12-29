@@ -100,6 +100,8 @@ export function createCardStore(db: Db, now: () => Date = () => new Date()) {
   }
 
   return {
+    owner,
+
     subscribe(listener: () => void) {
       listeners.add(listener);
       return () => {
@@ -121,7 +123,7 @@ export function createCardStore(db: Db, now: () => Date = () => new Date()) {
       db.withTransactionSync(() => {
         const before = readCard(date);
         const after = { ...before, ...change };
-        const problem = checkCard(after);
+        const problem = checkCard(after, Object.keys(change) as (keyof CardValues)[]);
         if (problem) throw new ValueProblem(problem);
         if (JSON.stringify(after) !== JSON.stringify(before)) writeCard(after);
       });

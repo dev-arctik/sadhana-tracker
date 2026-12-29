@@ -8,6 +8,7 @@ import { openNodeDb } from '@/lib/db/__tests__/node-db';
 import { migrate, migrations, prepareDatabase } from '@/lib/db/migrations';
 
 import { createCardStore } from '../card-store';
+import { createDraftStore } from '../draft-store';
 
 let clock = new Date(2026, 11, 29, 20, 0);
 const TODAY = '2026-12-29';
@@ -95,6 +96,27 @@ test('a refused value leaves the whole card as it was', () => {
   expect(store.getCard(TODAY)).toMatchObject(full);
 });
 
+test('wrong times and wrong entries are refused when saving, not only on the screen', () => {
+  const { store } = start();
+  store.updateCard(TODAY, full);
+  // Only the wake time is changed here: it is wrong together with the bed time that was already there.
+  expect(() => store.updateCard(TODAY, { wakeTime: '16:10' })).toThrow(/am and pm/);
+  expect(() => store.updateCard(TODAY, { sleepTime: '09:45' })).toThrow(/am and pm/);
+  expect(() => store.updateCard(TODAY, { hearing: [...full.hearing, { minutes: 5, notes: null, link: 'https://' }] })).toThrow(/link/);
+  expect(() => store.updateCard(TODAY, { hearing: [{ minutes: 5, notes: 'a'.repeat(2001), link: null }] })).toThrow(/2000/);
+  expect(() => store.updateCard(TODAY, { reading: [{ minutes: 5, book: '' }] })).toThrow(/name of the book/);
+  expect(store.getCard(TODAY)).toMatchObject(full);
+});
+
+test('a value from before a rule became stricter does not block the rest of the day', () => {
+  const { db, store } = start();
+  store.updateCard(TODAY, full);
+  db.execSync("UPDATE daily_cards SET sleep_time = '13:30', wake_time = '16:00'");
+  db.execSync("UPDATE hearing_entries SET link = 'https://'");
+  store.updateCard(TODAY, { rounds: 17 });
+  expect(store.getCard(TODAY)).toMatchObject({ rounds: 17, wakeTime: '16:00', hearing: [{ link: 'https://' }] });
+});
+
 test('a crash in the middle of saving leaves the old card and its mark', () => {
   const { db, store } = start();
   store.updateCard(TODAY, full);
@@ -175,12 +197,37 @@ describe('the database', () => {
     "INSERT INTO daily_cards (owner_id, card_date, mala_goal, edited_at) VALUES ('nobody', '2026-12-29', 16, 'x')",
     "INSERT INTO hearing_entries SELECT id, '2026-12-28', 1, 5, NULL, 'ftp://x' FROM owners",
     "INSERT INTO reading_entries SELECT id, '2026-12-28', 21, 5, NULL FROM owners",
+    "INSERT INTO reading_entries SELECT id, '2026-12-28', 1, 5, printf('%.201c', 'a') FROM owners",
+    "INSERT INTO hearing_entries SELECT id, '2026-12-28', 1, 5, printf('%.2001c', 'a'), NULL FROM owners",
+    "INSERT INTO hearing_entries SELECT id, '2026-12-28', 1, 5, NULL, 'https://' || printf('%.493c', 'a') FROM owners",
+    "INSERT INTO seva_entries SELECT id, '2026-12-28', 1, printf('%.301c', 'a'), NULL FROM owners",
     "INSERT INTO seva_entries SELECT id, '2026-12-28', 1, '  ', NULL FROM owners",
     "INSERT INTO reading_entries SELECT id, '2026-12-27', 1, 5, NULL FROM owners",
   ])('itself refuses: %s', (sql) => {
     const { db, store } = start();
     store.updateCard(YESTERDAY, { rounds: 1 });
     expect(() => db.execSync(sql)).toThrow(/constraint failed/);
+  });
+
+  test('itself allows texts of the longest length', () => {
+    const { store } = start();
+    const longest = {
+      reading: [{ minutes: 5, book: 'a'.repeat(200) }],
+      hearing: [{ minutes: 5, notes: 'a'.repeat(2000), link: `https://a.in/${'a'.repeat(487)}` }],
+      seva: [{ minutes: 5, description: 'a'.repeat(300) }],
+    };
+    store.updateCard(TODAY, longest);
+    expect(store.getCard(TODAY)).toMatchObject(longest);
+  });
+
+  test('a phone with the first version keeps its cards and gets the drafts table', () => {
+    const db = openNodeDb();
+    migrate(db, migrations.slice(0, 1));
+    createCardStore(db, () => clock).updateCard(TODAY, full);
+    prepareDatabase(db);
+    const store = createCardStore(db, () => clock);
+    expect(store.getCard(TODAY)).toMatchObject(full);
+    expect(createDraftStore(db, store.owner).list()).toEqual([]);
   });
 
   test('an update runs only the new steps and keeps the data', () => {
