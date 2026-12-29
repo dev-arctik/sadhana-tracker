@@ -91,7 +91,8 @@ select is(tests.set_goal(goal, ago) || ' ' || tests.goals_on_cards(), expected, 
   (6, 0, '("10:7 5:12 0:6") 16 7 12 6', 'a goal of today removes one that has not started yet')) v (goal, ago, expected, what);
 select is((select string_agg((updated_at = now())::text, ' ' order by card_date) from public.daily_cards where owner_id = tests.id('devotee')), 'false false true true true', 'only the cards that changed are fetched again');
 update public.daily_cards set updated_at = now() - interval '1 day' where owner_id = tests.id('devotee');
-select is(tests.set_goal(6, 0) || (select bool_or(updated_at = now())::text from public.daily_cards where owner_id = tests.id('devotee')), '("10:7 5:12 0:6")false', 'and none when the goal stays the same');
+select is(tests.set_goal(6, 0), '("10:7 5:12 0:6")', 'the same goal can be sent again');
+select is((select bool_or(updated_at = now()) from public.daily_cards where owner_id = tests.id('devotee')), false, 'and then no card has to be fetched');
 select is(tests.set_goal(8, -2), 'refused: date_in_future', 'a goal from the day after tomorrow is refused');
 
 -- What the phone gets back.
