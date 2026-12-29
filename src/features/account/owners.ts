@@ -4,6 +4,7 @@
 import { sadhanaDay } from '@/lib/dates';
 import type { Db } from '@/lib/db/types';
 
+import { fittingGoals } from './limits';
 import type { Goal, Profile, StartAnswers } from './types';
 
 export const DEFAULT_GOAL = 16;
@@ -49,7 +50,7 @@ export function createOwners(db: Db, now: () => Date = () => new Date()) {
     waiting(account: string): { cards: number; goals: Goal[] } {
       const owner = ofAccount(account) ?? nobodys();
       if (!owner) return { cards: 0, goals: [] };
-      return { cards: db.getFirstSync<{ count: number }>('SELECT count(*) AS count FROM daily_cards WHERE owner_id = ?', [owner])!.count, goals: goalsOf(owner) };
+      return { cards: db.getFirstSync<{ count: number }>('SELECT count(*) AS count FROM daily_cards WHERE owner_id = ?', [owner])!.count, goals: fittingGoals(goalsOf(owner), sadhanaDay(now())) };
     },
 
     // Gives the account its set: the one it had, or the one that belongs to nobody, or a new one.

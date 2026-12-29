@@ -1,6 +1,6 @@
 // src/features/account/__tests__/limits-test.ts
 // Tests for the name, the temple or city, and the size of the photo.
-import { checkName, checkTempleOrCity, tidy } from '../limits';
+import { checkName, checkTempleOrCity, fittingGoals, tidy } from '../limits';
 import { PHOTO, shrink } from '../shrink';
 
 const ofBytes = (bytes: number) => Buffer.alloc(bytes).toString('base64');
@@ -8,6 +8,24 @@ const ofBytes = (bytes: number) => Buffer.alloc(bytes).toString('base64');
 test('a name needs 2 to 60 letters, counted without extra spaces', () => {
   for (const name of ['Om', 'अ आ', 'a'.repeat(60), `  ${'a'.repeat(60)}  `, '🙏'.repeat(60)]) expect(checkName(name)).toBeNull();
   for (const name of ['', '   ', 'A', ' A ', 'a'.repeat(61)]) expect(checkName(name)).toEqual(expect.any(String));
+});
+
+test('a name has no invisible signs and stays on one line', () => {
+  for (const name of ['\u200b\u200b\u200b', '\u200d\u200c', '\u3164\u2800']) expect(checkName(name)).toBe('Write your name.');
+  expect(checkName('\u200dA\u200d')).toEqual(expect.any(String));
+  expect(tidy('Damodara\u202e Das\nYour\u2028counsellor\ufeff')).toBe('Damodara Das Your counsellor');
+  // The joiner is part of how these are written.
+  for (const name of ['श्री क्\u200dष', '👨\u200d👩\u200d👧 Das']) expect(tidy(name)).toBe(name);
+});
+
+test('goals from a wrong date are moved to where the server can store them', () => {
+  const goal = (startsOn: string, value: number) => ({ startsOn, goal: value });
+  const fit = (...goals: ReturnType<typeof goal>[]) => fittingGoals(goals, '2026-12-29');
+  expect(fit()).toEqual([]);
+  expect(fit(goal('2026-12-01', 16), goal('2026-12-29', 4))).toEqual([goal('2026-12-01', 16), goal('2026-12-29', 4)]);
+  expect(fit(goal('2026-12-01', 16), goal('2027-03-01', 4))).toEqual([goal('2026-12-01', 16)]);
+  expect(fit(goal('2027-03-01', 8), goal('2027-04-01', 4))).toEqual([goal('2026-12-29', 8)]);
+  expect(fit(goal('1970-01-01', 2), goal('1999-06-01', 8), goal('2026-12-25', 4))).toEqual([goal('2000-01-01', 8), goal('2026-12-25', 4)]);
 });
 
 test('the temple or city may be empty and has up to 60 letters', () => {

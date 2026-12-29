@@ -2,7 +2,7 @@
 // Knows where the person is: signing in, at the start, or at their cards. It opens the right set of cards before any card is shown.
 import type { CardStore } from '@/features/card/card-store';
 
-import { AccountProblem, type AccountServer, MESSAGES, NothingStarted, readReturn } from './account-server';
+import { AccountProblem, type AccountServer, MESSAGES, readReturn } from './account-server';
 import { tidy } from './limits';
 import { DEFAULT_GOAL, type Owners } from './owners';
 import type { Profile, StartAnswers } from './types';
@@ -37,7 +37,7 @@ export function createAccountStore({ server, owners, openStores, openBrowser, ti
   const listeners = new Set<() => void>();
   let state: AccountState = signIn();
   // Android can hand over the same return address twice, from the browser and from the system. The code in it works only once.
-  let returned: { address: string; done: Promise<void> } | null = null;
+  let returned: { code: string; done: Promise<void> } | null = null;
   let leaving = false;
 
   function set(next: AccountState) {
@@ -59,30 +59,36 @@ export function createAccountStore({ server, owners, openStores, openBrowser, ti
     set(signIn({ busy: true, retry: true }));
     try {
       const found = await server!.loadProfile(account);
-      if (found) open(owners.claim(account, found.profile, found.goals), found.profile);
-      else set({ step: 'start', account });
+      if (found) {
+        // The answers are still here when the server made the account but its answer was lost. Then the goal is the one just chosen, and today's card needs it too.
+        const chosen = owners.readAnswers(account)?.goal;
+        open(owners.claim(account, found.profile, found.goals), found.profile, found.goals.at(-1)?.goal === chosen ? chosen : undefined);
+      } else set({ step: 'start', account });
     } catch (error) {
       set(signIn({ retry: true, problem: say(error) }));
     }
   }
 
-  async function finish(address: string) {
-    const { code, refused } = readReturn(address)!;
-    if (refused) return set(signIn({ problem: MESSAGES.notFinished }));
-    if (!code) return set(signIn({ problem: MESSAGES.failed }));
+  async function finish(code: string) {
     set(signIn({ busy: true }));
     try {
       await enter(await server!.finishSignIn(code));
     } catch (error) {
-      set(signIn({ problem: error instanceof NothingStarted ? null : say(error) }));
+      set(signIn({ problem: say(error) }));
     }
   }
 
-  // Any address the app is opened with. While somebody is signed in it changes nothing, wherever it came from.
+  // Any address the app is opened with. It changes nothing while somebody is signed in or nobody is signing in, wherever it came from.
   async function receive(address: string) {
-    if (!server || !readReturn(address) || state.step !== 'signIn' || state.retry) return;
-    if (returned?.address !== address) returned = { address, done: finish(address) };
-    await returned.done;
+    const back = readReturn(address);
+    if (!server || !back || state.step !== 'signIn' || state.retry) return;
+    const { code, refused } = back;
+    if (code === null || returned?.code !== code) {
+      if (!server.isSigningIn()) return;
+      if (code === null) return set(signIn({ problem: refused ? MESSAGES.notFinished : MESSAGES.failed }));
+      returned = { code, done: finish(code) };
+    }
+    await returned!.done;
   }
 
   if (!server) open(owners.local(), null);
@@ -113,9 +119,10 @@ export function createAccountStore({ server, owners, openStores, openBrowser, ti
       set(signIn({ busy: true }));
       try {
         const address = await openBrowser(await server!.startSignIn());
-        if (address && readReturn(address)) return await receive(address);
+        if (address) await receive(address);
         // The address may have come through the system instead, just before the browser said that it was closed.
-        if (returned) await returned.done;
+        await returned?.done;
+        // Whatever came back, the button must not stay busy.
         if (state.step === 'signIn' && state.busy) set(signIn({ problem: MESSAGES.notFinished }));
       } catch (error) {
         set(signIn({ problem: say(error) }));
@@ -126,7 +133,6 @@ export function createAccountStore({ server, owners, openStores, openBrowser, ti
       leaving = true;
       try {
         await server!.signOut();
-        returned = null;
         set(signIn());
       } finally {
         leaving = false;
@@ -149,6 +155,7 @@ export function createAccountStore({ server, owners, openStores, openBrowser, ti
       const { account } = state;
       const profile = { name: tidy(answers.name), templeOrCity: tidy(answers.templeOrCity) || null, role: answers.role };
       const { goals } = owners.waiting(account);
+      owners.keepAnswers(account, answers);
       try {
         const isNew = await server!.createProfile(profile, answers.photo, answers.goal, goals, timeZone());
         // Made before, for example when the connection broke just after the server had stored it. What the server has is what counts.

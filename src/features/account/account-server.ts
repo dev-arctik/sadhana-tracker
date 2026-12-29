@@ -24,9 +24,6 @@ export const MESSAGES = {
 // Its message is written for the person using the app.
 export class AccountProblem extends Error {}
 
-// Someone opened a return address although no sign-in was going on. Nobody is waiting for an answer.
-export class NothingStarted extends Error {}
-
 // Reads the address the browser came back with. Null means that it is some other address.
 // Only a one-time code counts. An address that brings a ready session could sign a person in to a stranger's account.
 export function readReturn(address: string): { code: string | null; refused: boolean } | null {
@@ -39,7 +36,6 @@ export function readReturn(address: string): { code: string | null; refused: boo
 export function createAccountServer({ client, url, key, storage, storageKey, fetch: ask }: Server) {
   // Only what should never happen is logged. No internet, an old code or an address from elsewhere is part of normal use.
   function sayAuth(error: AuthError): Error {
-    if (error.name === 'AuthPKCECodeVerifierMissingError') return new NothingStarted();
     if (error.name === 'AuthRetryableFetchError') return new AccountProblem(error.status ? MESSAGES.serverDown : MESSAGES.offline);
     if (['flow_state_not_found', 'flow_state_expired', 'bad_code_verifier'].includes(error.code ?? '')) return new AccountProblem(MESSAGES.tooLate);
     console.error(error);
@@ -60,6 +56,9 @@ export function createAccountServer({ client, url, key, storage, storageKey, fet
     if (answer.status !== 200) throw new AccountProblem(MESSAGES.serverDown);
   }
 
+  // The sign-out that the library may still be busy with. At its end it throws away the session and the secret of a sign-in, also new ones.
+  let signingOut: Promise<unknown> = Promise.resolve();
+
   return {
     // Whoever is signed in, read from the phone itself. Asking the library would need internet once the session is an hour old.
     signedIn(): string | null {
@@ -73,6 +72,7 @@ export function createAccountServer({ client, url, key, storage, storageKey, fet
     // The address of Google's page. It lets the person choose an account each time, because a phone can be shared.
     async startSignIn(): Promise<string> {
       await mustAnswer();
+      await signingOut;
       const { data, error } = await client.auth.signInWithOAuth({
         provider: 'google',
         options: { redirectTo: RETURN_ADDRESS, skipBrowserRedirect: true, queryParams: { prompt: 'select_account' } },
@@ -82,6 +82,9 @@ export function createAccountServer({ client, url, key, storage, storageKey, fet
       if (new URLSearchParams(data.url!.split('?')[1]).get('code_challenge_method')?.toLowerCase() !== 's256') throw new Error('The sign-in is not protected.');
       return data.url!;
     },
+
+    // Whether a sign-in was started on this phone and has not come to an end. The library keeps its secret until then, also when Android closes the app.
+    isSigningIn: () => storage.getItem(`${storageKey}-code-verifier`) !== null,
 
     async finishSignIn(code: string): Promise<string> {
       let result;
@@ -131,7 +134,8 @@ export function createAccountServer({ client, url, key, storage, storageKey, fet
     // The person is signed out on this phone whatever happens. Telling the server is tried for a moment only, because there may be no internet.
     async signOut() {
       let timer;
-      await Promise.race([client.auth.signOut({ scope: 'local' }).catch(console.error), new Promise((resolve) => (timer = setTimeout(resolve, 3000)))]);
+      signingOut = client.auth.signOut({ scope: 'local' }).catch(console.error);
+      await Promise.race([signingOut, new Promise((resolve) => (timer = setTimeout(resolve, 3000)))]);
       clearTimeout(timer);
       await storage.removeItem(storageKey);
     },

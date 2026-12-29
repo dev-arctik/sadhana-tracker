@@ -95,8 +95,25 @@ describe('signing in', () => {
   test('saying no on the page of Google counts as not finished', async () => {
     const { store, browser } = createWorld().startApp();
     browser.answer = async () => 'sadhana://auth-callback?error=access_denied&error_description=The+user+denied';
+    // Twice, because the address is the same each time.
+    for (const time of [1, 2]) {
+      await store.signIn();
+      expect([time, store.getState()]).toEqual([time, { step: 'signIn', busy: false, retry: false, problem: MESSAGES.notFinished }]);
+    }
+  });
+
+  test('the button never stays busy, whatever the browser comes back with', async () => {
+    const world = createWorld();
+    const { store, browser } = world.startApp();
+    browser.answer = async () => 'sadhana://auth-callback-evil?code=a';
     await store.signIn();
-    expect(store.getState()).toMatchObject({ step: 'signIn', busy: false, problem: MESSAGES.notFinished });
+    expect(store.getState()).toMatchObject({ busy: false, problem: MESSAGES.notFinished });
+    browser.answer = async () => {
+      world.phone.clear();
+      return 'sadhana://auth-callback?code=a';
+    };
+    await store.signIn();
+    expect(store.getState()).toMatchObject({ busy: false, problem: MESSAGES.notFinished });
   });
 
   test('without internet the browser never opens', async () => {
@@ -201,8 +218,10 @@ describe('signing in', () => {
   test('an address nobody waits for is ignored, signed out and signed in', async () => {
     const world = createWorld();
     const app = world.startApp();
-    await app.store.receive('sadhana://auth-callback?code=stranger');
-    expect(app.store.getState()).toMatchObject({ step: 'signIn', busy: false, problem: null });
+    for (const query of ['code=stranger', 'error=access_denied', '']) {
+      await app.store.receive(`sadhana://auth-callback?${query}`);
+      expect(app.store.getState()).toMatchObject({ step: 'signIn', busy: false, problem: null });
+    }
     await join(app);
     const before = world.phone.get('session');
     const asked = world.net.requests.length;
@@ -234,6 +253,32 @@ describe('the session', () => {
     await later.store.signIn();
     expect(later.store.getState().step).toBe('ready');
     expect(later.opened.cards!.getCard(TODAY).rounds).toBe(16);
+  });
+
+  test.each(['before', 'after'])('a sign-out that is still going on does not spoil the next sign-in, when it ends %s the account is chosen', async (order) => {
+    const world = createWorld();
+    await join(world.startApp());
+    world.phone.set('session', JSON.stringify({ ...JSON.parse(world.phone.get('session')!), expires_at: 1000 }));
+    let answered = () => {};
+    world.net.renewing = new Promise((resolve) => (answered = resolve));
+    const app = world.startApp();
+    // The app stops waiting for the server after three seconds, the library does not.
+    await app.store.signOut();
+    app.as(GOVINDA);
+    const agree = app.browser.answer;
+    app.browser.answer = async (page) => {
+      if (order === 'before') answered();
+      await settled();
+      return agree(page);
+    };
+    const next = app.store.signIn();
+    await settled();
+    await settled();
+    answered();
+    await next;
+    await settled();
+    expect(app.store.getState()).toEqual({ step: 'start', account: GOVINDA });
+    expect(JSON.parse(world.phone.get('session')!).user.id).toBe(GOVINDA);
   });
 
   test('an unreadable session counts as signed out', () => {
@@ -366,7 +411,7 @@ describe('the start', () => {
     await app.store.signIn();
     app.store.keepAnswers(ANANDA, { ...answers, photo: 'abc' });
     world.net.online = false;
-    expect(await app.store.finishStart(answers)).toBe(MESSAGES.offline);
+    expect(await app.store.finishStart({ ...answers, photo: 'abc' })).toBe(MESSAGES.offline);
     expect(app.store.getState().step).toBe('start');
     world.net.online = true;
     const again = world.startApp();
@@ -386,6 +431,44 @@ describe('the start', () => {
     expect(await app.store.finishStart(answers)).toBe(MESSAGES.wrongDate);
     world.clock.server = undefined;
     expect(await app.store.finishStart(answers)).toBeNull();
+  });
+
+  test.each([
+    ['ahead', new Date(2027, 2, 1, 20, 0), TODAY],
+    ['far behind', new Date(1999, 5, 1, 20, 0), '2000-01-01'],
+  ])('a phone whose date was once %s can finish it, with the goal it had', async (_, wrong, startsOn) => {
+    const world = createWorld();
+    const { now } = world.clock;
+    world.clock.now = wrong;
+    openCards(world.db, () => world.clock.now).setGoal(4);
+    world.clock.now = now;
+    openCards(world.db, () => now).updateCard(TODAY, { rounds: 5 });
+    const app = world.startApp();
+    await app.store.signIn();
+    const start = app.store.startAnswers(ANANDA);
+    expect(start.goal).toBe(4);
+    expect(await app.store.finishStart({ ...start, name: 'Ananda' })).toBeNull();
+    expect(app.opened.cards!.getCard(TODAY)).toMatchObject({ rounds: 5, malaGoal: 4 });
+    expect(app.opened.cards!.getGoal(TODAY)).toBe(4);
+    expect(world.people.get(ANANDA)!.goals[0]).toEqual({ starts_on: startsOn, goal: 4 });
+  });
+
+  test.each(['at once', 'after a restart'])('when the answer of the server is lost, the chosen goal still counts for the card of today, %s', async (when) => {
+    const world = createWorld();
+    const cards = openCards(world.db, () => world.clock.now);
+    cards.setGoal(18);
+    cards.updateCard(TODAY, { rounds: 5 });
+    let app = world.startApp();
+    await app.store.signIn();
+    world.net.loseAnswer = true;
+    expect(await app.store.finishStart({ ...answers, goal: 4 })).toBe(MESSAGES.offline);
+    if (when === 'at once') expect(await app.store.finishStart({ ...answers, goal: 4 })).toBeNull();
+    else {
+      app = world.startApp();
+      await settled();
+    }
+    expect(app.store.getState().step).toBe('ready');
+    expect(app.opened.cards!.getCard(TODAY)).toMatchObject({ rounds: 5, malaGoal: 4 });
   });
 
   test('an account that the server had already made is opened, not made twice', async () => {

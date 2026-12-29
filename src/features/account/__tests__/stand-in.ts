@@ -22,7 +22,8 @@ export function createWorld() {
   // The server has its own clock when a test sets one.
   const clock: { now: Date; server?: Date } = { now: new Date(2026, 11, 29, 20, 0) };
   const auth = createStandInAuth(() => Date.now());
-  const net = { online: true, broken: false, requests: [] as string[] };
+  // loseAnswer: the server does its work, but the phone never hears of it. renewing: a renewal of the session waits for this.
+  const net = { online: true, broken: false, loseAnswer: false, renewing: null as Promise<void> | null, requests: [] as string[] };
   const people = new Map<string, { profile: Row; goals: Row[]; photo: string | null }>();
   const db = openNodeDb();
   prepareDatabase(db);
@@ -36,6 +37,7 @@ export function createWorld() {
     const headers = new Headers(init.headers);
     const token = headers.get('authorization')?.replace('Bearer ', '') ?? null;
     const body = init.body ? JSON.parse(String(init.body)) : {};
+    if (url.searchParams.get('grant_type') === 'refresh_token') await net.renewing;
     const answer = auth.handle({ method: init.method ?? 'GET', path: url.pathname, query: url.searchParams, body, token });
     if (answer) return new Response(answer.body ? JSON.stringify(answer.body) : null, { status: answer.status, headers: { 'content-type': 'application/json' } });
     const user = auth.whoIs(token);
@@ -50,11 +52,13 @@ export function createWorld() {
       const today = sadhanaDay(clock.server ?? clock.now);
       const past = body.p_past_goals as { starts_on: string }[];
       if (past.some(({ starts_on }) => starts_on > today)) return reply({ code: 'P0001', message: 'date_in_future' }, 400);
+      if (past.some(({ starts_on }) => starts_on < '2000-01-01')) return reply({ code: '23514', message: 'violates check constraint' }, 400);
       people.set(user, {
         profile: { display_name: body.p_name, temple_or_city: body.p_temple_or_city, role: body.p_role },
         goals: [...past.filter(({ starts_on }) => starts_on !== today), { starts_on: today, goal: body.p_goal }],
         photo: body.p_photo,
       });
+      if (net.loseAnswer) throw new TypeError('Network request failed');
       return reply(null, 204);
     }
     throw new Error(`The stand-in does not know ${url.pathname}.`);
