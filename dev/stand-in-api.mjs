@@ -20,13 +20,27 @@ const as = (db, user, work) =>
 // The real server never sends more rows than this in one answer, whatever was asked for.
 const MOST_ROWS = 1000;
 
+// What the database knows about a function: which of its values are lists, and whether it answers with rows.
+async function describe(db, rpc) {
+  const { rows } = await db.query(
+    `select proretset as "isTable", array(select proargnames[place] from unnest(proargtypes::oid[]) with ordinality as given (type, place) join pg_type on pg_type.oid = given.type where typcategory = 'A') as lists
+     from pg_proc where pronamespace = 'public'::regnamespace and proname = $1`,
+    [rpc],
+  );
+  return rows[0];
+}
+
 // Answers with the body, and for tables with the header that says which rows of how many these are.
 async function data(db, method, path, query, body, user) {
   const [, , , place, rpc] = path.split('/');
   if (place === 'rpc') {
+    const { isTable, lists } = await describe(db, rpc);
     const keys = Object.keys(body);
-    const values = keys.map((key) => (body[key] !== null && typeof body[key] === 'object' ? JSON.stringify(body[key]) : body[key]));
-    return as(db, user, (run) => run.query(`select public.${name(rpc)}(${keys.map((key, index) => `${name(key)} => $${index + 1}`).join(', ')}) as value`, values)).then(({ rows }) => ({ body: rows[0].value || undefined }));
+    const values = keys.map((key) => (body[key] !== null && typeof body[key] === 'object' && !lists.includes(key) ? JSON.stringify(body[key]) : body[key]));
+    const call = `public.${name(rpc)}(${keys.map((key, index) => `${name(key)} => $${index + 1}`).join(', ')})`;
+    const { rows } = await as(db, user, (run) => run.query(isTable ? `select coalesce(json_agg(found), '[]') as value from ${call} found` : `select ${call} as value`, values));
+    // A function that answers nothing gives an empty text.
+    return { body: rows[0].value === '' ? undefined : rows[0].value };
   }
   // The database writes the JSON itself, so dates look the same as from the real server.
   const columns = query.get('select').split(',').map((column) => name(column.trim())).join(', ');
