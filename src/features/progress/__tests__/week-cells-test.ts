@@ -43,7 +43,7 @@ test('a seva without a time is not an empty one', () => {
 
 test('every kind of day has its own mark and its own words', () => {
   const day = (rounds: number | null) => ({ rounds, malaGoal: 16 });
-  expect([undefined, day(null), day(0), day(1), day(15), day(16), day(17)].map(dayState)).toEqual(['empty', 'empty', 'zero', 'below', 'below', 'met', 'extra']);
+  expect([undefined, day(null), day(0), day(1), day(15), day(16), day(17)].map(dayState)).toEqual(['empty', 'empty', 'zero', 'below', 'below', 'met', 'met']);
   expect([undefined, day(null), day(0), day(16)].map((one) => sayDayRounds(one, false))).toEqual(['rounds not filled in', 'rounds not filled in', '0 of 16 rounds, goal not met', '16 of 16 rounds, goal met']);
   expect([undefined, day(null), day(0), day(4), day(16)].map((one) => sayDayRounds(one, true))).toEqual(['rounds not filled in', 'rounds not filled in', '0 of 16 rounds so far', '4 of 16 rounds so far', '16 of 16 rounds, goal met']);
 });

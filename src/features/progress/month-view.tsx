@@ -17,7 +17,6 @@ import type { PeriodProps } from './types';
 
 const LEGEND: { state: DayState; text: string }[] = [
   { state: 'met', text: 'Goal met' },
-  { state: 'extra', text: 'Extra rounds' },
   { state: 'below', text: 'Below goal' },
   { state: 'zero', text: '0 rounds' },
 ];

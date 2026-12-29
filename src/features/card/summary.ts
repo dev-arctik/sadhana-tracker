@@ -52,13 +52,12 @@ export const sayPhoneWaste = (minutes: number | null) => (minutes === null ? nul
 export const goalMet = ({ rounds, malaGoal }: DayRounds) => rounds !== null && rounds >= malaGoal;
 
 // How a day looks in the week and month views. A day without a card is empty too.
-export type DayState = 'empty' | 'zero' | 'below' | 'met' | 'extra';
+export type DayState = 'empty' | 'zero' | 'below' | 'met';
 
 export function dayState(day: DayRounds | undefined): DayState {
   if (!day || day.rounds === null) return 'empty';
   if (day.rounds === 0) return 'zero';
-  if (!goalMet(day)) return 'below';
-  return day.rounds > day.malaGoal ? 'extra' : 'met';
+  return goalMet(day) ? 'met' : 'below';
 }
 
 // What the screen reader says about the rounds of a day.

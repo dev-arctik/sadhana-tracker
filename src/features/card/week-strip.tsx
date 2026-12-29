@@ -1,10 +1,10 @@
 // src/features/card/week-strip.tsx
 // The last seven days in a row: a tick when the goal was reached, a dot when there were fewer rounds, and nothing when the day was not filled in. Touching an earlier day opens it.
 import { StyleSheet, View } from 'react-native';
-import { Icon, Text, TouchableRipple, useTheme } from 'react-native-paper';
+import { Icon, Text, TouchableRipple } from 'react-native-paper';
 
 import { addDays, longDate, shortWeekday } from '@/lib/dates';
-import { radius, space } from '@/ui/theme';
+import { radius, space, useAppTheme } from '@/ui/theme';
 
 import { openDay } from './open-day';
 import { goalMet, sayDayRounds } from './summary';
@@ -12,7 +12,7 @@ import type { DayRounds } from './types';
 import { useAllRounds } from './use-card';
 
 function WeekDay({ day, today, rounds }: { day: string; today: string; rounds?: DayRounds }) {
-  const { colors } = useTheme();
+  const { colors } = useAppTheme();
   const isFilled = rounds !== undefined && rounds.rounds !== null;
   const met = rounds !== undefined && goalMet(rounds);
   const isToday = day === today;
@@ -27,8 +27,8 @@ function WeekDay({ day, today, rounds }: { day: string; today: string; rounds?: 
       style={styles.touch}>
       <View style={styles.day}>
         <Text variant="labelMedium" maxFontSizeMultiplier={1.4} style={{ color: colors.onSurfaceVariant }}>{shortWeekday(day)}</Text>
-        <View style={[styles.mark, met && { backgroundColor: colors.primary }, !met && isToday && { borderWidth: 2, borderColor: colors.outline }]}>
-          {met && <Icon source="check" size={18} color={colors.onPrimary} />}
+        <View style={[styles.mark, met && { borderWidth: 1.5, borderColor: colors.tertiary, backgroundColor: colors.goalMet }, !met && isToday && { borderWidth: 2, borderColor: colors.outline }]}>
+          {met && <Icon source="check" size={18} color={colors.onGoalMet} />}
           {!met && !isToday && isFilled && <View style={[styles.dot, { backgroundColor: colors.outline }]} />}
         </View>
       </View>
