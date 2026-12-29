@@ -38,14 +38,15 @@ create table public.friend_visibility (
 
 create table public.mala_goals (
   owner_id  uuid not null references public.profiles (id) on delete cascade,
-  starts_on date not null,
+  starts_on date not null check (starts_on between '2000-01-01' and '2100-01-01'),
   goal      smallint not null check (goal between 1 and 200),
   primary key (owner_id, starts_on)
 );
 
 create table public.daily_cards (
   owner_id            uuid not null references public.profiles (id) on delete cascade,
-  card_date           date not null,
+  -- The streak calculates with this date, also in the search of other people. A date at the edge of what Postgres knows would make their search fail.
+  card_date           date not null check (card_date between '2000-01-01' and '2100-01-01'),
   mala_goal           smallint not null check (mala_goal between 1 and 200),
   rounds              smallint check (rounds between 0 and 500),
   wake_time           time,

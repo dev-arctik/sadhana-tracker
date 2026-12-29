@@ -49,6 +49,13 @@ select matches(tests.save(card::jsonb), '^refused', 'refused: ' || left(card, 60
   (select jsonb_build_object('reading', jsonb_agg('{"minutes": 1}'::jsonb))::text from generate_series(1, 21)), format('{"hearing": [{"minutes": 5, "notes": "%s"}]}', repeat('a', 2001))]) card;
 select is(tests.sees('devotee', format('select description from public.seva_entries where card_date = %L', tests.day())), '(Kitchen)', 'after a refusal the card is as it was');
 
+select matches(tests.does('devotee', format('insert into public.daily_cards (owner_id, card_date, mala_goal, rounds, edited_at) values (%L, %L, 1, 1, now())', tests.id('devotee'), day)), '^refused', 'a card cannot have the date ' || day)
+  from unnest(array['4714-11-24 BC', '-infinity', 'infinity', '1999-12-31', '2100-01-02']) day;
+select matches(tests.sees('devotee', $$select public.save_card('4714-11-24 BC', now(), '{"rounds": 200}')$$), '^refused', 'nor through save_card');
+select matches(tests.does('devotee', format('insert into public.mala_goals (owner_id, starts_on, goal) values (%L, %L, 1)', tests.id('devotee'), day)), '^refused', 'a goal cannot start on ' || day)
+  from unnest(array['4714-11-24 BC', '-infinity', 'infinity']) day;
+select is(tests.sees('stranger', $$select mala_streak from public.search_people('damo')$$), '(0)', 'and the search of other people still works');
+
 -- Goals.
 select is(tests.sees('devotee', format('select public.set_mala_goal(4::smallint, %L)', tests.day())), '("")', 'the goal can be changed');
 select is(tests.sees('devotee', 'select mala_goal from public.daily_cards order by card_date'), '(16) (4)', 'it counts from that day on, old cards keep theirs');
