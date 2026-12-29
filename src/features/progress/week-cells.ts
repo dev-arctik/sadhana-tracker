@@ -1,29 +1,21 @@
 // src/features/progress/week-cells.ts
 // What the week table shows for one day below the rounds, in the short form that fits a narrow column, and in full for the screen reader.
 import { sayMinutes, total } from '@/features/card/summary';
-import { sayTime, splitTime } from '@/features/card/times';
+import { type Half, sayTime, splitTime } from '@/features/card/times';
 import type { Card } from '@/features/card/types';
 
-export type WeekCell = { name: string; short: string; spoken: string } | { name: string; short: null; spoken: null };
-
-// Whole hours are marked with h, everything else is in minutes, as the line below the table explains.
-const shortMinutes = (minutes: number) => (minutes > 0 && minutes % 60 === 0 ? `${minutes / 60} h` : String(minutes));
-
-function shortTime(time: string, is24: boolean) {
-  const { hour, minute } = splitTime(time, is24);
-  return `${hour}:${minute}`;
-}
+// half is am or pm, which stands below the time. Without it 12:30 at night and 12:30 at noon would look the same.
+export type WeekCell = { name: string; short: string; half?: Half | null; spoken: string } | { name: string; short: null; spoken: null };
 
 export function weekCells({ reading, hearing, seva, noSeva, wakeTime, sleepTime, phoneWasteMinutes }: Card, is24: boolean): WeekCell[] {
-  const cell = <Value>(name: string, value: Value | null, short: (value: Value) => string, spoken: (value: Value) => string): WeekCell =>
-    value === null ? { name, short: null, spoken: null } : { name, short: short(value), spoken: spoken(value) };
-  const minutes = (name: string, value: number | null) => cell(name, value, shortMinutes, sayMinutes);
-  const time = (name: string, value: string | null) => cell(
-      name,
-      value,
-      (one) => shortTime(one, is24),
-      (one) => sayTime(one, is24),
-    );
+  // Always minutes and never hours, so the numbers of a row can be compared.
+  const minutes = (name: string, value: number | null): WeekCell =>
+    value === null ? { name, short: null, spoken: null } : { name, short: String(value), spoken: sayMinutes(value) };
+  const time = (name: string, value: string | null): WeekCell => {
+    if (value === null) return { name, short: null, spoken: null };
+    const { hour, minute, half } = splitTime(value, is24);
+    return { name, short: `${hour}:${minute}`, half, spoken: sayTime(value, is24) };
+  };
 
   const sevaMinutes = total(seva);
   return [

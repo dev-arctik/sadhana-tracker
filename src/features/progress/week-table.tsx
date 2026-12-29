@@ -20,11 +20,16 @@ const NAMES = ['Rounds', 'Reading', 'Hearing', 'Seva', 'Woke', 'Slept', 'Phone']
 function useSizes(sides: number) {
   const { width, fontScale } = useWindowDimensions();
   const scale = Math.max(1, fontScale);
-  const names = Math.round(60 * scale + 8);
+  // The longest name, "Reading", is 48 wide.
+  const free = width - sides - 52 * scale;
+  // On a normal phone seven days fit. With large text there are fewer, but always whole ones: half a day would show 11:55 as 1:55. The widest time, 04:08, is 34 wide.
+  const shown = Math.min(7, Math.max(1, Math.floor(free / (37 * scale))));
   // Whole pixels only, or the lines of the table get small gaps between the days.
   const wholePixels = (size: number) => Math.floor(size * PixelRatio.get()) / PixelRatio.get();
-  // On a normal phone seven days fit. With large text the days keep a readable width and the table scrolls sideways.
-  return { names, day: wholePixels(Math.max((width - sides - names) / 7, 37 * scale)), head: 40 * scale, row: 42 * scale, mark: 32 * scale };
+  const day = wholePixels(free / shown);
+  const days = day * shown;
+  // The names get what is left, so the lines reach the right edge.
+  return { names: width - sides - days, day, days, head: 40 * scale, row: 42 * scale, mark: 32 * scale };
 }
 
 type Sizes = ReturnType<typeof useSizes>;
@@ -47,11 +52,16 @@ function DayColumn({ day, today, sizes }: { day: string; today: string; sizes: S
         <View style={[styles.cell, line]}>
           <DayMark state={dayState(card)} size={sizes.mark} label={card.rounds === null ? '' : String(card.rounds)} />
         </View>
-        {cells.map(({ name, short }) => (
-          <View key={name} style={[styles.cell, line]}>
-            <Text variant="bodyMedium" numberOfLines={1} >
-              {short}
+        {cells.map((cell) => (
+          <View key={cell.name} style={[styles.cell, line]}>
+            <Text variant="bodyMedium" numberOfLines={1}>
+              {cell.short}
             </Text>
+            {cell.short !== null && cell.half && (
+              <Text variant="labelSmall" style={[styles.half, { color: colors.onSurfaceVariant }]}>
+                {cell.half}
+              </Text>
+            )}
           </View>
         ))}
       </View>
@@ -77,8 +87,8 @@ export function WeekTable({ days, today, sides }: { days: string[]; today: strin
           </View>
         ))}
       </View>
-      {/* When not all days fit, it starts at the latest one. */}
-      <ScrollView ref={scroll} horizontal onContentSizeChange={() => scroll.current?.scrollToEnd({ animated: false })}>
+      {/* When not all days fit, it starts at the latest ones and always stops at whole days. */}
+      <ScrollView ref={scroll} horizontal snapToInterval={sizes.day} decelerationRate="fast" style={{ width: sizes.days, flexGrow: 0 }} onContentSizeChange={() => scroll.current?.scrollToEnd({ animated: false })}>
         {days.map((day) => (
           <DayColumn key={day} day={day} today={today} sizes={sizes} />
         ))}
@@ -94,4 +104,6 @@ const styles = StyleSheet.create({
   head: { textAlign: 'center' },
   today: { fontWeight: '700' },
   cell: { borderTopWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  // Close to its time, so that both fit in the row.
+  half: { lineHeight: 13, marginTop: -2 },
 });
