@@ -7,7 +7,7 @@ import { IconButton, Text, useTheme } from 'react-native-paper';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useIgnoreTapsOnArrival } from './tap-guard';
-import { iconButton, SIDE, space } from './theme';
+import { iconButton, radius, SIDE, space } from './theme';
 
 // A screen opened from a link has nothing behind it, so it goes to the Today tab instead.
 export function goBack() {
@@ -15,9 +15,18 @@ export function goBack() {
   else router.replace('/');
 }
 
-type Props = PropsWithChildren<{ title: string; subtitle?: string; action?: ReactNode; footer?: ReactNode; fullWidth?: boolean }>;
+type Props = PropsWithChildren<{
+  title: string;
+  subtitle?: string;
+  action?: ReactNode;
+  footer?: ReactNode;
+  fullWidth?: boolean;
+  onBack?: () => void;
+  // For one of several steps. A bar next to the arrow shows how far it is, and the title gets a line of its own.
+  step?: { now: number; of: number };
+}>;
 
-export function Page({ title, subtitle, action, footer, fullWidth, children }: Props) {
+export function Page({ title, subtitle, action, footer, fullWidth, onBack = goBack, step, children }: Props) {
   const { colors } = useTheme();
   const { top, bottom } = useSafeAreaInsets();
   useIgnoreTapsOnArrival();
@@ -25,15 +34,30 @@ export function Page({ title, subtitle, action, footer, fullWidth, children }: P
   return (
     <KeyboardAvoidingView behavior="padding" style={[styles.fill, { backgroundColor: colors.background, paddingTop: top }]}>
       <View style={styles.header}>
-        <IconButton icon="arrow-left" size={24} iconColor={colors.onSurface} accessibilityLabel="Back" onPress={goBack} style={iconButton} />
-        <View style={styles.fill}>
-          <Text variant="headlineSmall" accessibilityRole="header">
-            {title}
-          </Text>
-          {subtitle && <Text variant="bodyMedium" style={{ color: colors.onSurfaceVariant }}>{subtitle}</Text>}
-        </View>
+        <IconButton icon="arrow-left" size={24} iconColor={colors.onSurface} accessibilityLabel="Back" onPress={onBack} style={iconButton} />
+        {step ? (
+          <View accessible accessibilityLabel={`Step ${step.now} of ${step.of}`} style={styles.progress}>
+            <View style={[styles.bar, { backgroundColor: colors.surfaceVariant }]}>
+              <View style={[styles.bar, { flex: step.now, backgroundColor: colors.primary }]} />
+              <View style={{ flex: step.of - step.now }} />
+            </View>
+            <Text variant="bodyMedium" style={{ color: colors.onSurfaceVariant }}>{`${step.now} of ${step.of}`}</Text>
+          </View>
+        ) : (
+          <View style={styles.fill}>
+            <Text variant="headlineSmall" accessibilityRole="header">
+              {title}
+            </Text>
+            {subtitle && <Text variant="bodyMedium" style={{ color: colors.onSurfaceVariant }}>{subtitle}</Text>}
+          </View>
+        )}
         {action}
       </View>
+      {step && (
+        <Text variant="headlineMedium" accessibilityRole="header" style={styles.stepTitle}>
+          {title}
+        </Text>
+      )}
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.content, !fullWidth && styles.sides, !footer && { paddingBottom: bottom + space.xl }]}>
         {children}
       </ScrollView>
@@ -46,6 +70,9 @@ const styles = StyleSheet.create({
   fill: { flex: 1 },
   // The icons are smaller than their buttons. With this space the arrow itself starts at the side margin.
   header: { flexDirection: 'row', alignItems: 'center', gap: space.xs, paddingHorizontal: space.xs, paddingTop: space.m, paddingBottom: space.s },
+  progress: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.m, paddingLeft: space.s, paddingRight: space.m },
+  bar: { flex: 1, height: 8, borderRadius: radius.extraSmall, flexDirection: 'row' },
+  stepTitle: { paddingHorizontal: SIDE, paddingBottom: space.s },
   content: { flexGrow: 1, paddingTop: space.s, paddingBottom: space.xl },
   sides: { paddingHorizontal: SIDE, gap: space.group },
   footer: { paddingHorizontal: SIDE, paddingTop: space.m, gap: space.s },

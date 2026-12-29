@@ -2,14 +2,13 @@
 // A page with one Save button at the bottom. It shows what is wrong when saving is refused, and asks before unsaved changes are thrown away.
 import { useNavigation, usePreventRemove } from 'expo-router';
 import { type PropsWithChildren, useEffect, useState } from 'react';
-import { StyleSheet } from 'react-native';
 import { Text, useTheme } from 'react-native-paper';
 
 import { AppButton } from './app-button';
 import { AppWindow } from './app-window';
+import { Note } from './note';
 import { goBack, Page } from './page';
 import { DOUBLE_TAP, ignoreTaps } from './tap-guard';
-import { radius, space } from './theme';
 
 type Props = PropsWithChildren<{
   title: string;
@@ -69,7 +68,7 @@ export function EditPage({ title, subtitle, saveLabel, problem, edit, onSave, ch
           <AppButton look="filled" icon={saved ? 'check' : undefined} label={saved ? 'Saved' : saveLabel} onPress={save} />
         </>
       }>
-      {edit.restored && edit.changed && <Text variant="bodyLarge" style={[styles.note, { backgroundColor: colors.secondaryContainer, color: colors.onSecondaryContainer }]}>{`You had not saved this yet. Touch “${saveLabel}” to keep it.`}</Text>}
+      {edit.restored && edit.changed && <Note text={`You had not saved this yet. Touch “${saveLabel}” to keep it.`} />}
       {children}
       {leave && (
         <AppWindow
@@ -85,7 +84,3 @@ export function EditPage({ title, subtitle, saveLabel, problem, edit, onSave, ch
     </Page>
   );
 }
-
-const styles = StyleSheet.create({
-  note: { borderRadius: radius.medium, paddingHorizontal: space.l, paddingVertical: space.m },
-});

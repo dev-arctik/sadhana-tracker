@@ -1,7 +1,7 @@
 // src/ui/app-button.tsx
 // The app's button with words. It grows with the text size of the phone and is never lower than 48, which Paper's own button does not do.
 import { type StyleProp, StyleSheet, View, type ViewStyle } from 'react-native';
-import { Icon, Text, TouchableRipple, useTheme } from 'react-native-paper';
+import { ActivityIndicator, Icon, Text, TouchableRipple, useTheme } from 'react-native-paper';
 
 import { radius, space, TOUCH } from './theme';
 
@@ -13,17 +13,20 @@ type Props = {
   icon?: string;
   // filled is the one main action of a screen, quiet is for an action that should not draw attention.
   look?: 'filled' | 'text' | 'quiet';
+  // Something is going on. The button shows a turning ring and does nothing until it is done.
+  busy?: boolean;
   style?: StyleProp<ViewStyle>;
 };
 
-export function AppButton({ label, spokenLabel = label, onPress, icon, look = 'text', style }: Props) {
+export function AppButton({ label, spokenLabel = label, onPress, icon, look = 'text', busy = false, style }: Props) {
   const { colors } = useTheme();
   const colour = { filled: colors.onPrimary, text: colors.primary, quiet: colors.onSurfaceVariant }[look];
 
   return (
-    <TouchableRipple borderless accessibilityRole="button" accessibilityLabel={spokenLabel} onPress={onPress} style={[styles.button, look === 'filled' && [styles.filled, { backgroundColor: colors.primary }], style]}>
+    <TouchableRipple borderless accessibilityRole="button" accessibilityLabel={spokenLabel} accessibilityState={{ busy, disabled: busy }} disabled={busy} onPress={onPress} style={[styles.button, look === 'filled' && [styles.filled, { backgroundColor: colors.primary }], style]}>
       <View style={styles.inside}>
-        {icon && <Icon source={icon} size={20} color={colour} />}
+        {busy && <ActivityIndicator size={20} color={colour} />}
+        {icon && !busy && <Icon source={icon} size={20} color={colour} />}
         <Text variant="titleMedium" style={[styles.label, { color: colour }]}>{label}</Text>
       </View>
     </TouchableRipple>

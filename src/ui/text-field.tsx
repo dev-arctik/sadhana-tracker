@@ -12,16 +12,18 @@ import { radius, space } from './theme';
 // The counter would only distract while there is plenty of room.
 const NEARLY_FULL = 0.9;
 
-type Props = Pick<ComponentProps<typeof TextInput>, 'onChangeText' | 'placeholder' | 'multiline' | 'keyboardType' | 'autoCapitalize' | 'autoFocus'> & {
+type Props = Pick<ComponentProps<typeof TextInput>, 'onChangeText' | 'placeholder' | 'multiline' | 'keyboardType' | 'autoCapitalize' | 'autoComplete' | 'autoFocus'> & {
   label: string;
   value: string;
   // The most letters that can be saved.
   max: number;
   // What is wrong with this field. The page writes it above Save, and here the screen reader says it.
   problem?: string | null;
+  // A line under the field that says what it is for.
+  hint?: string;
 };
 
-export function TextField({ label, max, problem, ...input }: Props) {
+export function TextField({ label, max, problem, hint, ...input }: Props) {
   const { colors } = useTheme();
   const count = letters(input.value.trim());
   const isTooLong = count > max;
@@ -34,6 +36,7 @@ export function TextField({ label, max, problem, ...input }: Props) {
       <FieldLabel label={label} wrong={wrong} />
       {/* 0 takes away the library's own limit, so typed text grows with the phone's text size like everything else. */}
       <TextInput mode="outlined" maxFontSizeMultiplier={0} accessibilityLabel={spoken} error={wrong} outlineStyle={styles.outline} style={input.multiline && styles.tall} contentStyle={input.multiline && styles.tallText} {...input} />
+      {hint && <Text variant="bodyMedium" style={{ color: colors.onSurfaceVariant }}>{hint}</Text>}
       {count >= max * NEARLY_FULL && (
         <Text variant="bodyMedium" accessibilityLabel={`${count} of ${max} letters`} style={[styles.counter, { color: isTooLong ? colors.error : colors.onSurfaceVariant }]}>
           {`${count} / ${max}`}
