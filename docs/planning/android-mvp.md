@@ -8,11 +8,11 @@ Product rules and the P and Q lists are in docs/overview.md; technical detail an
 **Type:** Implementation Guide
 **Created:** 2026-12-29
 **Last modified:** 2026-12-29
-**Status:** In progress. Phases 2 and 3 are built, Phase 0 is partly done, and the rest is not started. Phase 1 (sign-in) is next. Checked against commit `9a7f17e`.
+**Status:** In progress. Phases 2 and 3 are built. Phase 1 (sign-in) is built and being tested. Phase 4 (sync) is being built. Phase 0 is partly done, and Phases 5 to 9 have not begun. Checked against commit `9cf62ac`.
 
 ## Goal
 
-A first version that a small group can use on real phones: record daily sadhana offline, keep a mala streak, share with mentors and a counsellor, and receive updates from GitHub Releases. See the [overview](../overview.md) and the [technical overview](../tech-overview.md).
+A first version that a small group can use on real phones: record daily sadhana offline, keep a mala streak, share with mentors and a counsellor, and receive updates from GitHub Releases. See the [overview](../overview.md) and the [technical overview](../tech-overview.md). The code of Phase 1 and the server database are on the branch `claude/phase-1-sign-in`.
 
 The phases are a **Proposed** plan. Each phase ends with a check on an Android phone. The checks recorded so far used a virtual phone (a phone simulated on a computer, Android 15), not a real one. There are no calendar estimates.
 
@@ -37,13 +37,13 @@ Each phase needs these answers first. "Confirm" means a yes or no on a proposal;
 | 2 | P17 (empty and zero), P19 (starting goal), P20 (times that are refused), P21 (entries need a time) | Q1 (marks or raw values); Q6 (seva) |
 | 3 | P5 (week and month views), P12 (goal change), T4 | |
 | 4 | T7 (sync and conflict rule), T8 (time zone), T19 (cards on a phone and accounts) | |
-| 5 | P3 (counsellor swap), P4 (removing links), P22 and T22 (line when a request is declined or a link ends), T23 (streak in search) | Q5 (ask again, block; there is a suggested answer) |
+| 5 | P3 (counsellor swap), P4 (removing links), P22 and T22 (line when a request is declined or a link ends), T23 (streak in search), T24 (requests to hidden people) | Q5 (ask again, block; there is a suggested answer) |
 | 6 | P5 (comments and replies), P14 (who may delete), T21 (conversations), P23 (order of "My devotees") | |
 | 7 | P2, P8, P9 | Q9 (no streak checkbox; to be used). Q3 is answered |
 | 8 | P5 and P15 (reminder, no push), T12 | |
 | 9 | T13 (backups), T16 (developer verification) | Q8 (who pays) |
 
-**Phases 2 and 3 are already built with proposed answers:** P17, P19, P20, P21, Q1, Q6 and the details of P10 and P11 (Phase 2), and the week and month views of P5, P12 and T4 (Phase 3). They still need the owner's yes before real people record real data.
+**Phases 1, 2 and 3 are already built with proposed answers:** P18, T2, T3, T18, T19 and T20 (Phase 1), P17, P19, P20, P21, Q1, Q6 and the details of P10 and P11 (Phase 2), and the week and month views of P5, P12 and T4 (Phase 3). They still need the owner's yes before real people record real data.
 
 P6, P7, P10, P11 and P14 are decided (2026-12-29). The small details still Proposed can be settled during their phase and do not block it: Phase 2, P10 (own time zone; date shown and changeable) and P11 (noon rule); Phase 3, P6 (no time limit on missed days); Phase 6, P14 (who may delete a comment; the writer losing access when the link ends).
 
@@ -60,18 +60,20 @@ P6, P7, P10, P11 and P14 are decided (2026-12-29). The small details still Propo
 
 ### Phase 1: Sign-in and set-up
 
-- **Status:** Not started.
+- **Status:** Built, being tested. Google's own sign-in page has not been tried, and no hosted Supabase project exists yet.
 - **Goal:** a person signs in and has a profile.
-- **Build:** Google sign-in through Supabase (Decided), by the method confirmed for P18; then three steps (Decided, D1 and D2): (1) name, with an optional photo and "Temple or city (optional)", and a line saying who can see them; (2) role; (3) daily goal, with a sentence that anyone with an account can see the streak, and then the first card opens. "What others see" is not part of the start. Also: all database tables, row rules and grants from the first migration, with their tests. Functions for set-up (`create_profile`, `change_role`), for the photo (`set_my_photo`, `photos_of`) and `delete_my_account`, so its permissions are checked early. Other functions arrive with the phase that uses them.
-- **What the app must do (Proposed, to be used, T18 to T20):**
-  - Give the cards, goals and unsaved drafts already on the phone (today: phones used for testing) to the first account that signs in there. A second account on that phone gets its own empty set.
-  - For a new account, send the phone's goals with `create_profile`, before any card, and then mark them as sent.
-  - For an account that already has a profile, do not send the phone's goals.
-  - Send only the cards that belong to the signed-in account.
-  - Make the photo small (well below 100 KB), encode it again so no camera or location details stay in it, and save it after `create_profile`. Never take the Google photo by itself.
-  - Say clearly when the phone's date is wrong and the start cannot finish ([Known limits, item a](../tech-overview.md#known-limits-of-the-draft)).
-- **Done when:** on a phone, a new person signs in with Google, goes through the three steps, lands on the first card, closes the app, and is still signed in. On a phone that already had cards before sign-in existed, a new account still has them, each with the goal it had. A second account on that phone sees none of them.
-- **Automatic tests:** pgTAP tests for every table, including signed-out callers; `create_profile` with past goals and with a goal dated after today; photo size, type and who may read it; `delete_my_account` on a real Supabase project; the take-over of cards and goals from the phone; a second account on the same phone; an account that already has a profile.
+- **Built:** Google sign-in through Supabase (Decided), through the phone's browser (P18, in use); then three steps (Decided, D1 and D2): (1) name, with an optional photo and "Temple or city (optional)", and a line saying who can see them; (2) role; (3) daily goal, with a sentence that anyone with an account can see the streak, and then the first card opens. "What others see" is not part of the start. Settings shows the account and "Sign out". The server database holds all tables, row rules (who may read and write what), grants and functions from the first migration (database change script), with their tests.
+- **What the app does (Proposed, in use, T18 to T20):**
+  - Cards, goals and unsaved drafts already on the phone go to the first account that gets in there, new or existing. Each other account on that phone gets its own set.
+  - For a new account, it sends the profile, the photo and the phone's goals in one call, `create_profile`, so there is never half an account.
+  - An account that exists already is opened without the start. Its goals come from the server, and the old cards keep the goal they had.
+  - It makes the photo small (a square JPEG of at most 512 dots a side and 100 KB) and draws it again, so no camera or location details stay in it.
+  - A phone whose date was once wrong can finish the start, because goals dated in the future or before 2000 are left out or moved. If the date is ahead now, the app can say so.
+  - An unknown address goes back to the screen that was open, so typed text is not lost. When the app was closed, the first open screen appears: Today, the start or the sign-in.
+  - Without the two Supabase settings it works on the phone alone, without sign-in.
+- **Not part of it:** changing name, photo, role or temple or city later, "What others see", and a delete account button. Sending cards is Phase 4.
+- **Done when:** on a phone, a new person signs in with Google, goes through the three steps, lands on the first card, closes the app, and is still signed in. On a phone that already had cards before sign-in existed, the account still has them, each with the goal it had. A second account on that phone sees none of them. Not yet shown with Google and a hosted project.
+- **Automatic tests:** unit tests for the sign-in, the start and the separate sets of cards; pgTAP (database test) files for the server database, `delete_my_account` included. They pass on the temporary Supabase that GitHub starts, not yet on a hosted project.
 - **Depends on:** Phases 0 and 2.
 
 ### Phase 2: Daily card, offline
@@ -85,7 +87,7 @@ P6, P7, P10, P11 and P14 are decided (2026-12-29). The small details still Propo
 
 ### Phase 3: Streak, goal change and views
 
-- **Status:** Built, and checked on a virtual phone only. The streak shows on Today and Progress, and Progress has a week view and a month view. The 33 shared streak cases pass on the phone and on the draft database function.
+- **Status:** Built, and checked on a virtual phone only. The streak shows on Today and Progress, and Progress has a week view and a month view. The shared streak cases (35 now) pass on the phone and on the server database function.
 - **Goal:** the streak and history are correct.
 - **Build:** streak calculation on the phone; week and month views, with the app's own calendar. Goal change in settings was already done (Phase 2).
 - **Done when:** on a phone, meeting the goal raises the streak, a missed day breaks it, filling that day repairs it, and a new goal affects today and later only.
@@ -94,18 +96,18 @@ P6, P7, P10, P11 and P14 are decided (2026-12-29). The small details still Propo
 
 ### Phase 4: Sync and conflicts
 
-- **Status:** Not started.
+- **Status:** Being built.
 - **Goal:** cards reach the server safely.
-- **Build:** sync in the order goals, cards, fetch; retries; the conflict rule; errors shown on the card; only the signed-in account's cards are sent (Proposed, to be used, T19). Before writing it, read [Known limits of the draft](../tech-overview.md#known-limits-of-the-draft), items a, c, d, e and k.
+- **Build (Proposed, to be used, being built):** sync in this order: fetch goals, send own unsent goals, send cards, fetch cards. Retries; the conflict rule; errors shown on the card; only the signed-in account's cards are sent; the [goal rule](../tech-overview.md#goals-between-phones-and-server), on the server and on the phone. Signing out then removes the cards from the phone once everything is sent, and warns first if something is not. Read [Known limits](../tech-overview.md#known-limits), items a, c, d and k.
 - **Done when:** cards made in aeroplane mode appear on the server after reconnecting; the same day edited on two phones (or a phone and an emulator) ends with the later card on both.
-- **Automatic tests:** `save_card` returning false for an older edit; a future `edited_at`; slow phone clock; a waiting card not overwritten by a fetch; a bad card not retried forever; goals sent before cards.
+- **Automatic tests:** `save_card` keeping the newer card when an older edit arrives; a future `edited_at`; slow phone clock; a waiting card not overwritten by a fetch; a bad card not retried forever; goals sent before cards; goal changes on two or three phones; sign out with unsent cards.
 - **Depends on:** Phases 1, 2 and 3.
 
 ### Phase 5: Links
 
 - **Status:** Not started.
 - **Goal:** connect devotees with mentors and a counsellor.
-- **Build:** a simple find-by-name to pick the person (using `search_people`, which also gives the streak, T23); an offer on Today to find a guide, which can be closed with "Not now" (Decided, D2); a profile with a large photo and the temple or city line (Decided, D1); request, accept, decline, cancel, end; change counsellor; one quiet line in People when a request is declined or a link ends (P22 and T22, to be used, not confirmed). The phone remembers which lines were already seen. Before writing it, read [Known limits of the draft](../tech-overview.md#known-limits-of-the-draft), items h and j.
+- **Build:** a simple find-by-name to pick the person (using `search_people`, which also gives the streak, T23); an offer on Today to find a guide, which can be closed with "Not now" (Decided, D2); a profile with a large photo and the temple or city line (Decided, D1); request, accept, decline, cancel, end; change counsellor; one quiet line in People when a request is declined or a link ends (P22 and T22, to be used, not confirmed). The phone remembers which lines were already seen. A request to a hidden person always just waits, so it tells nothing about them (Proposed, to be used, T24, being built). Before writing it, read [Known limits](../tech-overview.md#known-limits), items h and j.
 - **Done when:** on two phones, each side can send a request and the other accepts; a second counsellor is refused; a counsellor swap works in one step.
 - **Automatic tests:** `request_link`, `answer_link`, `end_link`, `my_links` including closed links and the 30 days, role rules, `change_role`, and two requests at the same moment.
 - **Depends on:** Phase 1.
@@ -114,7 +116,7 @@ P6, P7, P10, P11 and P14 are decided (2026-12-29). The small details still Propo
 
 - **Status:** Not started.
 - **Goal:** a mentor or counsellor can review a devotee.
-- **Build:** list of devotees, in one fixed order: new comments first, then the longest time without a card, then the name (P23, suggested, not confirmed); week view of a devotee; comments and the devotee's replies, with a mark on new ones (Proposed, to be used, T21, using `new_comments`). The draft has no function yet that gives the last card day of all devotees, so it is added in this phase.
+- **Build:** list of devotees, in one fixed order: new comments first, then the longest time without a card, then the name (P23, suggested, not confirmed); week view of a devotee; comments and the devotee's replies, with a mark on new ones (Proposed, to be used, T21, using `new_comments`). The server database has no function yet that gives the last card day of all devotees, so it is added in this phase.
 - **Done when:** on two phones, the mentor sees the devotee's days including older ones, cannot change them, and writes a comment. The devotee sees it marked as new and replies, and the mentor sees the reply. After the link ends, the mentor sees nothing and the devotee cannot reply.
 - **Automatic tests:** helper read access; mentor cannot edit; comments and replies are hidden from another mentor; the owner cannot start a conversation; deleting; read marks.
 - **Depends on:** Phases 4 and 5.
@@ -123,7 +125,7 @@ P6, P7, P10, P11 and P14 are decided (2026-12-29). The small details still Propo
 
 - **Status:** Not started.
 - **Goal:** friends see exactly what was ticked.
-- **Build:** the six checkboxes and the visibility switch (the "What others see" screen, reached from Settings only, D2), with no checkbox for the streak (Proposed, to be used, Q9); the full search screen; the friend profile. Before writing it, read [Known limits of the draft](../tech-overview.md#known-limits-of-the-draft), item j.
+- **Build:** the six checkboxes and the visibility switch (the "What others see" screen, reached from Settings only, D2), with no checkbox for the streak (Proposed, to be used, Q9); the full search screen; the friend profile. Before writing it, read [Known limits](../tech-overview.md#known-limits), item j.
 - **Done when:** on two phones, ticking and unticking changes what the other sees, and turning visibility off leaves only the name.
 - **Automatic tests:** `friend_profile` returns only ticked keys; 7-day limit; a visible profile always has the streak; hidden person in `search_people` and `photos_of`.
 - **Depends on:** Phases 4 and 5.
@@ -132,7 +134,7 @@ P6, P7, P10, P11 and P14 are decided (2026-12-29). The small details still Propo
 
 - **Status:** Not started.
 - **Goal:** the everyday extras.
-- **Build:** evening reminder, offered on Today on the day after the start and not during the start (Decided, D2); update notice from `latest.json`; settings; delete account button; sign out with warning, which removes only the signed-in account's cards from the phone (Proposed, to be used, T19). The very first version given to users must already read `minVersionCode`, so nothing goes to users before this phase is done.
+- **Build:** evening reminder, offered on Today on the day after the start and not during the start (Decided, D2); update notice from `latest.json`; settings; delete account button. Signing out exists since Phase 1. The very first version given to users must already read `minVersionCode`, so nothing goes to users before this phase is done.
 - **Done when:** on a phone, the reminder is offered on Today on the day after the start, a reminder appears for an empty card and not for a filled one; an older installed version shows the update notice; deleting a test account removes its data.
 - **Automatic tests:** version comparison; reminder scheduling logic; deletion removes all rows.
 - **Depends on:** Phases 0 to 7.
@@ -148,22 +150,26 @@ P6, P7, P10, P11 and P14 are decided (2026-12-29). The small details still Propo
 
 ## Folder structure (Proposed, T15)
 
-What exists today (tests sit in `__tests__` folders beside the code):
+What exists today on the Phase 1 branch (tests sit in `__tests__` folders beside the code, and the database tests in `supabase/tests/`):
 
 ```
 src/
   app/              screens (expo-router), with (tabs)/ and day/[date]/
   features/
+    account/
     card/
     progress/
     streak/
-  lib/
+  lib/              dates, the Supabase connection and other small helpers
     db/             SQLite
-    dates.ts
-    use-24-hour.ts
-    use-today.ts
   ui/               shared screen parts
 shared/             test cases used by both the phone and the server
+supabase/
+  config.jsonc
+  migrations/
+  tests/            pgTAP files
+dev/                stand-in for Supabase and the database test runner, not part of the app
+plugins/            build settings for the Android app
 .github/workflows/
   check.yml
 docs/
@@ -175,6 +181,7 @@ The full planned layout:
 src/
   app/              screens (expo-router)
   features/
+    account/
     card/
     streak/
     links/
@@ -186,12 +193,14 @@ src/
   lib/
     db/             SQLite
     sync/
-    supabase/
   ui/               shared screen parts
 shared/             test cases used by both the phone and the server
 supabase/
+  config.jsonc
   migrations/
   tests/            pgTAP files
+dev/
+plugins/
 .github/workflows/
 docs/
 ```
@@ -202,7 +211,7 @@ Streak and date logic are plain functions with unit tests. The phone and the ser
 
 | Level | What | When |
 |-------|------|------|
-| 1 | pgTAP database tests in CI | Every change |
+| 1 | pgTAP database tests, in CI (automatic checks on GitHub). In use | Every change |
 | 2 | A few calls through the real supabase-js client with two test users | With level 1 where a test project is available, and before a release |
 | 3 | By hand on two phones | Before each release that touches sharing |
 
@@ -232,7 +241,7 @@ Named cases that must be covered:
 | Risk | What to do |
 |------|------------|
 | Signing key lost: no updates ever | Two backups in separate places, password in a password manager |
-| Cards already on a phone get the wrong goal on the server, so "goal met" changes on old days | The app sends the goal history with `create_profile` (T18). Two cases stay ([Known limits, items e and k](../tech-overview.md#known-limits-of-the-draft)) |
+| Phone and server keep different goals for a day, so "goal met" differs | Build the [goal rule](../tech-overview.md#goals-between-phones-and-server) on both sides in Phase 4 and test it with several phones |
 | A privacy rule is wrong | Tests from the first migration; hand checks before release; remove default function rights in every new migration |
 | Data lost (free plan has no backups) | Nightly dump and practised restore before real users |
 | Free project paused when unused | Watch for the warning; a paused project can be restored for up to 1 year |
@@ -245,7 +254,7 @@ Untested points are listed under [Not verified](../tech-overview.md#not-verified
 
 ## Proposed and Open
 
-**Proposed:** this phase plan (except the build order), the folder structure (T15), the testing levels (T14), every P and T item named in the table "Before a phase starts", and the remaining details of P6, P10, P11 and P14 listed under that table. T18 to T23 and the suggested answers to P14 (who may delete), P22 and Q9 are to be used: chosen for building, not confirmed.
+**Proposed:** this phase plan (except the build order), the folder structure (T15), the testing levels (T14), every P and T item named in the table "Before a phase starts", and the remaining details of P6, P10, P11 and P14 listed under that table. T21 to T24 and the suggested answers to P14 (who may delete), P22 and Q9 are to be used: chosen for building, not confirmed.
 
 **In use** (built as proposed, waiting for the owner's yes): see the notes in the [overview](../overview.md#proposed) and the [technical overview](../tech-overview.md#proposed-and-open).
 

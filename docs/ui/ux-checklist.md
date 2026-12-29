@@ -16,7 +16,7 @@ From the first review, plus the size check that followed it. S = standard (a pub
 - Contrast: text 4.5:1, needed shapes 3:1, never colour alone (S: WCAG 1.4.1, 1.4.3, 1.4.11). Light and dark.
 - Large text: nothing lost at 200% on a 360-wide phone (S: WCAG 1.4.4).
 - Screen reader: clear names, right order, changes spoken, page behind a window hidden (S: WCAG 4.1.2, 2.4.3, 4.1.3).
-- Forms: say what is needed; errors say how to fix it, and sit at the field (S: WCAG 3.3.1 to 3.3.3).
+- Forms: say what is needed. An error says in words what is wrong and how to fix it, and every wrong field is marked with colour and an icon (S: WCAG 3.3.1 to 3.3.3, 1.4.1). On a page the message stands above the button and the screen reader also says it at the field; in a window it stands under the field (J).
 - Buttons: name the result, no "OK" (S: M3 dialogs).
 - Leaving: Back works and edits are kept (S: Android core quality).
 - Empty screens: say what goes here and give a button (S: NN/g).

@@ -9,7 +9,7 @@ This is the one place that holds the numbered lists of proposals (P1...) and ope
 **Created:** 2026-12-29
 **Last modified:** 2026-12-29
 
-This describes the whole app as it is meant to be. Only part of it is built so far (see [What exists today](#what-exists-today)). "Sadhana Tracker" is a working name, and the app itself currently calls itself "Sadhana" (see Q2).
+This describes the whole app as it is meant to be. Only part of it is built so far (see [What exists today](#what-exists-today)). The sign-in and the server database described here are on the branch `claude/phase-1-sign-in` (commit `9cf62ac`). "Sadhana Tracker" is a working name, and the app itself currently calls itself "Sadhana" (see Q2).
 
 Three labels are used in all project documents. **Decided** means the owner of the project said so. **Proposed** means it is a suggestion that has not been confirmed. **Open** means nobody has answered yet. Anything tagged "(Proposed)" below can still change. Two extra notes can follow "Proposed". **In use** means the suggestion is already built into the app, but still waits for the owner's yes. **To be used** means it is chosen for building, but the owner has not confirmed it, so it stays Proposed.
 
@@ -30,9 +30,13 @@ The main choices already made:
 
 **Built:** the app's four tabs (Today, Progress, People, Settings) and the daily card. The card works without internet. Earlier days can be opened and filled in, and the daily goal can be changed in Settings. Typed but unsaved text is kept. The mala streak shows on Today and at the top of Progress. Progress has a week view and a month view. The app has its own calendar and time window. People only shows a "goes here" message for now.
 
-**Not started:** sign-in (next), sending cards to the server, links with mentors and counsellor, comments, sharing and visibility, search, the reminder, the update notice, backups and releases. There is no app file to download yet.
+**Built, being tested:** sign-in with Google, the three-step start (name, role, goal) with an optional photo, separate cards for each account on one phone, and signing out. The server database is written and tested, but no hosted Supabase project exists yet, so it does not run anywhere for real users. Google's own sign-in page has not been tried.
 
-The app has been checked on a virtual phone (a phone simulated on a computer), not on a real one. The status of each step is in the [build plan](planning/android-mvp.md#phases).
+**Being built:** sending cards to the server and fetching them (sync).
+
+**Still to come:** links with mentors and counsellor, comments, sharing and visibility, search, the reminder, the update notice, backups and releases. The app cannot yet change a name, photo, role or temple or city after the start, and has no button to delete an account. There is no app file to download yet.
+
+The card and streak screens have been checked on a virtual phone (a phone simulated on a computer), not on a real one. The status of each step is in the [build plan](planning/android-mvp.md#phases).
 
 ## Who uses it
 
@@ -67,12 +71,14 @@ One card per person per day. (Decided, except where tagged)
 ### Getting started
 
 1. Download the app file from GitHub Releases and install it. Android asks the person to allow installs from the browser.
-2. Sign in with Google. (Decided) (Proposed, P18: Google's sign-in page opens in the phone's browser, then returns to the app)
-3. Enter a name. A photo and a line for "Temple or city" are optional. The screen says who can see them. (Decided, D1 and D2)
+2. Sign in with Google. (Decided) Google's sign-in page opens in the phone's browser, then returns to the app. Google asks each time which account to use. (Proposed, in use, P18)
+3. Enter a name. A photo and a line for "Temple or city" are optional. The screen says who can see them. (Decided, D1 and D2) What is typed is kept if the app is closed. (Proposed, in use)
 4. Choose a role. (Decided, D2)
 5. Set a daily mala goal. This step says that anyone with an account can see the streak. Then the first card opens. (Decided, D2)
 
-After that, the app offers two more things on Today, and each offer can be closed with "Not now" (Decided, D2):
+Someone who already has an account goes straight to their cards, without these steps. (Proposed, in use)
+
+The app is meant to offer two more things on Today after the start, and each offer can be closed with "Not now" (Decided, D2). Neither is built yet:
 
 - Finding a guide, meaning a mentor or counsellor.
 - The evening reminder, on the next day. Only the time of this offer is decided. The reminder itself is still Proposed (P5, P15).
@@ -114,6 +120,8 @@ If a devotee already has a counsellor, another counsellor can only be their ment
 Search works like Instagram: type a name, then see the profile and streak, unless that person has turned visibility off. (Decided) The profile shows a large photo and the temple or city line, if the person added them. A hidden profile shows only the name. (Decided, D1) (Proposed, to be used, T23) The list of search results shows the streak too.
 
 ### Leaving
+
+A person can sign out in Settings. Their cards stay on the phone, and the app says so. They open again with the same Google account. (Proposed, in use, T19) Once sync is built, signing out removes the cards from the phone when everything has been sent, and warns first if something has not. (Proposed, to be used, T19)
 
 (Proposed, P4 and P16) Either side can remove a link at any time. A person can delete their account in Settings.
 
@@ -167,13 +175,13 @@ Search works like Instagram: type a name, then see the profile and streak, unles
 - Your photo and your temple or city, if you add them, are shown to anyone with an account while your profile is visible. (Decided, D1)
 - Your mentor or counsellor sees **all** your cards, old ones too, once the link is accepted.
 - A person who is not signed in sees nothing. (Proposed, T9)
-- A photo is kept in the database, made small by the app. The app never takes your Google photo by itself. It saves the picture again before sending, so no camera or location details stay in it. (Proposed, to be used, T20)
+- A photo is kept in the database, made small by the app. The app never takes your Google photo by itself. It draws the picture again before sending, so no camera or location details stay in it. (Proposed, in use, T20)
 - A comment and its replies are read only by you and that one mentor or counsellor. Nobody can see whether their own comment was read. (Proposed, to be used, T21)
 - The other person can see that you declined their request or ended a link. (Proposed, to be used, T22)
 - Your Google email address stays in Supabase's sign-in records (its auth table) and is never shown to other people. (Proposed, T9)
 - Removing a link stops access from the next request. What the person already read or photographed cannot be taken back. (Proposed, P4)
 - Whoever runs the database (the Supabase project) can technically read all data, and so can anyone who holds the key to the backups. Backups contain the photos. This should be told to users before they join.
-- A signed-in person could collect many names, and the photos and temple or city lines of visible profiles, by searching again and again. The draft has no limit on searching.
+- A signed-in person could collect many names, and the photos and temple or city lines of visible profiles, by searching again and again. The server database has no limit on searching.
 - (Proposed, P16 and T13) Deleting your account removes your profile, photo, temple or city, cards, links and comments. If a mentor or counsellor deletes their account, their whole conversations go, including the devotee's replies. Copies can remain in backups until those backups expire (30 days).
 
 ## Who sees what
@@ -260,7 +268,7 @@ Suggestions that wait for a yes or no. The technical proposals T1 onwards are li
 | P15 | No push notifications (messages sent to the phone from a server) in the first version. Requests and comments show when the app is opened. The evening reminder is made by the phone itself. |
 | P16 | Delete my account in Settings removes profile, cards, links and comments. No export of own data in the first version. |
 | P17 | Empty and zero differ: empty means not filled in, 0 means did none. **In use.** |
-| P18 | How Google sign-in works in the first version: through the phone's browser, not Android's own account picker. |
+| P18 | How Google sign-in works in the first version: through the phone's browser, not Android's own account picker. **In use.** |
 | P19 | The daily goal starts at 16 until the person changes it. **In use.** |
 | P20 | The app refuses a wake time that is not after the bed time, and a night of 16 hours or more, because am and pm are then most likely mixed up. **In use.** |
 | P21 | A reading or lecture entry needs a time. 0 is allowed. **In use.** |
@@ -276,8 +284,8 @@ Q3 is answered: see D1 under [Decided on names and the start](#decided-on-names-
 | Q1 | Does the counsellor want hours and rounds, or marks? Raw values are stored, so marks can be worked out later without changing old data. **In use:** the app stores raw values. |
 | Q2 | App name and Android package name (the app's permanent ID; changing it after release means everyone reinstalls): the app uses "Sadhana" and `com.devarctik.sadhana` as working choices, to be confirmed before the first release. Which Supabase region is unanswered. The GitHub account is settled in practice: the [public repository](https://github.com/dev-arctik/sadhana-tracker) is under `dev-arctik`. |
 | Q4 | Anyone can register as counsellor or mentor with no proof. Is the devotee's own "accept" enough? |
-| Q5 | After a declined request, may the person ask again? Is a block button needed? Suggested answer, not confirmed: a person may ask again after a "no", and there is no block button in the first version. The draft database already allows asking again. |
-| Q6 | For seva, is a description with optional minutes right? The draft requires the description and makes minutes optional. **In use** as drafted. "No seva today" is decided (see [Seva](#seva)). |
+| Q5 | After a declined request, may the person ask again? Is a block button needed? Suggested answer, not confirmed: a person may ask again after a "no", and there is no block button in the first version. The server database already allows asking again. |
+| Q6 | For seva, is a description with optional minutes right? The server database requires the description and makes minutes optional. **In use** in the app in the same way. "No seva today" is decided (see [Seva](#seva)). |
 | Q7 | Will minors use the app? If yes, being findable by name by default needs a second look. This matters more now, because a visible profile also shows its photo and temple or city to strangers. |
 | Q8 | Who pays for and holds the accounts: Google developer verification ($25, or free for up to 50 devices), Supabase, GitHub, and the signing key backups? |
-| Q9 | The streak is visible by default. May a person untick it? Suggested answer, to be used, not confirmed: there is no streak checkbox. A visible profile shows the streak and a hidden one does not. The draft database follows this. |
+| Q9 | The streak is visible by default. May a person untick it? Suggested answer, to be used, not confirmed: there is no streak checkbox. A visible profile shows the streak and a hidden one does not. The server database follows this. |
