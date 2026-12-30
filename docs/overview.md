@@ -7,9 +7,9 @@ This is the one place that holds the numbered lists of proposals (P1...) and ope
 
 **Type:** Project Overview
 **Created:** 2026-12-29
-**Last modified:** 2026-12-29
+**Last modified:** 2026-12-30
 
-This describes the whole app as it is meant to be. Only part of it is built so far (see [What exists today](#what-exists-today)). The sign-in and the server database described here are on the branch `claude/phase-1-sign-in` (commit `9cf62ac`). "Sadhana Tracker" is a working name, and the app itself currently calls itself "Sadhana" (see Q2).
+This describes the whole app as it is meant to be. Only part of it is built so far (see [What exists today](#what-exists-today)). This document is checked against commit `646e19d`. The sign-in and the server database are on GitHub on the branch `claude/phase-1-sign-in` (commit `fa231ab`), and sync is on the branch `claude/phase-4-sync` (commit `25ddd04`). Links are on the branch `claude/phase-5-links` (commit `646e19d`), which is not on GitHub yet. "Sadhana Tracker" is a working name, and the app itself currently calls itself "Sadhana" (see Q2).
 
 Three labels are used in all project documents. **Decided** means the owner of the project said so. **Proposed** means it is a suggestion that has not been confirmed. **Open** means nobody has answered yet. Anything tagged "(Proposed)" below can still change. Two extra notes can follow "Proposed". **In use** means the suggestion is already built into the app, but still waits for the owner's yes. **To be used** means it is chosen for building, but the owner has not confirmed it, so it stays Proposed.
 
@@ -28,13 +28,11 @@ The main choices already made:
 
 ## What exists today
 
-**Built:** the app's four tabs (Today, Progress, People, Settings) and the daily card. The card works without internet. Earlier days can be opened and filled in, and the daily goal can be changed in Settings. Typed but unsaved text is kept. The mala streak shows on Today and at the top of Progress. Progress has a week view and a month view. The app has its own calendar and time window. People only shows a "goes here" message for now.
+**Built:** the app's tabs (Today, Progress, People, Settings, and for a mentor or counsellor a fifth one, Devotees) and the daily card. The card works without internet. Earlier days can be opened and filled in, and the daily goal can be changed in Settings. Typed but unsaved text is kept, and Save asks which version to keep when another phone changed the same thing meanwhile (Proposed, in use). The mala streak shows on Today and at the top of Progress. Progress has a week view and a month view. The app has its own calendar and time window.
 
-**Built, being tested:** sign-in with Google, the three-step start (name, role, goal) with an optional photo, separate cards for each account on one phone, and signing out. The server database is written and tested, but no hosted Supabase project exists yet, so it does not run anywhere for real users. Google's own sign-in page has not been tried.
+**Built, being tested:** sign-in with Google, the three-step start (name, role, goal) with an optional photo, separate cards for each account on one phone, sending cards to the server and fetching them (sync), and signing out. Also links with mentors and a counsellor: search, requests, a simple Devotees tab that lists who you guide, and "My role". These need internet. The server database is written and tested, but no hosted Supabase project exists yet, so it does not run anywhere for real users. Google's own sign-in page has not been tried.
 
-**Being built:** sending cards to the server and fetching them (sync).
-
-**Still to come:** links with mentors and counsellor, comments, sharing and visibility, search, the reminder, the update notice, backups and releases. The app cannot yet change a name, photo, role or temple or city after the start, and has no button to delete an account. There is no app file to download yet.
+**Still to come:** the days of a devotee in the Devotees tab, comments, sharing and visibility, the reminder, the update notice, backups and releases. The app cannot yet change a name, photo or temple or city after the start (the role can be changed), and has no button to delete an account. There is no app file to download yet.
 
 The card and streak screens have been checked on a virtual phone (a phone simulated on a computer), not on a real one. The status of each step is in the [build plan](planning/android-mvp.md#phases).
 
@@ -50,7 +48,7 @@ People register as **devotee**, **mentor** or **counsellor**. Everyone records t
 
 A "link" is the accepted connection between a devotee and a mentor or counsellor. A devotee can have many mentors but only one counsellor. (Decided)
 
-(Proposed, P13) A person registered as mentor can only be linked as a mentor. A counsellor can be linked as counsellor or mentor. A devotee cannot be linked as either. Mentors and counsellors can have their own mentors and counsellor.
+(Proposed, in use, P13) A person registered as mentor can only be linked as a mentor. A counsellor can be linked as counsellor or mentor. A devotee cannot be linked as either. Mentors and counsellors can have their own mentors and counsellor.
 
 ## The daily card
 
@@ -78,7 +76,7 @@ One card per person per day. (Decided, except where tagged)
 
 Someone who already has an account goes straight to their cards, without these steps. (Proposed, in use)
 
-The app is meant to offer two more things on Today after the start, and each offer can be closed with "Not now" (Decided, D2). Neither is built yet:
+The app is meant to offer two more things on Today after the start, and each offer can be closed with "Not now" (Decided, D2). The first is built (in use), the second is not:
 
 - Finding a guide, meaning a mentor or counsellor.
 - The evening reminder, on the next day. Only the time of this offer is decided. The reminder itself is still Proposed (P5, P15).
@@ -107,7 +105,7 @@ Progress shows one week or one month, and arrows go back to any earlier one. The
 
 If a devotee already has a counsellor, another counsellor can only be their mentor until the devotee changes this in settings. (Decided)
 
-(Proposed, P3) The old counsellor stays until the new one accepts. Then the swap happens in one step. Other waiting counsellor requests are cancelled. The old counsellor's link ends and does not turn into a mentor link.
+(Proposed, in use, P3) The old counsellor stays until the new one accepts. Then the swap happens in one step. The devotee's own waiting requests to other counsellors are cancelled. Offers from other mentors and counsellors go on waiting, so nobody learns from them that a hidden person has a counsellor. The old counsellor's link ends and does not turn into a mentor link.
 
 ### Mentor or counsellor reviewing
 
@@ -117,15 +115,15 @@ If a devotee already has a counsellor, another counsellor can only be their ment
 
 ### Searching for a friend
 
-Search works like Instagram: type a name, then see the profile and streak, unless that person has turned visibility off. (Decided) The profile shows a large photo and the temple or city line, if the person added them. A hidden profile shows only the name. (Decided, D1) (Proposed, to be used, T23) The list of search results shows the streak too.
+Search works like Instagram: type a name, then see the profile and streak, unless that person has turned visibility off. (Decided) The profile shows a large photo and the temple or city line, if the person added them. A hidden profile shows only the name. (Decided, D1) (Proposed, in use, T23) The list of search results shows the streak too.
 
 ### Leaving
 
-A person can sign out in Settings. Their cards stay on the phone, and the app says so. They open again with the same Google account. (Proposed, in use, T19) Once sync is built, signing out removes the cards from the phone when everything has been sent, and warns first if something has not. (Proposed, to be used, T19)
+A person can sign out in Settings. Sent cards are then taken off the phone. Unsent cards, an unsent goal and unsaved forms stay there, hidden, until the same Google account signs in again; removing the app before that loses them. (Proposed, in use, T19; the approved design says unsent cards are lost, so the owner decides. Details: [Signing out](tech-overview.md#signing-out).)
 
-(Proposed, P4 and P16) Either side can remove a link at any time. A person can delete their account in Settings.
+(Proposed, P4 and P16) Either side can remove a link at any time (in use). A person can delete their account in Settings (not built yet).
 
-(Proposed, to be used, P22 and T22) When the other person declines a request or ends a link, you see one quiet line in People. The person who closed it sees no line.
+(Proposed, in use, P22 and T22) When the other person declines a request or ends a link, you see one quiet line in People. The person who closed it sees no line.
 
 ## Product rules
 
@@ -175,11 +173,12 @@ A person can sign out in Settings. Their cards stay on the phone, and the app sa
 - Your photo and your temple or city, if you add them, are shown to anyone with an account while your profile is visible. (Decided, D1)
 - Your mentor or counsellor sees **all** your cards, old ones too, once the link is accepted.
 - A person who is not signed in sees nothing. (Proposed, T9)
+- After signing out, another account in the app does not see your cards, also not the unsent ones that stay on the phone. (Proposed, in use)
 - A photo is kept in the database, made small by the app. The app never takes your Google photo by itself. It draws the picture again before sending, so no camera or location details stay in it. (Proposed, in use, T20)
 - A comment and its replies are read only by you and that one mentor or counsellor. Nobody can see whether their own comment was read. (Proposed, to be used, T21)
-- The other person can see that you declined their request or ended a link. (Proposed, to be used, T22)
+- The other person can see that you declined their request or ended a link. (Proposed, in use, T22)
 - Your Google email address stays in Supabase's sign-in records (its auth table) and is never shown to other people. (Proposed, T9)
-- Removing a link stops access from the next request. What the person already read or photographed cannot be taken back. (Proposed, P4)
+- Removing a link stops access from the next request. What the person already read or photographed cannot be taken back. (Proposed, in use, P4)
 - Whoever runs the database (the Supabase project) can technically read all data, and so can anyone who holds the key to the backups. Backups contain the photos. This should be told to users before they join.
 - A signed-in person could collect many names, and the photos and temple or city lines of visible profiles, by searching again and again. The server database has no limit on searching.
 - (Proposed, P16 and T13) Deleting your account removes your profile, photo, temple or city, cards, links and comments. If a mentor or counsellor deletes their account, their whole conversations go, including the devotee's replies. Copies can remain in backups until those backups expire (30 days).
@@ -212,9 +211,9 @@ Columns: **You**; **Helper** = your active mentor or counsellor; **Friend** = an
 | Information | Who can see it |
 |-------------|----------------|
 | Comment on a day | Only the card's owner and the writer. Your other mentors cannot read it. (Decided, 2026-12-29, P14) (Proposed, P14: the writer loses access when the link ends) |
-| Replies | You and the one mentor or counsellor of that conversation. (Proposed, to be used, T21) |
+| Replies | You and the one mentor or counsellor of that conversation: a reply is written by the owner and is read by the mentor or counsellor of that conversation, because that is what a reply is for. Other mentors cannot read it. (Proposed, to be used, T21) |
 | What you have read | You only. (Proposed, to be used, T21) |
-| Your list of links and requests | You. Each mentor or counsellor sees only the link between you and them, also after you decline or end it. (Proposed, to be used, T22: for 30 days) |
+| Your list of links and requests | You. Each mentor or counsellor sees only the link between you and them, also after you decline or end it. (Proposed, in use, T22: for 30 days) |
 | Your checkbox settings | You only. |
 | Email address | Not shown to other people in the app. |
 
@@ -254,8 +253,8 @@ Suggestions that wait for a yes or no. The technical proposals T1 onwards are li
 |----|----------|
 | P1 | Build with Expo, TypeScript and React Native Paper, and keep data on the phone in SQLite (a small database inside the phone). **In use.** |
 | P2 | The item checkboxes start unticked (the streak is separate: see Q9). With visibility off, the name can still be found in search. |
-| P3 | The old counsellor stays until the new one accepts, then the swap happens in one step. Other waiting counsellor requests are cancelled. The old counsellor's link ends and they do not become a mentor automatically. |
-| P4 | Either side can remove a link at any time. Access stops at the next request. What was already read or photographed cannot be taken back. |
+| P3 | The old counsellor stays until the new one accepts, then the swap happens in one step. The devotee's own waiting requests to other counsellors are cancelled. Offers from other mentors and counsellors go on waiting, so nobody learns from them that a hidden person has a counsellor. The old counsellor's link ends and they do not become a mentor automatically. **In use.** |
+| P4 | Either side can remove a link at any time. Access stops at the next request. What was already read or photographed cannot be taken back. **In use.** |
 | P5 | Evening reminder on the phone if today's card is empty. Filling in or correcting missed days. Week and month views. A mentor or counsellor writes a comment on a day, and the devotee may reply (the reply is to be used: the design the owner approved has "Write a reply"). Extra rounds do not carry over. **In use:** filling in and correcting earlier days, and the week and month views. |
 | P6 | There is no time limit on filling a missed day. **In use:** any earlier day can be opened. |
 | P8 | Friends see ticked items for the last 7 days only, plus the streak number. |
@@ -263,7 +262,7 @@ Suggestions that wait for a yes or no. The technical proposals T1 onwards are li
 | P10 | The 2 am is in the person's own time zone. The date is always shown and can be changed. **In use:** the phone's own clock; the date is always shown and another day can be opened. |
 | P11 | The noon rule: a sleep time of 12:00 or later belongs to the evening before; earlier belongs to the card date itself. **In use.** |
 | P12 | A new goal applies from today's card onwards, today included. **In use.** |
-| P13 | Mentor can only be linked as mentor; counsellor as counsellor or mentor; devotee as neither. Mentors and counsellors can have their own. Role can be changed in settings, but not while links exist that the new role could not have. |
+| P13 | Mentor can only be linked as mentor; counsellor as counsellor or mentor; devotee as neither. Mentors and counsellors can have their own. Role can be changed in settings, but not while links exist that the new role could not have. **In use.** |
 | P14 | Who may delete a comment. To be used: the owner may delete any comment on their card; a mentor or counsellor only what they wrote, while the link is active. The writer loses access to it when the link ends. |
 | P15 | No push notifications (messages sent to the phone from a server) in the first version. Requests and comments show when the app is opened. The evening reminder is made by the phone itself. |
 | P16 | Delete my account in Settings removes profile, cards, links and comments. No export of own data in the first version. |
@@ -272,7 +271,7 @@ Suggestions that wait for a yes or no. The technical proposals T1 onwards are li
 | P19 | The daily goal starts at 16 until the person changes it. **In use.** |
 | P20 | The app refuses a wake time that is not after the bed time, and a night of 16 hours or more, because am and pm are then most likely mixed up. **In use.** |
 | P21 | A reading or lecture entry needs a time. 0 is allowed. **In use.** |
-| P22 | To be used, not confirmed: when a link ends, the other person sees one quiet line in People. It goes together with T22, which also covers declined requests. |
+| P22 | In use, not confirmed: when a link ends, the other person sees one quiet line in People. It goes together with T22, which also covers declined requests. |
 | P23 | Suggested answer, not confirmed: "My devotees" has one fixed order. New comments come first, then the longest time without a card, then the name. |
 
 ## Open questions
