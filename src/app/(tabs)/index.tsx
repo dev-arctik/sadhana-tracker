@@ -10,6 +10,8 @@ import { RoundsBox } from '@/features/card/rounds-box';
 import { RoundsCounter } from '@/features/card/rounds-counter';
 import { useCard } from '@/features/card/use-card';
 import { WeekStrip } from '@/features/card/week-strip';
+import { NewsRow } from '@/features/comments/news-row';
+import { OwnComments } from '@/features/comments/own-comments';
 import { GuideOffer } from '@/features/people/guide-offer';
 import { StreakLabel } from '@/features/streak/streak-label';
 import { DayNotice, SyncNotice } from '@/features/sync/notices';
@@ -37,10 +39,12 @@ export default function TodayScreen() {
       <DraftNotice today={today} />
       <SyncNotice />
       <DayNotice date={today} />
+      <NewsRow today={today} />
       <RoundsBox action={<StreakLabel today={today} />}>
         <RoundsCounter card={card} today={today} />
         <WeekStrip today={today} />
       </RoundsBox>
+      <OwnComments key={today} day={today} silent />
       <CardRows card={card} />
       <GuideOffer />
     </Screen>

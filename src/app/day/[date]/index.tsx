@@ -13,6 +13,8 @@ import { RoundsCounter } from '@/features/card/rounds-counter';
 import { sayRounds } from '@/features/card/summary';
 import { useCard } from '@/features/card/use-card';
 import { type CardDay, withCardDate } from '@/features/card/with-card-date';
+import { OwnComments } from '@/features/comments/own-comments';
+import { useUnsent } from '@/features/comments/unsent';
 import { DayNotice } from '@/features/sync/notices';
 import { longDate } from '@/lib/dates';
 import { AppButton } from '@/ui/app-button';
@@ -23,6 +25,7 @@ function PastDayScreen({ date, today }: CardDay) {
   const { colors } = useTheme();
   const card = useCard(date);
   const [correcting, setCorrecting] = useState(false);
+  const { hold, question } = useUnsent();
 
   // Takes the place of the day shown now, so Back always returns to the tab it was opened from.
   const choose = (day: string) => (day === today ? router.dismissTo('/') : router.replace({ pathname: '/day/[date]', params: { date: day } }));
@@ -48,9 +51,11 @@ function PastDayScreen({ date, today }: CardDay) {
             </>
           )}
         </RoundsBox>
+        <OwnComments day={date} hold={hold} />
       </View>
       <Divider style={styles.divider} />
       <CardRows card={card} />
+      {question}
     </Page>
   );
 }
