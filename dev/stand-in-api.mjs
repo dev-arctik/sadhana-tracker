@@ -20,6 +20,12 @@ const as = (db, user, work) =>
 // The real server never sends more rows than this in one answer, whatever was asked for.
 const MOST_ROWS = 1000;
 
+// The comparisons of a request that the app uses, as the database writes them.
+const COMPARE = { eq: '=', gte: '>=', lte: '<=' };
+
+// The database's own codes for what is refused, and the status that the real server gives them.
+const STATUS = { 23505: 409, 23503: 409, 42501: 403 };
+
 // What the database knows about a function: which of its values are lists, and whether it answers with rows.
 async function describe(db, rpc) {
   const { rows } = await db.query(
@@ -42,11 +48,22 @@ async function data(db, method, path, query, body, user) {
     // A function that answers nothing gives an empty text.
     return { body: rows[0].value === '' ? undefined : rows[0].value };
   }
+  if (method === 'POST') {
+    const keys = Object.keys(body);
+    const again = query.get('on_conflict') ? 'on conflict do nothing' : '';
+    await as(db, user, (run) => run.query(`insert into public.${name(place)} (${keys.map(name).join(', ')}) values (${keys.map((_, index) => `$${index + 1}`).join(', ')}) ${again}`, Object.values(body)));
+    return { status: 201 };
+  }
+  const filters = [...query].map(([column, value]) => [column, ...value.split(/\.(.*)/s)]).filter(([, compare]) => compare in COMPARE);
+  // As a text every value can be compared, and the dates of the app stand in the right order that way too.
+  const where = filters.map(([column, compare], index) => `${name(column)}::text ${COMPARE[compare]} $${index + 1}`).join(' and ') || 'true';
+  const wanted = filters.map(([, , value]) => value);
+  if (method === 'DELETE') {
+    await as(db, user, (run) => run.query(`delete from public.${name(place)} where ${where}`, wanted));
+    return { status: 204 };
+  }
   // The database writes the JSON itself, so dates look the same as from the real server.
   const columns = query.get('select').split(',').map((column) => name(column.trim())).join(', ');
-  const filters = [...query].filter(([, value]) => value.startsWith('eq.'));
-  const where = filters.map(([column], index) => `${name(column)}::text = $${index + 1}`).join(' and ') || 'true';
-  const wanted = filters.map(([, value]) => value.slice(3));
   if (method === 'PATCH') {
     const set = Object.keys(body).map((key, index) => `${name(key)} = $${wanted.length + index + 1}`).join(', ');
     const { rows } = await as(db, user, (run) => run.query(`with found as (update public.${name(place)} set ${set} where ${where} returning ${columns}) select coalesce(json_agg(found), '[]') as value from found`, [...wanted, ...Object.values(body)]));
@@ -81,7 +98,7 @@ export async function createStandIn({ people = [], sessionLength = 3600 } = {}) 
       try {
         return { status: 200, ...(await data(db, method, path, query, body, auth.whoIs(token))) };
       } catch (error) {
-        return { status: error.code === '23505' ? 409 : 400, body: { code: error.code, message: error.message } };
+        return { status: STATUS[error.code] ?? 400, body: { code: error.code, message: error.message } };
       }
     },
   };
