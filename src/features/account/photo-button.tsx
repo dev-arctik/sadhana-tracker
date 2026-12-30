@@ -1,5 +1,5 @@
 // src/features/account/photo-button.tsx
-// The round photo at the start: touch it to choose one, and take it away again below.
+// The round photo at the start and on the page My profile: touch it to choose one, and take it away again below.
 import { useState } from 'react';
 import { Image, StyleSheet, View } from 'react-native';
 import { ActivityIndicator, Icon, Text, TouchableRipple, useTheme } from 'react-native-paper';

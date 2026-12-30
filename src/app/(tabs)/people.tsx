@@ -14,6 +14,7 @@ import type { Link } from '@/features/people/types';
 import { useAction } from '@/features/people/use-action';
 import { useFreshLinks, usePeople, useSortedLinks } from '@/features/people/use-people';
 import { NO_INTERNET, sayAnswerProblem, sayRequest, sayTrouble } from '@/features/people/words';
+import { needsServer } from '@/features/update/must-update';
 import { EmptyState } from '@/ui/empty-state';
 import { Loading } from '@/ui/loading';
 import { Notice } from '@/ui/notice';
@@ -95,7 +96,7 @@ function Content() {
   );
 }
 
-export default function PeopleScreen() {
+function PeopleScreen() {
   useFreshLinks();
 
   return (
@@ -105,5 +106,7 @@ export default function PeopleScreen() {
     </Screen>
   );
 }
+
+export default needsServer(PeopleScreen);
 
 const styles = StyleSheet.create({ side: { paddingHorizontal: SIDE } });

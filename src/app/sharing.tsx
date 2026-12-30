@@ -14,6 +14,7 @@ import { useAction } from '@/features/people/use-action';
 import { usePeople } from '@/features/people/use-people';
 import type { SharingChange } from '@/features/sharing/server-names';
 import { BOXES, sayNotChanged, saySharing } from '@/features/sharing/words';
+import { needsServer } from '@/features/update/must-update';
 import { CheckRow } from '@/ui/choice-list';
 import { Loading } from '@/ui/loading';
 import { Page } from '@/ui/page';
@@ -23,7 +24,7 @@ import { SIDE, space } from '@/ui/theme';
 
 const TITLE = 'What others see';
 
-export default function SharingScreen() {
+function SharingScreen() {
   const { colors } = useTheme();
   const { me, trouble, busy: loading } = usePeople();
   const [isFresh, setFresh] = useState(false);
@@ -82,6 +83,8 @@ export default function SharingScreen() {
     </Page>
   );
 }
+
+export default needsServer(SharingScreen);
 
 const styles = StyleSheet.create({
   box: { borderRadius: space.l, padding: space.l },

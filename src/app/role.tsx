@@ -8,10 +8,11 @@ import { RoleCards } from '@/features/account/role-cards';
 import type { Role } from '@/features/account/types';
 import { useMyRole, usePeople } from '@/features/people/use-people';
 import { ROLE_NOTES, sayRoleProblem } from '@/features/people/words';
+import { needsServer } from '@/features/update/must-update';
 import { EditPage } from '@/ui/edit-page';
 import { Note } from '@/ui/note';
 
-export default function RoleScreen() {
+function RoleScreen() {
   const stored = useMyRole();
   const { me } = usePeople();
   const [chosen, setChosen] = useState<Role>(stored);
@@ -41,3 +42,5 @@ export default function RoleScreen() {
     </EditPage>
   );
 }
+
+export default needsServer(RoleScreen);

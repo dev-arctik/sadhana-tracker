@@ -114,7 +114,9 @@ export function createPhone(server: StandInServer, today = day(5)) {
 
   // What the server said last about the own profile, by account.
   const profiles = new Map<string, Profile>();
-  const others = createOthers(connection.client, { closedNotices: (person) => createClosedNotices(db, person), onProfile: (person, profile) => void profiles.set(person, profile), pause: 0 });
+  // Accounts without a profile on the server.
+  const missing: string[] = [];
+  const others = createOthers(connection.client, { closedNotices: (person) => createClosedNotices(db, person), onProfile: (person, profile) => void profiles.set(person, profile), onMissing: (person) => void missing.push(person), pause: 0 });
 
   function openCards(person: Person, owner: string) {
     const cards = createCardStore(db, owner, () => clock.now);
@@ -132,6 +134,7 @@ export function createPhone(server: StandInServer, today = day(5)) {
     others,
     people: others.people,
     profiles,
+    missing,
     cards: null as unknown as CardStore,
     today: () => sadhanaDay(clock.now),
     // Signs in and waits until everything has been exchanged once.

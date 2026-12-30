@@ -10,12 +10,12 @@ import { AppButton } from '@/ui/app-button';
 import { Note } from '@/ui/note';
 import { Page } from '@/ui/page';
 import { ignoreTaps } from '@/ui/tap-guard';
-import { TextField } from '@/ui/text-field';
 
 import { account } from './account';
-import { checkName, checkTempleOrCity, LIMITS } from './limits';
+import { checkName, checkTempleOrCity } from './limits';
 import { findWaitingPhoto } from './photo';
 import { PhotoButton } from './photo-button';
+import { ProfileFields } from './profile-fields';
 import { RoleCards } from './role-cards';
 import type { StartAnswers } from './types';
 
@@ -82,8 +82,6 @@ export function StartPages({ id }: { id: string }) {
     if (message) setProblem({ message });
   }
 
-  const problemOf = (field: Problem['field']) => (problem?.field === field ? problem?.message : null);
-
   return (
     <Page
       key={step}
@@ -101,8 +99,7 @@ export function StartPages({ id }: { id: string }) {
           {/* Above the photo, because on a small phone what stands below it is out of sight. */}
           <Text variant="bodyMedium" style={quiet}>Anyone with an account can see your photo and your temple or city. If you hide your profile, they see only your name.</Text>
           <PhotoButton photo={photo} onChange={(chosen) => change({ photo: chosen })} onProblem={(message) => setProblem(message ? { message } : null)} />
-          <TextField label="Name" placeholder="The name devotees know you by" hint="People find you by this name." max={LIMITS.name} value={name} onChangeText={(text) => change({ name: text })} problem={problemOf('name')} autoCapitalize="words" autoComplete="name" />
-          <TextField label="Temple or city (optional)" placeholder="For example Pune" hint="Helps when two people have the same name." max={LIMITS.templeOrCity} value={templeOrCity} onChangeText={(text) => change({ templeOrCity: text })} problem={problemOf('templeOrCity')} autoCapitalize="words" />
+          <ProfileFields name={name} templeOrCity={templeOrCity} onName={(text) => change({ name: text })} onTempleOrCity={(text) => change({ templeOrCity: text })} wrong={problem} />
         </>
       )}
       {step === 2 && (

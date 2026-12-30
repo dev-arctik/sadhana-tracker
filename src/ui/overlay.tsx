@@ -21,9 +21,12 @@ function countLayer(change: 1 | -1) {
   listeners.forEach((listener) => listener());
 }
 
+// Whether a window or menu is open, for something that must not come up over it.
+export const useHasLayer = () => useSyncExternalStore(subscribe, () => open > 0);
+
 // Sits around all screens, but not around the windows. While a window is open the screen reader must not reach the page behind it, and Android has no other way to say so.
 export function BehindWindows({ children }: PropsWithChildren) {
-  const covered = useSyncExternalStore(subscribe, () => open > 0);
+  const covered = useHasLayer();
 
   return (
     <View collapsable={false} importantForAccessibility={covered ? 'no-hide-descendants' : 'auto'} style={styles.fill}>

@@ -17,6 +17,8 @@ export function createStandInAuth(now: () => number = Date.now, sessionLength = 
   type Session = { user: string; id: string; until: number };
   const refreshTokens = new Map<string, Session>();
   const accessTokens = new Map<string, Session>();
+  // People whose account was deleted. Their short-lived token still works for a while, as on the real server.
+  const gone = new Set<string>();
 
   function end(belongs: (session: Session) => boolean) {
     for (const tokens of [refreshTokens, accessTokens]) for (const [token, session] of tokens) if (belongs(session)) tokens.delete(token);
@@ -58,9 +60,16 @@ export function createStandInAuth(now: () => number = Date.now, sessionLength = 
     // Makes every session of this person worthless, as when their account is removed.
     revoke: (user: string) => end((session) => session.user === user),
 
+    remove: (user: string) => void gone.add(user),
+
     // Null when the address is not about signing in.
     handle({ method, path, query, body, token }: Request): Answer | null {
       if (path === '/auth/v1/health') return { status: 200, body: { name: 'stand-in' } };
+      if (path === '/auth/v1/user') {
+        const user = this.whoIs(token);
+        if (!user) return refuse('bad_jwt', 'invalid JWT', 403);
+        return gone.has(user) ? refuse('user_not_found', 'User from sub claim in JWT does not exist', 403) : { status: 200, body: { id: user, aud: 'authenticated', app_metadata: {}, user_metadata: {}, created_at: '2026-12-29T00:00:00Z' } };
+      }
       if (path === '/auth/v1/logout') {
         const known = accessTokens.get(token ?? '');
         const isLocal = query.get('scope') === 'local';

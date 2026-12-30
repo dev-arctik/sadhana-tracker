@@ -21,10 +21,16 @@ export const MESSAGES = {
   wrongDate: 'The date on this phone is ahead. Correct it in the phone’s settings and try again.',
   noBrowser: 'No web browser was found on this phone. Turn on a browser, such as Chrome, and try again.',
   notStored: 'Your phone could not keep you signed in. Restart the phone and try again.',
+  deleted: 'Your account is deleted. Your cards are removed from this phone too.',
+  gone: 'This account does not exist any more.',
+  nothingDeleted: 'Nothing was deleted.',
 };
 
 // Its message is written for the person using the app.
 export class AccountProblem extends Error {}
+
+// The server was asked to delete the account, and nobody knows yet whether it did.
+export class AnswerLost extends Error {}
 
 // Reads the address the browser came back with. Null means that it is some other address.
 // Only a one-time code counts. An address that brings a ready session could sign a person in to a stranger's account.
@@ -145,6 +151,25 @@ export function createAccountServer({ client, url, key, storage, storageKey, fet
       await Promise.race([signingOut, new Promise((resolve) => (timer = setTimeout(resolve, 3000)))]);
       clearTimeout(timer);
       await storage.removeItem(storageKey);
+    },
+
+    // Whether the server clearly says that the account of this session does not exist any more. A failed connection is thrown and never counts as yes.
+    async isGone(): Promise<boolean> {
+      const { error } = await client.auth.getUser();
+      if (!error) return false;
+      if (error.code === 'user_not_found') return true;
+      throw sayAuth(error);
+    },
+
+    // Removes the account with everything in it. When the answer is lost or is an error, isGone tells what has happened.
+    async deleteAccount(): Promise<void> {
+      await mustAnswer();
+      const result = await client.rpc('delete_my_account');
+      if (!result.error) return;
+      const isGone = await this.isGone().catch(() => {
+        throw new AnswerLost();
+      });
+      if (!isGone) throw sayData(result);
     },
 
     // Called when the session is gone, also when the server refused to renew it.

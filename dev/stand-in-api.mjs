@@ -92,6 +92,9 @@ export async function createStandIn({ people = [], sessionLength = 3600 } = {}) 
     addPerson,
     // Answers like Supabase. body is the parsed JSON of the request.
     async handle({ method, path, query, body, token }) {
+      // The sign-in part has no database of its own, so it has to be told that an account is gone.
+      const asking = path === '/auth/v1/user' && auth.whoIs(token);
+      if (asking && (await db.query('select 1 from auth.users where id = $1', [asking])).rows.length === 0) auth.remove(asking);
       const answer = auth.handle({ method, path, query, body, token });
       if (answer) return answer;
       if (auth.isRefused(token)) return { status: 401, body: { code: 'PGRST303', message: 'JWT expired' } };

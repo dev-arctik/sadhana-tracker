@@ -15,12 +15,13 @@ import { SEARCH_LABEL } from '@/features/people/search-field';
 import type { Person } from '@/features/people/types';
 import { usePeople, useSortedLinks } from '@/features/people/use-people';
 import { NO_INTERNET, sayDays } from '@/features/people/words';
+import { needsServer } from '@/features/update/must-update';
 import { EmptyState } from '@/ui/empty-state';
 import { Page } from '@/ui/page';
 import { openScreen } from '@/ui/tap-guard';
 import { fieldOutline, SIDE, space } from '@/ui/theme';
 
-export default function SearchScreen() {
+function SearchScreen() {
   const { colors } = useTheme();
   const { change } = useLocalSearchParams<{ change?: string }>();
   const [text, setText] = useState('');
@@ -93,6 +94,8 @@ export default function SearchScreen() {
     </Page>
   );
 }
+
+export default needsServer(SearchScreen);
 
 const styles = StyleSheet.create({
   field: { paddingRight: space.m },

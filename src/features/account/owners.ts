@@ -101,6 +101,15 @@ export function createOwners(db: Db, now: () => Date = () => new Date()) {
       });
     },
 
+    // Takes everything of an account off the phone, also what was never sent. Only for an account that the server has deleted.
+    // Cards, goals, open forms and the profile go with their owner. The other tables name the account itself.
+    forget(account: string) {
+      db.withTransactionSync(() => {
+        db.runSync('DELETE FROM owners WHERE account_id = ?', [account]);
+        for (const table of ['start_answers', 'closed_notices', 'reminders']) db.runSync(`DELETE FROM ${table} WHERE account_id = ?`, [account]);
+      });
+    },
+
     readAnswers(account: string): StartAnswers | null {
       const row = db.getFirstSync<{ content: string }>('SELECT content FROM start_answers WHERE account_id = ?', [account]);
       return row ? JSON.parse(row.content) : null;

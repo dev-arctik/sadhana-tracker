@@ -104,6 +104,6 @@ export function monthName(month: string): string {
 
 export const dayNumber = (day: string) => Number(day.slice(8));
 
-export function shortWeekday(day: string): string {
-  return WEEKDAYS[fromDay(day).getDay()].slice(0, 3);
-}
+export const weekday = (day: string) => WEEKDAYS[fromDay(day).getDay()];
+
+export const shortWeekday = (day: string) => weekday(day).slice(0, 3);

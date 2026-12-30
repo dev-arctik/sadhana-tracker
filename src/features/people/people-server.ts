@@ -34,16 +34,15 @@ export function createPeopleServer(client: SupabaseClient) {
   return {
     links: async () => (await call<LinkRow[]>('my_links')).map(toLink),
 
-    // My own profile, because it may have been changed on another phone.
-    async me(account: string): Promise<{ profile: Profile; sharing: Sharing }> {
+    // My own profile, because it may have been changed on another phone. Null when there is none any more.
+    async me(account: string): Promise<{ profile: Profile; sharing: Sharing } | null> {
       const [profiles, ticks] = await Promise.all([
         client.from('profiles').select('display_name, temple_or_city, role, is_visible').eq('id', account),
         client.from('friend_visibility').select(TICK_COLUMNS).eq('owner_id', account),
       ]);
       const found = answerOf(profiles);
       const rows = answerOf(ticks) as unknown as TickRow[];
-      // Nobody is signed in any more.
-      if (found.length === 0 || rows.length === 0) throw new PeopleProblem('down');
+      if (found.length === 0 || rows.length === 0) return null;
       const { display_name, temple_or_city, role, is_visible } = found[0];
       return { profile: { name: display_name, templeOrCity: temple_or_city, role: role as Role }, sharing: { isVisible: is_visible, ticks: toTicks(rows[0]) } };
     },
@@ -72,6 +71,14 @@ export function createPeopleServer(client: SupabaseClient) {
 
     // Ends an active link, or cancels my own request.
     end: (link: string) => call<void>('end_link', { p_link: link }),
+
+    // Null removes the photo.
+    setPhoto: (photo: string | null) => call<void>('set_my_photo', { p_photo: photo }),
+
+    async saveProfile(account: string, { name, templeOrCity }: Pick<Profile, 'name' | 'templeOrCity'>) {
+      const rows = answerOf(await client.from('profiles').update({ display_name: name, temple_or_city: templeOrCity }).eq('id', account).select('id'));
+      if (rows.length === 0) throw new PeopleProblem('down');
+    },
 
     // Changes only what was touched. A row that did not change is a failure, because the page would say something untrue.
     async share(account: string, { isVisible, ticks }: SharingChange) {

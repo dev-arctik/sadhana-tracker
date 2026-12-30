@@ -13,8 +13,12 @@ import { WeekStrip } from '@/features/card/week-strip';
 import { NewsRow } from '@/features/comments/news-row';
 import { OwnComments } from '@/features/comments/own-comments';
 import { GuideOffer } from '@/features/people/guide-offer';
+import { ReminderNote, ReminderOffer } from '@/features/reminder/reminder-box';
+import { isOffered } from '@/features/reminder/reminders';
+import { useReminder } from '@/features/reminder/use-reminder';
 import { StreakLabel } from '@/features/streak/streak-label';
 import { DayNotice, SyncNotice } from '@/features/sync/notices';
+import { UpdateOnToday } from '@/features/update/update-window';
 import { addDays, longDate } from '@/lib/dates';
 import { useToday } from '@/lib/use-today';
 import { Screen } from '@/ui/screen';
@@ -24,6 +28,7 @@ export default function TodayScreen() {
   const { colors } = useTheme();
   const today = useToday();
   const card = useCard(today);
+  const reminder = useReminder();
 
   return (
     <Screen
@@ -46,7 +51,10 @@ export default function TodayScreen() {
       </RoundsBox>
       <OwnComments key={today} day={today} silent />
       <CardRows card={card} />
-      <GuideOffer />
+      {/* One offer at a time. The note takes the place of the offer that was just used, because the person is looking there. */}
+      <ReminderNote />
+      {isOffered(reminder, today) ? <ReminderOffer /> : !reminder?.isJustOn && <GuideOffer />}
+      <UpdateOnToday />
     </Screen>
   );
 }

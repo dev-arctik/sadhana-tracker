@@ -48,6 +48,7 @@ export function createSync(server: SyncServer, timeZone: () => string) {
   let failures = 0;
   let wrongDate = false;
   let hasInternet = false;
+  let paused = false;
 
   // The same object is kept until something changes, which is how React knows.
   function look() {
@@ -145,7 +146,7 @@ export function createSync(server: SyncServer, timeZone: () => string) {
 
   // One at a time. Whoever asks during a run waits for the same one.
   function run(): Promise<Trouble | null> {
-    if (!job) return Promise.resolve(null);
+    if (!job || paused) return Promise.resolve(null);
     if (running) return running;
     clearTimeout(timer);
     const now = work(job).finally(() => {
@@ -194,6 +195,14 @@ export function createSync(server: SyncServer, timeZone: () => string) {
     },
 
     stop,
+
+    // This version of the app is too old for the server. The cards stay on the phone and are still counted as not sent.
+    pause(on: boolean) {
+      if (paused === on) return;
+      paused = on;
+      if (on) clearTimeout(timer);
+      else void run();
+    },
 
     // When the app is opened again or left.
     wake: () => run(),

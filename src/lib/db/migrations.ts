@@ -1,7 +1,7 @@
 // src/lib/db/migrations.ts
 // Every change to the database on the phone, in order. The database remembers how many it has had, so an update runs only the new ones.
 // Never edit an entry that has been released: add a new one at the end instead.
-// Columns and limits follow the data model in docs/tech-overview.md. Only needs_sync, notice, fetched_until and the tables owners, drafts, start_answers and closed_notices exist on the phone alone.
+// Columns and limits follow the data model in docs/tech-overview.md. Only needs_sync, notice, fetched_until and the tables owners, drafts, start_answers, closed_notices, reminders and updates exist on the phone alone.
 
 import type { Db } from './types';
 
@@ -139,6 +139,24 @@ export const migrations: string[] = [
     content = json_set(content, '$.entries', json((SELECT json_group_array(json_remove(value, '$.minutes')) FROM json_each(content, '$.entries')))),
     started_from = json_set(started_from, '$[1]', json((SELECT json_group_array(json_remove(value, '$.minutes')) FROM json_each(started_from, '$[1]'))))
   WHERE path LIKE '/day/%/seva';
+  `,
+
+  // 8. The evening reminder of an account on this phone, and what is known about new versions of the app.
+  // since is the day the account was first opened here, because the reminder is offered on the day after it. time is empty while the reminder is off.
+  // latest is the content of latest.json as it came last, so a version that is too old knows it without internet too. seen is the version that the window was shown for.
+  `
+  CREATE TABLE reminders (
+    account_id   TEXT PRIMARY KEY NOT NULL,
+    since        TEXT NOT NULL CHECK (since IS date(since)),
+    ${TIME('time')},
+    offer_closed INTEGER NOT NULL DEFAULT 0 CHECK (offer_closed IN (0, 1))
+  ) STRICT;
+
+  CREATE TABLE updates (
+    id     INTEGER PRIMARY KEY CHECK (id = 1),
+    latest TEXT,
+    seen   INTEGER NOT NULL DEFAULT 0
+  ) STRICT;
   `,
 ];
 

@@ -10,7 +10,7 @@ import { tidy } from '@/lib/tidy';
 
 import type { ClosedNotices } from './closed-notices';
 import type { PeopleServer } from './people-server';
-import { type Reason, reasonOf, type Trouble, troubleOf } from './problems';
+import { PeopleProblem, type Reason, reasonOf, type Trouble, troubleOf } from './problems';
 import { nameOf } from './rules';
 import type { Ask, Link, Person } from './types';
 
@@ -26,8 +26,10 @@ export type PeopleState = {
   links: Link[] | null;
   busy: boolean;
   trouble: Trouble | null;
-  // My own role, and what others can see of me. Null as long as it is not known.
-  me: { role: Role; sharing: Sharing } | null;
+  // My own profile, and what others can see of me. Null as long as it is not known.
+  me: (Profile & { sharing: Sharing }) | null;
+  // Null when I have none, and undefined until it was fetched for the page My profile.
+  myPhoto: string | null | undefined;
   // By person. Base64, as the server sends it.
   photos: Readonly<Record<string, string>>;
   // Null for somebody whose account does not exist any more.
@@ -41,7 +43,7 @@ export type PeopleState = {
 export const OFFER = 'find-a-guide';
 
 const NO_SEARCH: Search = { busy: false, found: null, trouble: null };
-export const NOBODY: PeopleState = { links: null, busy: false, trouble: null, me: null, photos: {}, people: {}, closed: new Set(), search: NO_SEARCH };
+export const NOBODY: PeopleState = { links: null, busy: false, trouble: null, me: null, myPhoto: undefined, photos: {}, people: {}, closed: new Set(), search: NO_SEARCH };
 
 // The server gives no more than this for one search.
 export const MOST_FOUND = 20;
@@ -50,11 +52,11 @@ export const LEAST_LETTERS = 2;
 // A pause in typing, so not every letter becomes a question to the server.
 const PAUSE = 300;
 
-type Parts = { closedNotices: (account: string) => ClosedNotices; onProfile: (account: string, profile: Profile) => void; pause?: number };
+type Parts = { closedNotices: (account: string) => ClosedNotices; onProfile: (account: string, profile: Profile) => void; onMissing?: (account: string) => void; pause?: number };
 
 type Job = { account: string; closed: ClosedNotices; begun: number; shown: number };
 
-export function createPeople(server: PeopleServer, { closedNotices, onProfile, pause = PAUSE }: Parts) {
+export function createPeople(server: PeopleServer, { closedNotices, onProfile, onMissing, pause = PAUSE }: Parts) {
   const { subscribe, getState, set } = createMemory(NOBODY);
   let job: Job | null = null;
   let searches = 0;
@@ -88,9 +90,14 @@ export function createPeople(server: PeopleServer, { closedNotices, onProfile, p
       const [links, me] = await Promise.all([server.links(), server.me(mine.account)]);
       // An answer that was asked for earlier can come later. It must not replace a newer one.
       if (job !== mine || turn <= mine.shown) return job === mine;
+      // An account that is open here always had a profile.
+      if (!me) {
+        onMissing?.(mine.account);
+        throw new PeopleProblem('down');
+      }
       mine.shown = turn;
       onProfile(mine.account, me.profile);
-      set({ links, me: { role: me.profile.role, sharing: me.sharing }, trouble: null, busy: turn < mine.begun });
+      set({ links, me: { ...me.profile, sharing: me.sharing }, trouble: null, busy: turn < mine.begun });
       // Whoever has had a guide or a request knows how it works.
       if (links.length > 0 && !getState().closed.has(OFFER)) close(mine, OFFER);
       const open = links.filter(({ status }) => status === 'pending' || status === 'active').map(({ person }) => person.id);
@@ -221,6 +228,32 @@ export function createPeople(server: PeopleServer, { closedNotices, onProfile, p
         () => server.end(link),
         () => find(link) === undefined,
       ),
+
+    // For the page My profile, which shows only what the server has just said.
+    async loadMe(): Promise<Trouble | null> {
+      const mine = job;
+      if (!mine) return null;
+      try {
+        const [photos] = await Promise.all([server.photos([mine.account]), load()]);
+        if (job !== mine) return null;
+        set({ myPhoto: photos[mine.account] ?? null });
+        return getState().trouble;
+      } catch (error) {
+        return troubleOf(error);
+      }
+    },
+
+    // Name and photo go one after the other and can fail apart from each other. photo is missing when it was not changed.
+    async saveProfile(profile: Pick<Profile, 'name' | 'templeOrCity'>, photo?: string | null): Promise<{ name: Reason | null; photo: Reason | null }> {
+      const mine = job;
+      const before = getState().me;
+      const isDone = () => getState().me?.name === profile.name && getState().me?.templeOrCity === profile.templeOrCity;
+      const name = !mine || (before && isDone()) ? null : await act(() => server.saveProfile(mine.account, profile), isDone);
+      if (!mine || photo === undefined) return { name, photo: null };
+      const failed = await act(() => server.setPhoto(photo), () => false);
+      if (job === mine && failed === null) set({ myPhoto: photo });
+      return { name, photo: failed };
+    },
 
     share(change: SharingChange) {
       const mine = job;

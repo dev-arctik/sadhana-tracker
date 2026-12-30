@@ -1,5 +1,5 @@
 // src/features/account/account.ts
-// Connects the account, the sync and the people around it to the phone: the browser, the addresses the app is opened with, the internet, and the session that is renewed while the app is open.
+// Connects the account, the sync, the people around it, the reminder and the update notice to the phone: the browser, the addresses the app is opened with, the internet, and the session that is renewed while the app is open.
 import { addEventListener, getLinkingURL } from 'expo-linking';
 import { getCalendars } from 'expo-localization';
 import { addNetworkStateListener } from 'expo-network';
@@ -7,8 +7,10 @@ import { openAuthSessionAsync } from 'expo-web-browser';
 import { useSyncExternalStore } from 'react';
 import { AppState } from 'react-native';
 
-import { closedNotices, openStores, openSyncStore, owners } from '@/features/card/stores';
+import { cardStore, closedNotices, openStores, openSyncStore, owners, reminderTable, updates } from '@/features/card/stores';
 import { createOthers, type Others } from '@/features/people/others';
+import { notificationPhone } from '@/features/reminder/notification-phone';
+import { createReminders } from '@/features/reminder/reminders';
 import { createSync, NOTHING_LEFT, type Sync } from '@/features/sync/sync';
 import { createSyncServer } from '@/features/sync/sync-server';
 import { server } from '@/lib/server';
@@ -31,10 +33,24 @@ const timeZone = () => (getCalendars()[0].timeZone ?? 'Asia/Kolkata').replace('A
 
 // Null when the app was built without a server. Then the cards stay on this phone.
 export const sync: Sync | null = server && createSync(createSyncServer(server.client), timeZone);
+sync?.pause(updates.getState().verdict === 'must');
 
 // Other people, for as long as somebody is signed in.
-export const others: Others | null = server && createOthers(server.client, { closedNotices, onProfile: (person, profile) => account.takeProfile(person, profile) });
+export const others: Others | null = server && createOthers(server.client, { closedNotices, onProfile: (person, profile) => account.takeProfile(person, profile), onMissing: (person) => void account.lookIfGone(person) });
 export const people = others && others.people;
+
+// Only with an account, because the reminder belongs to it.
+export const reminders = createReminders(notificationPhone, reminderTable);
+
+// Whose people are open now. A version that is too old for the server knows nobody else, and only counts the cards that wait.
+let open: string | null = null;
+const isTooOld = () => updates.getState().verdict === 'must';
+
+function followVersion() {
+  sync?.pause(isTooOld());
+  if (isTooOld()) others?.stop();
+  else if (open) others?.start(open);
+}
 
 export const account = createAccountStore({
   server: server && createAccountServer(server),
@@ -42,11 +58,15 @@ export const account = createAccountStore({
   openStores,
   sync: {
     start: (person) => {
+      open = person;
       sync?.start(person, ...openSyncStore());
-      others?.start(person);
+      reminders.start(person, cardStore);
+      if (!isTooOld()) others?.start(person);
     },
     stop: () => {
+      open = null;
       sync?.stop();
+      reminders.stop();
       others?.stop();
     },
     left: () => sync?.left() ?? NOTHING_LEFT,
@@ -72,5 +92,18 @@ if (server) {
     if (sync!.noticeInternet(isInternetReachable === true)) others!.refresh();
   });
 }
+
+let wasTooOld = isTooOld();
+updates.subscribe(() => {
+  if (wasTooOld === isTooOld()) return;
+  wasTooOld = isTooOld();
+  followVersion();
+});
+void updates.check();
+AppState.addEventListener('change', (state) => {
+  if (state !== 'active') return;
+  reminders.refresh();
+  void updates.check();
+});
 
 export const useAccount = () => useSyncExternalStore(account.subscribe, account.getState);

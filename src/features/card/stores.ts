@@ -1,8 +1,13 @@
 // src/features/card/stores.ts
 // Opens the phone's database once, and the two stores of the person who uses the app now: saved cards, and drafts that are not saved yet.
+import { nativeBuildVersion } from 'expo-application';
+
 import { createOwners } from '@/features/account/owners';
 import { createClosedNotices } from '@/features/people/closed-notices';
+import { createReminderTable } from '@/features/reminder/reminder-table';
 import { createSyncStore } from '@/features/sync/sync-store';
+import { fetchLatest } from '@/features/update/fetch-latest';
+import { createUpdates } from '@/features/update/updates';
 import { openAppDatabase } from '@/lib/db/app-database';
 
 import { type CardStore, createCardStore } from './card-store';
@@ -22,6 +27,10 @@ export function openStores(owner: string): CardStore {
   draftStore = createDraftStore(db, owner);
   return cardStore;
 }
+
+export const reminderTable = (account: string) => createReminderTable(db, account);
+
+export const updates = createUpdates(db, { fetchLatest, installed: Number(nativeBuildVersion) });
 
 export const closedNotices = (account: string) => createClosedNotices(db, account);
 

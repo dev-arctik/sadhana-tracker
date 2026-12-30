@@ -13,6 +13,7 @@ import { useFresh } from '@/features/people/use-fresh';
 import { useFreshLinks, usePeople, useSortedLinks } from '@/features/people/use-people';
 import { NO_INTERNET, sayTrouble } from '@/features/people/words';
 import { BELOW, Legend, MET } from '@/features/progress/legend';
+import { needsServer } from '@/features/update/must-update';
 import { useToday } from '@/lib/use-today';
 import { EmptyState } from '@/ui/empty-state';
 import { Loading } from '@/ui/loading';
@@ -24,7 +25,7 @@ import { SIDE, space } from '@/ui/theme';
 const load = async () => (others ? others.loadDevotees() : null);
 const MEANINGS = [MET, BELOW, { text: 'Blank: not filled in' }];
 
-export default function DevoteesScreen() {
+function DevoteesScreen() {
   const today = useToday();
   useFreshLinks();
   const fresh = useFresh(load);
@@ -79,6 +80,8 @@ export default function DevoteesScreen() {
     </Screen>
   );
 }
+
+export default needsServer(DevoteesScreen);
 
 const styles = StyleSheet.create({
   top: { gap: space.l },

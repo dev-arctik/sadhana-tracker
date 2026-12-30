@@ -15,6 +15,30 @@ function toVersionCode(name: string): number {
   return major * 10000 + minor * 100 + patch;
 }
 
+// For a number on the app's icon, which the notifications package can draw on many brands of phone. This app never does.
+const BADGE_PERMISSIONS = [
+  'com.android.launcher.permission.READ_SETTINGS',
+  'com.android.launcher.permission.WRITE_SETTINGS',
+  'com.android.launcher.permission.INSTALL_SHORTCUT',
+  'com.android.launcher.permission.UNINSTALL_SHORTCUT',
+  'com.sec.android.provider.badge.permission.READ',
+  'com.sec.android.provider.badge.permission.WRITE',
+  'com.htc.launcher.permission.READ_SETTINGS',
+  'com.htc.launcher.permission.UPDATE_SHORTCUT',
+  'com.sonyericsson.home.permission.BROADCAST_BADGE',
+  'com.sonymobile.home.permission.PROVIDER_INSERT_BADGE',
+  'com.anddoes.launcher.permission.UPDATE_COUNT',
+  'com.majeur.launcher.permission.UPDATE_BADGE',
+  'com.huawei.android.launcher.permission.CHANGE_BADGE',
+  'com.huawei.android.launcher.permission.READ_SETTINGS',
+  'com.huawei.android.launcher.permission.WRITE_SETTINGS',
+  'android.permission.READ_APP_BADGE',
+  'com.oppo.launcher.permission.READ_SETTINGS',
+  'com.oppo.launcher.permission.WRITE_SETTINGS',
+  'me.everything.badger.permission.BADGE_COUNT_READ',
+  'me.everything.badger.permission.BADGE_COUNT_WRITE',
+];
+
 const anekLatin = (folder: string) => `./node_modules/@expo-google-fonts/anek-latin/${folder}/AnekLatin_${folder}.ttf`;
 
 const config: ExpoConfig = {
@@ -42,6 +66,9 @@ const config: ExpoConfig = {
       'android.permission.USE_FINGERPRINT',
       // Only for reading the phone's address in the Wi-Fi. The app just asks whether there is internet.
       'android.permission.ACCESS_WIFI_STATE',
+      // For messages from a server. The reminder is made by the phone itself.
+      'com.google.android.c2dm.permission.RECEIVE',
+      ...BADGE_PERMISSIONS,
     ],
     adaptiveIcon: {
       backgroundColor: LOGO_BLUE,
@@ -59,6 +86,7 @@ const config: ExpoConfig = {
     ['expo-secure-store', { configureAndroidBackup: false, faceIDPermission: false }],
     // Only Android's photo picker is used, which needs no permission. The package would ask for camera and microphone.
     ['expo-image-picker', { cameraPermission: false, microphonePermission: false }],
+    ['expo-notifications', { icon: './assets/images/notification-icon.png', color: LOGO_BLUE }],
     './plugins/fresh-sign-in-page.js',
     ['expo-splash-screen', { backgroundColor: LOGO_BLUE, image: './assets/images/splash-icon.png', imageWidth: 240 }],
     [

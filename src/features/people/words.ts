@@ -83,6 +83,15 @@ export function sayRoleProblem(reason: Reason, now: Role, next: Role): string {
   return 'First end the links with your devotees, and cancel your own requests that need this role. Then you can change it.';
 }
 
+// Name and photo are sent apart from each other. words, photo: which of the two were changed.
+export function sayProfileProblem(failed: { name: Reason | null; photo: Reason | null }, changed: { words: boolean; photo: boolean }): string | null {
+  const reason = failed.name ?? failed.photo;
+  if (reason === null) return null;
+  if (changed.words && changed.photo && failed.name === null) return 'Your name is saved, but your photo is not. Please try again.';
+  if (changed.words && changed.photo && failed.photo === null) return 'Your photo is saved, but your name is not. Please try again.';
+  return sayTrouble(reason === 'offline' ? 'offline' : 'down');
+}
+
 export const ROLE_NOTES: Record<Role, string> = {
   mentor: 'You can be a mentor for others. Your devotees are in the tab Devotees.',
   counsellor: 'You can be a counsellor or a mentor for others. Your devotees are in the tab Devotees.',

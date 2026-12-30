@@ -5,12 +5,13 @@ import { DEFAULT_GOAL } from '@/features/card/limits';
 import type { Sync } from '@/features/sync/sync';
 import { tidy } from '@/lib/tidy';
 
-import { AccountProblem, type AccountServer, MESSAGES, readReturn } from './account-server';
+import { AccountProblem, type AccountServer, AnswerLost, MESSAGES, readReturn } from './account-server';
 import type { Owners } from './owners';
 import type { Profile, StartAnswers } from './types';
 
 export type AccountState =
   // retry: signed in already, but the server could not say yet whether this account is new.
+  // problem is something to say above the button, also when it is good news.
   | { step: 'signIn'; busy: boolean; retry: boolean; problem: string | null }
   | { step: 'start'; account: string }
   // The profile is null when the app has no server.
@@ -28,6 +29,9 @@ type Parts = {
   timeZone?: () => string;
   now?: () => Date;
 };
+
+// Returned when the connection broke during the deletion, so nobody can say yet whether the account still exists.
+export const UNKNOWN = 'unknown';
 
 // How long the person waits for the last cards to be sent before the app asks what to do.
 const LAST_CARDS = 10000;
@@ -98,6 +102,25 @@ export function createAccountStore({ server, owners, openStores, sync, openBrows
       returned = { code, done: finish(code) };
     }
     await returned!.done;
+  }
+
+  // Removes an account that the server has deleted from this phone.
+  async function forget(account: string, message: string) {
+    leaving = true;
+    sync.stop();
+    // The cards must not be on the screen any more when they go.
+    set(signIn({ busy: true }));
+    try {
+      owners.forget(account);
+    } catch (error) {
+      console.error(error);
+    }
+    try {
+      await server!.signOut();
+    } finally {
+      leaving = false;
+      set(signIn({ problem: message }));
+    }
   }
 
   if (!server) open(null, owners.local(), null);
@@ -174,6 +197,38 @@ export function createAccountStore({ server, owners, openStores, sync, openBrows
         leaving = false;
         set(signIn());
       }
+    },
+
+    // Deletes the account, first on the server and then on this phone. Returns the message to show, UNKNOWN when nobody knows yet, or null when it is done.
+    async deleteAccount(): Promise<string | null> {
+      const account = server!.signedIn();
+      if (state.step !== 'ready' || !account) return null;
+      try {
+        await server!.deleteAccount();
+      } catch (error) {
+        return error instanceof AnswerLost ? UNKNOWN : `${say(error)} ${MESSAGES.nothingDeleted}`;
+      }
+      await forget(account, MESSAGES.deleted);
+      return null;
+    },
+
+    // Asks the server what has become of a deletion whose answer was lost.
+    async checkDeleted(): Promise<string | null> {
+      const account = server!.signedIn();
+      if (state.step !== 'ready' || !account) return null;
+      try {
+        if (!(await server!.isGone())) return `${MESSAGES.nothingDeleted} Please try again.`;
+      } catch {
+        return UNKNOWN;
+      }
+      await forget(account, MESSAGES.deleted);
+      return null;
+    },
+
+    // The server has no profile for this account. It may have been deleted on another phone, but only a clear answer removes anything here.
+    async lookIfGone(account: string) {
+      const isGone = await server!.isGone().catch(() => false);
+      if (isGone && state.step === 'ready' && !leaving && server!.signedIn() === account) await forget(account, MESSAGES.gone);
     },
 
     // What the start begins with: the answers from before, or the goal that this phone already has.

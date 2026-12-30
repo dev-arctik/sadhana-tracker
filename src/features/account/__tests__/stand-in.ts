@@ -70,6 +70,15 @@ export function createWorld() {
       if (net.loseAnswer) throw new TypeError('Network request failed');
       return reply(null, 204);
     }
+    if (url.pathname === '/rest/v1/rpc/delete_my_account') {
+      if (!user) return reply({ message: 'not_signed_in' }, 403);
+      people.delete(user);
+      auth.remove(user);
+      // The connection breaks for good, so asking again does not help either.
+      if (net.loseAnswer) net.online = false;
+      if (net.loseAnswer) throw new TypeError('Network request failed');
+      return reply(null, 204);
+    }
     throw new Error(`The stand-in does not know ${url.pathname}.`);
   }) as typeof fetch;
 
