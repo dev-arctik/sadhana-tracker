@@ -9,7 +9,7 @@ This is the one place that holds the numbered lists of proposals (P1...) and ope
 **Created:** 2026-12-29
 **Last modified:** 2026-12-30
 
-This describes the whole app as it is meant to be. Only part of it is built so far (see [What exists today](#what-exists-today)). This document is checked against commit `646e19d`. The sign-in and the server database are on GitHub on the branch `claude/phase-1-sign-in` (commit `fa231ab`), and sync is on the branch `claude/phase-4-sync` (commit `25ddd04`). Links are on the branch `claude/phase-5-links` (commit `646e19d`), which is not on GitHub yet. "Sadhana Tracker" is a working name, and the app itself currently calls itself "Sadhana" (see Q2).
+This describes the whole app as it is meant to be. Only part of it is built so far (see [What exists today](#what-exists-today)). This document is checked against commit `646e19d`. The sign-in and the server database are on GitHub on the branch `claude/phase-1-sign-in` (commit `fa231ab`), and sync is on the branch `claude/phase-4-sync` (commit `25ddd04`). Links are on the branch `claude/phase-5-links` (commit `646e19d`), which is on GitHub. "Sadhana Tracker" is a working name, and the app itself currently calls itself "Sadhana" (see Q2).
 
 Three labels are used in all project documents. **Decided** means the owner of the project said so. **Proposed** means it is a suggestion that has not been confirmed. **Open** means nobody has answered yet. Anything tagged "(Proposed)" below can still change. Two extra notes can follow "Proposed". **In use** means the suggestion is already built into the app, but still waits for the owner's yes. **To be used** means it is chosen for building, but the owner has not confirmed it, so it stays Proposed.
 
@@ -62,7 +62,7 @@ One card per person per day. (Decided, except where tagged)
 | Wake time | When the person got up |
 | Sleep time | When the person went to bed, the night before that morning (Decided, 2026-12-29, P11) |
 | Phone waste | Time wasted on the phone |
-| Seva | Service done: a description, with minutes optional (Proposed, in use, Q6). Or the choice "No seva today" (Decided, 2026-12-29) |
+| Seva | A list of tasks that were done, each with a short description and no time (Decided, 2026-12-30). Or the choice "No seva today" (Decided, 2026-12-29) |
 
 ## User journeys
 
@@ -129,6 +129,7 @@ A person can sign out in Settings. Sent cards are then taken off the phone. Unse
 
 ### Seva
 
+- Seva is a task that was done, not a length of time, so it has no minutes. (Decided, 2026-12-30)
 - Seva has a "No seva today" choice. Empty seva still means "not filled in". (Decided, 2026-12-29)
 - On an earlier day the app says "No seva that day". (Proposed, in use)
 - When seva is ticked for others to see, they also see "no seva". (Proposed)
@@ -284,7 +285,7 @@ Q3 is answered: see D1 under [Decided on names and the start](#decided-on-names-
 | Q2 | App name and Android package name (the app's permanent ID; changing it after release means everyone reinstalls): the app uses "Sadhana" and `com.devarctik.sadhana` as working choices, to be confirmed before the first release. Which Supabase region is unanswered. The GitHub account is settled in practice: the [public repository](https://github.com/dev-arctik/sadhana-tracker) is under `dev-arctik`. |
 | Q4 | Anyone can register as counsellor or mentor with no proof. Is the devotee's own "accept" enough? |
 | Q5 | After a declined request, may the person ask again? Is a block button needed? Suggested answer, not confirmed: a person may ask again after a "no", and there is no block button in the first version. The server database already allows asking again. |
-| Q6 | For seva, is a description with optional minutes right? The server database requires the description and makes minutes optional. **In use** in the app in the same way. "No seva today" is decided (see [Seva](#seva)). |
+| Q6 | For seva, is a description with optional minutes right? **Answered for the minutes:** seva has no minutes (Decided, 2026-12-30). The app and the server at `646e19d` still have optional minutes, and taking them out is being built. The description stays required, as built (**in use**). "No seva today" is decided (see [Seva](#seva)). |
 | Q7 | Will minors use the app? If yes, being findable by name by default needs a second look. This matters more now, because a visible profile also shows its photo and temple or city to strangers. |
 | Q8 | Who pays for and holds the accounts: Google developer verification ($25, or free for up to 50 devices), Supabase, GitHub, and the signing key backups? |
 | Q9 | The streak is visible by default. May a person untick it? Suggested answer, to be used, not confirmed: there is no streak checkbox. A visible profile shows the streak and a hidden one does not. The server database follows this. |

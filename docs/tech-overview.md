@@ -9,7 +9,7 @@ Product rules and the P and Q lists are in docs/overview.md; build order is in d
 **Created:** 2026-12-29
 **Last modified:** 2026-12-30
 
-> **Part of this is built, the rest is a plan** (checked against commit `646e19d`). Built: the app shell, the offline daily card with its database on the phone, the mala streak, the week and month views, and an automatic check and build. Built, being tested: sign-in, the start, sync, and the screens for links, requests, search, the simple Devotees tab and "My role". Built on the server only, with no screen yet: comments and sharing. Still a plan: their screens, the reminder, the update notice, backups and releases. The server database is a migration (a numbered database change script) that has been tested but does not run on a hosted project yet. Its final version is on GitHub on the branch `claude/phase-1-sign-in` (commit `fa231ab`). Sync is on the branch `claude/phase-4-sync` (commit `25ddd04`). The People screens are on the branch `claude/phase-5-links` (commit `646e19d`), which is not on GitHub yet. Status per step: [build plan](planning/android-mvp.md#phases).
+> **Part of this is built, the rest is a plan** (checked against commit `646e19d`). Built: the app shell, the offline daily card with its database on the phone, the mala streak, the week and month views, and an automatic check and build. Built, being tested: sign-in, the start, sync, and the screens for links, requests, search, the simple Devotees tab and "My role". Built on the server only, with no screen yet: comments and sharing. Still a plan: their screens, the reminder, the update notice, backups and releases. The server database is a migration (a numbered database change script) that has been tested but does not run on a hosted project yet. Its final version is on GitHub on the branch `claude/phase-1-sign-in` (commit `fa231ab`). Sync is on the branch `claude/phase-4-sync` (commit `25ddd04`). The People screens are on the branch `claude/phase-5-links` (commit `646e19d`), which is on GitHub. Status per step: [build plan](planning/android-mvp.md#phases).
 
 Labels: **Decided** (the project owner said so), **Proposed** (not confirmed), **Open** (no answer yet). Decided are only: a free Android app, React Native, Material 3, Supabase, Google through Supabase as the only sign-in (2026-12-29), no Play Store, public GitHub repository, app files on GitHub Releases, an update notice in the app, the product rules marked Decided in the [overview](overview.md), the decided parts of P2, P6, P7, P10, P11 and P14 (agreed 2026-12-29), and D1 (photo and temple or city) and D2 (the shorter start) in the overview. **Everything else technical here is Proposed**, including what is already built. **In use** means a proposal is built into the app and still waits for the owner's yes. **To be used** means a proposal is chosen for building, but the owner has not confirmed it. P and Q numbers refer to the overview; T numbers are listed under [Proposed and Open](#proposed-and-open).
 
@@ -75,7 +75,7 @@ Versions were read with `npm view` on 2026-12-29. Expo SDK 58 supports Android 7
 | Pausing | A project is paused after 1 week of inactivity. "A few user requests to the database each day" is typically enough to stay active. A warning is sent about one week before. A paused project can be restored for up to 1 year ([pausing](https://supabase.com/docs/guides/platform/free-project-pausing)) |
 | Size estimate | About 0.8 KB per filled card without photos (measured in the database test, with 200 letters of notes). 100 people for a year is about 30 MB. Photos add at most 100 KB per person, so about 10 MB for 100 people |
 
-(Proposed, T11) Two Supabase projects: one for development, one for real users.
+(Proposed, T11) Two Supabase projects: one for development, one for real users. The hosted project is set up at the very end, after everything else is built (Decided, 2026-12-30).
 
 ## Project structure (Proposed, T15)
 
@@ -223,7 +223,7 @@ All three have `owner_id` uuid, `card_date` date and `position` smallint (1 to 2
 | | `notes` text | Optional, up to 2000 characters |
 | | `link` text | Optional, up to 500 characters, must start with `http://` or `https://` |
 | `seva_entries` | `description` text | Required, up to 300 characters, not only spaces |
-| | `minutes` smallint | Optional, 0 to 1440 |
+| | `minutes` smallint | Optional, 0 to 1440. To be removed on the server and on the phone, because seva has no minutes (Decided, 2026-12-30). Being built on `claude/phase-6-devotees`, still there at `646e19d` |
 
 ### mentor_links
 
@@ -599,7 +599,7 @@ On 2026-12-30, on a copy of commit `646e19d`:
 - **420 database checks** in 9 pgTAP files pass in PGlite (`npm run test:db`). The same command plays the four stories of `dev/test-two-at-once.mjs` one after the other, which tries the test itself, not the locks.
 - `two-phones-test.ts` plays random stories with two phones, which also sign out and come back (`FIRST` and `STORIES` choose which). 1,200 extra stories passed on commit `d7cb630`; they were not run on `646e19d`.
 
-Commits `fa231ab` and `25ddd04` both passed GitHub's check in all three jobs, with 420 database checks on the real, temporary Supabase, and with 220 and 268 app tests. GitHub's check has not run on `646e19d`. The last database step let two connections act at the same moment, 100 rounds for each of four cases, all right:
+Commits `fa231ab` and `25ddd04` both passed GitHub's check in all three jobs, with 420 database checks on the real, temporary Supabase, and with 220 and 268 app tests. GitHub's check has also passed on `646e19d`, in all three jobs. The last database step let two connections act at the same moment, 100 rounds for each of four cases, all right:
 
 - Two counsellors become active for one devotee: always exactly one.
 - A request is accepted while the helper changes the role: never a link that the role does not allow.

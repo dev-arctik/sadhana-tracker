@@ -197,7 +197,7 @@ This full page is Phase 6.
 
 Layout from board DevoteeDay with the menu from board NewEndGuide: name, three dots ("More", then "End this link"), the week with arrows, the table, the chosen day, the comments, the field.
 
-- **Use the week table that is built** in `src/features/progress/week-table.tsx`, for one look and the 200% behaviour. It now reads the own cards from the phone and opens a day when touched. Here it needs the devotee's cards, and a touch **chooses** the day below the table (Proposed).
+- **Use the week table that is built** in `src/features/progress/week-table.tsx`, for one look and the 200% behaviour. It now reads the own cards from the phone and opens a day when touched. Here it needs the devotee's cards, and a touch **chooses** the day below the table (Proposed). In this table seva shows the number of tasks (Proposed).
 - Chosen at first: the day with the newest unread reply. Otherwise the newest filled day of this week, otherwise today (Proposed).
 - The day shows everything filled in, also notes, links and times (rule). It has no "Add", "Correct" or arrows, because a guide can only read.
 - Day without a card: "Nothing is filled in for this day." No comment field, but the line "You can write a comment when this day is filled in." (Proposed, see D5).

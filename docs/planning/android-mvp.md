@@ -8,11 +8,11 @@ Product rules and the P and Q lists are in docs/overview.md; technical detail an
 **Type:** Implementation Guide
 **Created:** 2026-12-29
 **Last modified:** 2026-12-30
-**Status:** In progress. Phases 2 and 3 are built. Phases 1 (sign-in), 4 (sync) and 5 (links) are built and being tested. Phase 0 is partly done, and Phases 6 to 9 have not begun. Checked against commit `646e19d`.
+**Status:** In progress. Phases 2 and 3 are built. Phases 1 (sign-in), 4 (sync) and 5 (links) are built and being tested. Phase 0 is partly done, and Phase 6 is being built on `claude/phase-6-devotees`. Phases 7 to 9 have not begun. Checked against commit `646e19d`.
 
 ## Goal
 
-A first version that a small group can use on real phones: record daily sadhana offline, keep a mala streak, share with mentors and a counsellor, and receive updates from GitHub Releases. See the [overview](../overview.md) and the [technical overview](../tech-overview.md). The code of Phase 1 and the server database are on GitHub on the branch `claude/phase-1-sign-in` (commit `fa231ab`). Sync is on the branch `claude/phase-4-sync` (commit `25ddd04`). Links are on the branch `claude/phase-5-links` (commit `646e19d`), which is not on GitHub yet.
+A first version that a small group can use on real phones: record daily sadhana offline, keep a mala streak, share with mentors and a counsellor, and receive updates from GitHub Releases. See the [overview](../overview.md) and the [technical overview](../tech-overview.md). The code of Phase 1 and the server database are on GitHub on the branch `claude/phase-1-sign-in` (commit `fa231ab`). Sync is on the branch `claude/phase-4-sync` (commit `25ddd04`). Links are on the branch `claude/phase-5-links` (commit `646e19d`), which is on GitHub.
 
 The phases are a **Proposed** plan. Each phase ends with a check on an Android phone. The checks recorded so far used a virtual phone (a phone simulated on a computer, Android 15), not a real one. There are no calendar estimates.
 
@@ -36,7 +36,7 @@ Each phase needs these answers first. "Confirm" means a yes or no on a proposal;
 |-------|---------|--------|
 | 0 | P1 (tools), T1, T10 (release), T15 (folders) | Q2 app name and package name, before the first release; where signing key backups live (part of Q8) |
 | 1 | **P18 (how Google sign-in works)**, P13 (roles), P16 (deletion), and what shapes the tables and row rules: P2, P9; T2, T3, T5, T6, T9, T11, T14, T17 (temple or city), T18 (goal history), T19 (cards on a phone and accounts), T20 (photo) | Q2 Supabase region; Q4 (unproven mentors); Q7 (minors); Q8 (who holds Supabase) |
-| 2 | P17 (empty and zero), P19 (starting goal), P20 (times that are refused), P21 (entries need a time) | Q1 (marks or raw values); Q6 (seva) |
+| 2 | P17 (empty and zero), P19 (starting goal), P20 (times that are refused), P21 (entries need a time) | Q1 (marks or raw values); Q6 (seva; minutes answered on 2026-12-30) |
 | 3 | P5 (week and month views), P12 (goal change), T4 | |
 | 4 | T7 (sync and conflict rule), T8 (time zone), T19 (cards on a phone and accounts) | |
 | 5 | P3 (counsellor swap), P4 (removing links), P13 (changing the role), P22 and T22 (line when a request is declined or a link ends), T23 (streak in search), T24 (requests to hidden people) | Q5 (ask again, block; there is a suggested answer) |
@@ -45,7 +45,7 @@ Each phase needs these answers first. "Confirm" means a yes or no on a proposal;
 | 8 | P5 and P15 (reminder, no push), T12 | |
 | 9 | T13 (backups), T16 (developer verification) | Q8 (who pays) |
 
-**Phases 1 to 4 are already built with proposed answers:** P18, T2, T3, T18, T19 and T20 (Phase 1), P17, P19, P20, P21, Q1, Q6 and the details of P10 and P11 (Phase 2), the week and month views of P5, P12 and T4 (Phase 3), and T7 and T8 (Phase 4). They still need the owner's yes before real people record real data.
+**Phases 1 to 4 are already built with proposed answers:** P18, T2, T3, T18, T19 and T20 (Phase 1), P17, P19, P20, P21, Q1, Q6 and the details of P10 and P11 (Phase 2), the week and month views of P5, P12 and T4 (Phase 3), and T7 and T8 (Phase 4). They still need the owner's yes before real people record real data. The minutes part of Q6 was answered on 2026-12-30: seva has no minutes.
 
 P6, P7, P10, P11 and P14 are decided (2026-12-29). The small details still Proposed can be settled during their phase and do not block it: Phase 2, P10 (own time zone; date shown and changeable) and P11 (noon rule); Phase 3, P6 (no time limit on missed days); Phase 6, P14 (who may delete a comment; the writer losing access when the link ends).
 
@@ -119,9 +119,9 @@ P6, P7, P10, P11 and P14 are decided (2026-12-29). The small details still Propo
 
 ### Phase 6: My devotees and comments
 
-- **Status:** Not started.
+- **Status:** Being built on `claude/phase-6-devotees`.
 - **Goal:** a mentor or counsellor can review a devotee.
-- **Build:** complete the tab Devotees: the list in one fixed order: new comments first, then the longest time without a card, then the name (P23, suggested, not confirmed); the week of a devotee with its day boxes; "Last card"; comments and the devotee's replies, with a mark on new ones (Proposed, to be used, T21, using `new_comments`). A new migration file adds one function for the whole devotee list (person, last card day, streak). The same file gives the app the right to set a comment's own `id`, so that a comment sent twice after a lost connection appears once. Today the insert right on comments leaves out `id`. (Proposed, to be used) The screens are in [People screens](../ui/people-screens.md).
+- **Build:** complete the tab Devotees: the list in one fixed order: new comments first, then the longest time without a card, then the name (P23, suggested, not confirmed); the week of a devotee with its day boxes; "Last card"; comments and the devotee's replies, with a mark on new ones (Proposed, to be used, T21, using `new_comments`). A new migration file adds one function for the whole devotee list (person, last card day, streak). The same file gives the app the right to set a comment's own `id`, so that a comment sent twice after a lost connection appears once. Today the insert right on comments leaves out `id`. (Proposed, to be used) The screens are in [People screens](../ui/people-screens.md). Seva without minutes, in the app and on the server (Decided, 2026-12-30).
 - **Done when:** on two phones, the mentor sees the devotee's days including older ones, cannot change them, and writes a comment. The devotee sees it marked as new and replies, and the mentor sees the reply. After the link ends, the mentor sees nothing and the devotee cannot reply.
 - **Automatic tests:** helper read access; mentor cannot edit; comments and replies are hidden from another mentor; the owner cannot start a conversation; deleting; read marks.
 - **Depends on:** Phases 4 and 5.
@@ -148,7 +148,7 @@ P6, P7, P10, P11 and P14 are decided (2026-12-29). The small details still Propo
 
 - **Status:** Not started.
 - **Goal:** safe to hand to a small pilot group.
-- **Build:** nightly encrypted backup in a private repository; a practised restore; privacy checks on the production project; a plain privacy note for users; the developer verification decision.
+- **Build:** the hosted Supabase project, set up at the very end, after everything else is built (Decided, 2026-12-30). The checks in Phases 1, 4 and 5 that need a hosted project happen then. Then a nightly encrypted backup in a private repository; a practised restore; privacy checks on the production project; a plain privacy note for users; the developer verification decision.
 - **Done when:** a backup has been restored successfully, the privacy cases below pass on the production project with test accounts, and pilot users have installed the app on their phones.
 - **Automatic tests:** the backup job reports failure clearly; all database tests pass.
 - **Depends on:** Phase 8.
@@ -263,6 +263,8 @@ Untested points are listed under [Not verified](../tech-overview.md#not-verified
 **Proposed:** this phase plan (except the build order), the folder structure (T15), the testing levels (T14), every P and T item named in the table "Before a phase starts", and the remaining details of P6, P10, P11 and P14 listed under that table. T22, T23, T24 and P22 are in use. T21 and the suggested answers to P14 (who may delete) and Q9 are to be used: chosen for building, not confirmed.
 
 **In use** (built as proposed, waiting for the owner's yes): see the notes in the [overview](../overview.md#proposed) and the [technical overview](../tech-overview.md#proposed-and-open).
+
+**Decided (2026-12-30):** seva has no minutes, and the hosted Supabase project is set up at the very end, after everything else is built.
 
 **Decided (2026-12-29):** the build order, the "No seva today" choice, P7, and the main parts of P6, P10, P11 and P14 (see the [overview](../overview.md#decided-from-the-proposals-2026-12-29)). Also D1 (photo and temple or city; a hidden profile shows only the name) and D2 (the shorter start) (see [Decided on names and the start](../overview.md#decided-on-names-and-the-start-2026-12-29)).
 

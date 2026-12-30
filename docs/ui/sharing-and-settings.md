@@ -62,7 +62,7 @@ A person with a waiting request counts as a stranger. "Last 7 days" means today 
 | Rounds | "112 rounds" |
 | Reading | "4 h 40 min" |
 | Lecture hearing | "2 h 15 min" |
-| Seva | "5 h". Filled in without any minutes: "Filled in", never "0 min", and the page behind the row gives the description, as for reading (Proposed) |
+| Seva | "4 tasks" (one: "1 task"), the number of tasks in the last 7 days. The page behind the row lists the tasks by day (Proposed) |
 | Wake and sleep | the newest day: "Up at 4:10 am, slept 9:45 pm" |
 | Phone waste | "1 h 20 min" |
 | Ticked, but never filled in these days | "Not filled in", without an arrow |
