@@ -9,7 +9,7 @@ import { Loading } from '@/ui/loading';
 import { Page } from '@/ui/page';
 import { openTab } from '@/ui/tap-guard';
 
-import type { Trouble } from './people-store';
+import type { Trouble } from './problems';
 import type { Link } from './types';
 import { usePeople } from './use-people';
 import { NO_INTERNET, sayTrouble } from './words';

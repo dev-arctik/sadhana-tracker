@@ -8,8 +8,7 @@ import { createOwners } from '@/features/account/owners';
 import type { Profile, Role } from '@/features/account/types';
 import { type CardStore, createCardStore } from '@/features/card/card-store';
 import { createClosedNotices } from '@/features/people/closed-notices';
-import { createPeopleServer } from '@/features/people/people-server';
-import { createPeople } from '@/features/people/people-store';
+import { createOthers } from '@/features/people/others';
 import { connect } from '@/lib/connect';
 import { addDays, fromDay, sadhanaDay } from '@/lib/dates';
 import { openNodeDb } from '@/lib/db/__tests__/node-db';
@@ -23,7 +22,7 @@ const { Worker } = process.getBuiltinModule('node:worker_threads');
 
 type Waiting = { resolve: (answer: never) => void; reject: (error: Error) => void };
 
-export function startServer() {
+function startServer() {
   const worker = new Worker(join(__dirname, '../../../../dev/stand-in-worker.mjs'));
   const waiting = new Map<number, Waiting>();
   let last = 0;
@@ -51,6 +50,14 @@ export function startServer() {
 }
 
 export type StandInServer = ReturnType<typeof startServer>;
+
+// One server for all tests of a file. Its database takes a few seconds to start, more when several files begin at once, so that time does not count for the first test.
+export function testServer(): StandInServer {
+  const server = startServer();
+  beforeAll(() => server.sql('select 1'), 60_000);
+  afterAll(() => server.stop());
+  return server;
+}
 
 export type Person = { id: string; session: string };
 
@@ -106,7 +113,7 @@ export function createPhone(server: StandInServer, today = day(5)) {
 
   // What the server said last about the own profile, by account.
   const profiles = new Map<string, Profile>();
-  const people = createPeople(createPeopleServer(connection.client), { closedNotices: (person) => createClosedNotices(db, person), onProfile: (person, profile) => void profiles.set(person, profile), pause: 0 });
+  const others = createOthers(connection.client, { closedNotices: (person) => createClosedNotices(db, person), onProfile: (person, profile) => void profiles.set(person, profile), pause: 0 });
 
   function openCards(person: Person, owner: string) {
     const cards = createCardStore(db, owner, () => clock.now);
@@ -121,7 +128,8 @@ export function createPhone(server: StandInServer, today = day(5)) {
     owners,
     account,
     sync,
-    people,
+    others,
+    people: others.people,
     profiles,
     cards: null as unknown as CardStore,
     today: () => sadhanaDay(clock.now),
@@ -139,13 +147,13 @@ export function createPhone(server: StandInServer, today = day(5)) {
     // Signs in with other people only, without cards.
     async meet(person: Person) {
       phone.changeSession(person);
-      people.start(person.id);
-      await people.load();
+      others.start(person.id);
+      await others.people.load();
       return phone;
     },
     signOut(person: Person) {
       sync.stop();
-      people.stop();
+      others.stop();
       owners.leave(person.id);
     },
     changeSession: (person: Person) => void kept.set('session', person.session),

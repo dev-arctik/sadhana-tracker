@@ -2,7 +2,7 @@
 // One thing at a time that the server has to do for a button: whether it is running, and why it did not work.
 import { useEffect, useRef, useState } from 'react';
 
-import type { Reason } from './people-server';
+import type { Reason } from './problems';
 
 export function useAction() {
   const [busy, setBusy] = useState(false);

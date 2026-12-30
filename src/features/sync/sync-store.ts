@@ -6,22 +6,8 @@ import type { Card } from '@/features/card/types';
 import { sadhanaDay } from '@/lib/dates';
 import type { Db } from '@/lib/db/types';
 
+import { toCard } from './to-card';
 import type { Goal, SentCard, ServerCard } from './types';
-
-function toCard(card: ServerCard): Card {
-  return {
-    date: card.card_date,
-    malaGoal: card.mala_goal,
-    rounds: card.rounds,
-    wakeTime: card.wake_time,
-    sleepTime: card.sleep_time,
-    phoneWasteMinutes: card.phone_waste_minutes,
-    reading: card.reading,
-    hearing: card.hearing,
-    seva: card.seva,
-    noSeva: card.no_seva,
-  };
-}
 
 const isSameDay = (one: Card, other: Card) => {
   const parts = ({ rounds, wakeTime, sleepTime, phoneWasteMinutes, reading, hearing, seva, noSeva }: Card) =>

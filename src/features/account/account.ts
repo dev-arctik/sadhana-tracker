@@ -8,8 +8,7 @@ import { useSyncExternalStore } from 'react';
 import { AppState } from 'react-native';
 
 import { closedNotices, openStores, openSyncStore, owners } from '@/features/card/stores';
-import { createPeopleServer } from '@/features/people/people-server';
-import { createPeople, type People } from '@/features/people/people-store';
+import { createOthers, type Others } from '@/features/people/others';
 import { createSync, NOTHING_LEFT, type Sync } from '@/features/sync/sync';
 import { createSyncServer } from '@/features/sync/sync-server';
 import { server } from '@/lib/server';
@@ -34,7 +33,8 @@ const timeZone = () => (getCalendars()[0].timeZone ?? 'Asia/Kolkata').replace('A
 export const sync: Sync | null = server && createSync(createSyncServer(server.client), timeZone);
 
 // Other people, for as long as somebody is signed in.
-export const people: People | null = server && createPeople(createPeopleServer(server.client), { closedNotices, onProfile: (person, profile) => account.takeProfile(person, profile) });
+export const others: Others | null = server && createOthers(server.client, { closedNotices, onProfile: (person, profile) => account.takeProfile(person, profile) });
+export const people = others && others.people;
 
 export const account = createAccountStore({
   server: server && createAccountServer(server),
@@ -43,11 +43,11 @@ export const account = createAccountStore({
   sync: {
     start: (person) => {
       sync?.start(person, ...openSyncStore());
-      people?.start(person);
+      others?.start(person);
     },
     stop: () => {
       sync?.stop();
-      people?.stop();
+      others?.stop();
     },
     left: () => sync?.left() ?? NOTHING_LEFT,
     finish: async (patience) => (await sync?.finish(patience)) ?? NOTHING_LEFT,
@@ -67,9 +67,9 @@ if (server) {
   AppState.addEventListener('change', (state) => (state === 'active' ? auth.startAutoRefresh() : auth.stopAutoRefresh()));
   // Leaving the app also counts, because an edit of the last seconds may not have been sent yet.
   AppState.addEventListener('change', () => void sync!.wake());
-  AppState.addEventListener('change', (state) => state === 'active' && void people!.load());
+  AppState.addEventListener('change', (state) => state === 'active' && others!.refresh());
   addNetworkStateListener(({ isInternetReachable }) => {
-    if (sync!.noticeInternet(isInternetReachable === true)) void people!.load();
+    if (sync!.noticeInternet(isInternetReachable === true)) others!.refresh();
   });
 }
 

@@ -10,7 +10,7 @@ import { ROLES } from '@/features/account/role-cards';
 import { AskWindow } from '@/features/people/ask-window';
 import { TroubleState } from '@/features/people/link-page';
 import { OpenRequests } from '@/features/people/open-requests';
-import type { Trouble } from '@/features/people/people-store';
+import type { Trouble } from '@/features/people/problems';
 import { PersonTop } from '@/features/people/person-top';
 import { between, waysToAsk } from '@/features/people/rules';
 import type { Ask, Person } from '@/features/people/types';

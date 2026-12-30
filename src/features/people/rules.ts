@@ -36,6 +36,9 @@ export function sortLinks(links: Link[], removed: ReadonlySet<string>): Sorted {
 // Everything that is open between me and one person.
 export const between = (links: Link[], person: string) => links.filter((link) => link.person.id === person && (link.status === 'pending' || link.status === 'active'));
 
+// Null as long as it is not known.
+export const nameOf = ({ links, people }: { links: Link[] | null; people: Readonly<Record<string, Person | null>> }, id: string) => links?.find(({ person }) => person.id === id)?.person.name ?? people[id]?.name ?? null;
+
 export type Me = { role: Role; hasCounsellor: boolean };
 
 // What I can ask this person. note says which sentence explains why something is missing.

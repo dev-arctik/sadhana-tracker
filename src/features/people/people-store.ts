@@ -3,13 +3,14 @@
 // Every answer is checked against the account that asked for it, so a late one can never show up for the next person.
 import type { Profile, Role } from '@/features/account/types';
 import { letters } from '@/lib/letters';
+import { createMemory } from '@/lib/memory';
 import { tidy } from '@/lib/tidy';
 
 import type { ClosedNotices } from './closed-notices';
-import { PeopleProblem, type PeopleServer, type Reason } from './people-server';
+import type { PeopleServer } from './people-server';
+import { type Reason, reasonOf, type Trouble, troubleOf } from './problems';
+import { nameOf } from './rules';
 import type { Ask, Link, Person } from './types';
-
-export type Trouble = Extract<Reason, 'offline' | 'down'>;
 
 export type Search = {
   busy: boolean;
@@ -29,8 +30,6 @@ export type PeopleState = {
   photos: Readonly<Record<string, string>>;
   // Null for somebody whose account does not exist any more.
   people: Readonly<Record<string, Person | null>>;
-  // The mala streaks of my devotees.
-  streaks: Readonly<Record<string, number | null>>;
   // Quiet lines that were removed, and OFFER.
   closed: ReadonlySet<string>;
   search: Search;
@@ -40,7 +39,7 @@ export type PeopleState = {
 export const OFFER = 'find-a-guide';
 
 const NO_SEARCH: Search = { busy: false, found: null, trouble: null };
-export const NOBODY: PeopleState = { links: null, busy: false, trouble: null, me: null, photos: {}, people: {}, streaks: {}, closed: new Set(), search: NO_SEARCH };
+export const NOBODY: PeopleState = { links: null, busy: false, trouble: null, me: null, photos: {}, people: {}, closed: new Set(), search: NO_SEARCH };
 
 // The server gives no more than this for one search.
 export const MOST_FOUND = 20;
@@ -53,29 +52,15 @@ type Parts = { closedNotices: (account: string) => ClosedNotices; onProfile: (ac
 
 type Job = { account: string; closed: ClosedNotices; begun: number; shown: number };
 
-function reasonOf(error: unknown): Reason {
-  if (error instanceof PeopleProblem) return error.reason;
-  console.error(error);
-  return 'down';
-}
-
-const troubleOf = (error: unknown): Trouble => (reasonOf(error) === 'offline' ? 'offline' : 'down');
-
 export function createPeople(server: PeopleServer, { closedNotices, onProfile, pause = PAUSE }: Parts) {
-  const listeners = new Set<() => void>();
-  let state = NOBODY;
+  const { subscribe, getState, set } = createMemory(NOBODY);
   let job: Job | null = null;
   let searches = 0;
   let typing: ReturnType<typeof setTimeout> | undefined;
 
-  function set(change: Partial<PeopleState>) {
-    state = { ...state, ...change };
-    listeners.forEach((listener) => listener());
-  }
-
   // Somebody who was asked for and has no photo in the answer has none any more, or is hidden now.
   function takePhotos(people: string[], photos: Record<string, string>) {
-    const others = Object.entries(state.photos).filter(([person]) => !people.includes(person));
+    const others = Object.entries(getState().photos).filter(([person]) => !people.includes(person));
     set({ photos: { ...Object.fromEntries(others), ...photos } });
   }
 
@@ -105,7 +90,7 @@ export function createPeople(server: PeopleServer, { closedNotices, onProfile, p
       onProfile(mine.account, me.profile);
       set({ links, me: { role: me.profile.role, isVisible: me.isVisible }, trouble: null, busy: turn < mine.begun });
       // Whoever has had a guide or a request knows how it works.
-      if (links.length > 0 && !state.closed.has(OFFER)) close(mine, OFFER);
+      if (links.length > 0 && !getState().closed.has(OFFER)) close(mine, OFFER);
       const open = links.filter(({ status }) => status === 'pending' || status === 'active').map(({ person }) => person.id);
       void loadPhotos(mine, [...new Set(open)]);
       return true;
@@ -133,7 +118,26 @@ export function createPeople(server: PeopleServer, { closedNotices, onProfile, p
     return isUnsure && isFresh && isDone() ? null : reason;
   }
 
-  const find = (id: string) => state.links?.find((link) => link.id === id);
+  // The photo is asked for and waited for in every case, so a hidden person takes as long as any other.
+  async function fetchPerson(id: string) {
+    const mine = job;
+    const [person, photos] = await Promise.all([server.person(id), server.photos([id])]);
+    if (job !== mine) return;
+    takePhotos([id], photos);
+    set({ people: { ...getState().people, [id]: person } });
+  }
+
+  // Fetches what a person's page shows. Null when it worked.
+  async function loadPerson(id: string): Promise<Trouble | null> {
+    try {
+      if (job) await fetchPerson(id);
+      return null;
+    } catch (error) {
+      return troubleOf(error);
+    }
+  }
+
+  const find = (id: string) => getState().links?.find((link) => link.id === id);
 
   async function look(mine: Job, text: string, turn: number) {
     // A new account counts as a new turn too.
@@ -155,21 +159,14 @@ export function createPeople(server: PeopleServer, { closedNotices, onProfile, p
   }
 
   return {
-    subscribe(listener: () => void) {
-      listeners.add(listener);
-      return () => {
-        listeners.delete(listener);
-      };
-    },
-
-    getState: () => state,
+    subscribe,
+    getState,
 
     start(account: string) {
       const closed = closedNotices(account);
       job = { account, closed, begun: 0, shown: 0 };
       stopSearch();
-      state = NOBODY;
-      set({ closed: closed.all() });
+      set({ ...NOBODY, closed: closed.all() });
       void load();
     },
 
@@ -182,27 +179,12 @@ export function createPeople(server: PeopleServer, { closedNotices, onProfile, p
 
     load,
 
-    // Fetches what a person's page shows. Null when it worked.
-    // The photo is asked for and waited for in every case, so a hidden person takes as long as any other.
-    async loadPerson(id: string): Promise<Trouble | null> {
-      const mine = job;
-      if (!mine) return null;
-      try {
-        const [person, photos] = await Promise.all([server.person(id), server.photos([id])]);
-        if (job !== mine) return null;
-        takePhotos([id], photos);
-        set({ people: { ...state.people, [id]: person } });
-        return null;
-      } catch (error) {
-        return troubleOf(error);
-      }
-    },
+    loadPerson,
 
-    // Without a streak nothing is shown, so a failure needs no words.
-    async loadStreak(person: string) {
-      const mine = job;
-      const streak = await server.streak(person).catch((error) => void reasonOf(error));
-      if (job === mine && mine && streak !== undefined) set({ streaks: { ...state.streaks, [person]: streak } });
+    // Makes sure that the names of these people are there, for example of somebody whose link ended long ago. Throws when that does not work.
+    async know(ids: string[]) {
+      const missing = [...new Set(ids)].filter((id) => nameOf(getState(), id) === null);
+      await Promise.all(missing.map(fetchPerson));
     },
 
     // Called with every change of the typed text.
@@ -213,17 +195,17 @@ export function createPeople(server: PeopleServer, { closedNotices, onProfile, p
       const wanted = tidy(text);
       if (letters(wanted) < LEAST_LETTERS) return set({ search: NO_SEARCH });
       const turn = searches;
-      set({ search: { ...state.search, busy: true, trouble: null } });
+      set({ search: { ...getState().search, busy: true, trouble: null } });
       typing = setTimeout(() => void look(mine, wanted, turn), pause);
     },
 
     // A person who was found opens with what the list has shown already.
-    remember: (person: Person) => set({ people: { ...state.people, [person.id]: person } }),
+    remember: (person: Person) => set({ people: { ...getState().people, [person.id]: person } }),
 
     ask: (person: string, ask: Ask) =>
       act(
         () => server.ask(person, ask),
-        () => state.links!.some((link) => link.person.id === person && link.kind === ask.kind && link.iAmDevotee === ask.iAmDevotee && (link.status === 'active' || (link.status === 'pending' && link.iAsked))),
+        () => getState().links!.some((link) => link.person.id === person && link.kind === ask.kind && link.iAmDevotee === ask.iAmDevotee && (link.status === 'active' || (link.status === 'pending' && link.iAsked))),
       ),
 
     answer: (link: string, accept: boolean) =>
@@ -241,7 +223,7 @@ export function createPeople(server: PeopleServer, { closedNotices, onProfile, p
     changeRole: (role: Role) =>
       act(
         () => server.changeRole(role),
-        () => state.me?.role === role,
+        () => getState().me?.role === role,
       ),
 
     closeNotice(notice: string) {

@@ -1,39 +1,18 @@
 // src/features/people/__tests__/people-store-test.ts
 // Tests for links between people: several phones with the real app code, and a server with the project's real SQL.
-import { createPhone, day, newPerson, type Person, type Phone, startServer } from '@/features/sync/__tests__/phones';
+import { type Phone, testServer } from '@/features/sync/__tests__/phones';
 
-import { sortLinks } from '../rules';
 import { NOBODY, OFFER } from '../people-store';
+import { sortLinks } from '../rules';
+import { createMeetings, linksOf, quietly, until } from './meetings';
 
-const server = startServer();
-afterAll(() => server.stop());
+const server = testServer();
 
 afterEach(() => {
   jest.restoreAllMocks();
 });
 
-type Who = NonNullable<Parameters<typeof newPerson>[3]>;
-const someone = (who: Who = {}) => newPerson(server, 16, day(20), who);
-const phoneOf = (person: Person) => createPhone(server).meet(person);
-const linksOf = ({ people }: Phone) => (people.getState().links ?? []).map(({ person, kind, status, iAsked, iAmDevotee }) => [person.name, kind, status, iAsked, iAmDevotee]);
-const until = async (isDone: () => boolean) => {
-  for (let tries = 0; !isDone(); tries++) {
-    if (tries > 200) throw new Error('This never happened.');
-    await new Promise((resolve) => setTimeout(resolve, 10));
-  }
-};
-const quietly = () => jest.spyOn(console, 'error').mockImplementation(() => {});
-
-// Two people who know each other already.
-async function linked(kind: 'mentor' | 'counsellor' = 'mentor') {
-  const [devotee, guide] = [await someone({ name: 'Ananda' }), await someone({ name: 'Govinda', role: 'counsellor' })];
-  const [mine, theirs] = [await phoneOf(devotee), await phoneOf(guide)];
-  expect(await mine.people.ask(guide.id, { kind, iAmDevotee: true })).toBeNull();
-  await theirs.people.load();
-  expect(await theirs.people.answer(theirs.people.getState().links![0].id, true)).toBeNull();
-  await mine.people.load();
-  return { devotee, guide, mine, theirs };
-}
+const { someone, phoneOf, linked } = createMeetings(server);
 
 describe('links', () => {
   test('a devotee asks, the mentor accepts, and either can end it', async () => {
@@ -54,9 +33,11 @@ describe('links', () => {
     expect(await mine.people.answer(mine.people.getState().links![0].id, false)).toBeNull();
     expect(linksOf(mine)).toEqual([]);
     expect(await theirs.people.ask(devotee.id, { kind: 'mentor', iAmDevotee: false })).toBeNull();
+    expect(linksOf(theirs)).toEqual([['Ananda', 'mentor', 'pending', true, false]]);
     const waiting = theirs.people.getState().links!.find(({ status }) => status === 'pending')!;
     expect(await theirs.people.end(waiting.id)).toBeNull();
-    expect(linksOf(theirs)).toEqual([['Ananda', 'counsellor', 'declined', true, false]]);
+    // The first answer is out of date since the second request, and does not come back when that one is cancelled.
+    expect(linksOf(theirs)).toEqual([]);
   });
 
   test('a new counsellor takes the place in one step', async () => {
@@ -75,7 +56,7 @@ describe('links', () => {
   test('says why something was refused', async () => {
     const { devotee, guide, mine, theirs } = await linked();
     const other = await someone();
-    expect(await mine.people.ask(guide.id, { kind: 'mentor', iAmDevotee: true })).toBe('alreadyOpen');
+    expect(await mine.people.ask(guide.id, { kind: 'mentor', iAmDevotee: true })).toBe('alreadyThere');
     expect(await mine.people.ask(other.id, { kind: 'mentor', iAmDevotee: true })).toBe('roleNotAllowed');
     expect(await theirs.people.changeRole('devotee')).toBe('endLinksFirst');
     const { id } = mine.people.getState().links![0];
@@ -210,16 +191,16 @@ describe('another account on the same phone', () => {
     // Every kind of question is still on its way when the person signs out.
     const waiting: (() => void)[] = [];
     phone.net.after = () => new Promise((resolve) => void waiting.push(resolve));
-    const all = [phone.people.load(), phone.people.loadPerson(guide.id), phone.people.loadStreak(guide.id), phone.people.changeRole('mentor')];
+    const all = [phone.people.load(), phone.people.loadPerson(guide.id), phone.people.changeRole('mentor')];
     phone.people.search('govinda');
-    await until(() => waiting.length >= 7);
+    await until(() => waiting.length >= 6);
     phone.people.stop();
     expect(phone.people.getState()).toEqual(NOBODY);
     phone.net.after = async () => {};
     phone.profiles.clear();
     await phone.meet(next);
     const clean = phone.people.getState();
-    expect(clean).toMatchObject({ links: [], photos: {}, people: {}, streaks: {}, search: { found: null } });
+    expect(clean).toMatchObject({ links: [], photos: {}, people: {}, search: { found: null } });
     waiting.forEach((letGo) => letGo());
     await Promise.all(all);
     await new Promise((resolve) => setTimeout(resolve, 100));

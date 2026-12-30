@@ -4,16 +4,12 @@
 import type { Card } from '@/features/card/types';
 import { addDays } from '@/lib/dates';
 
-import { createPhone, day, newPerson, type Phone, type StandInServer, startServer } from './phones';
+import { createPhone, day, newPerson, type Phone, testServer } from './phones';
 
 const STORIES = Number(process.env.STORIES ?? 40);
 const FIRST = Number(process.env.FIRST ?? 1);
 
-let server: StandInServer;
-beforeAll(() => {
-  server = startServer();
-});
-afterAll(() => server.stop());
+const server = testServer();
 
 // The same number gives the same story, so a failure can be played again.
 function luck(seed: number) {

@@ -3,8 +3,7 @@
 import { MESSAGES } from '@/features/account/account-server';
 import type { Role } from '@/features/account/types';
 
-import type { Reason } from './people-server';
-import type { Trouble } from './people-store';
+import type { Reason, Trouble } from './problems';
 import type { Ask, Link, LinkKind } from './types';
 
 export const sayTrouble = (trouble: Trouble) => (trouble === 'offline' ? MESSAGES.offline : MESSAGES.serverDown);
@@ -70,7 +69,7 @@ export const sayAskRow = ({ kind, iAmDevotee }: Ask) => (iAmDevotee ? `To be my 
 export function sayAskProblem(reason: Reason, { kind, iAmDevotee }: Ask, name: string): string {
   if (reason === 'roleNotAllowed') return iAmDevotee ? `${name} cannot be your ${kind}. Their role has changed. Nothing was sent.` : `Your role has changed, so you cannot be their ${kind} now. Nothing was sent.`;
   if (reason === 'counsellorPlaceTaken') return `${name} already has a counsellor. Only they can change that. You can ask to be their mentor.`;
-  if (reason === 'alreadyOpen') return 'There is already a request or a link between you two. Look in People.';
+  if (reason === 'alreadyThere') return 'There is already a request or a link between you two. Look in People.';
   return sayTrouble(reason === 'offline' ? 'offline' : 'down');
 }
 

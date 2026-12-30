@@ -1,17 +1,13 @@
 // src/features/sync/__tests__/sync-test.ts
 // Tests for sending and fetching: each promise of the plan with the real SQL of the server and the real tables of the phone.
-import { createPhone, day, newPerson, type StandInServer, startServer } from './phones';
+import { createPhone, day, newPerson, testServer } from './phones';
 import { createSync, NOTHING_LEFT } from '../sync';
 import { SyncProblem, type SyncServer } from '../sync-server';
 import type { SyncStore } from '../sync-store';
 
-let server: StandInServer;
+const server = testServer();
 const started: { sync: { stop: () => void } }[] = [];
-beforeAll(() => {
-  server = startServer();
-});
 afterEach(() => started.splice(0).forEach(({ sync }) => sync.stop()));
-afterAll(() => server.stop());
 
 const TODAY = day(5);
 const BEFORE = day(6);
