@@ -98,13 +98,19 @@ export function StartPages({ id }: { id: string }) {
       }>
       {step === 1 && (
         <>
+          {/* Above the photo, because on a small phone what stands below it is out of sight. */}
+          <Text variant="bodyMedium" style={quiet}>Anyone with an account can see your photo and your temple or city. If you hide your profile, they see only your name.</Text>
           <PhotoButton photo={photo} onChange={(chosen) => change({ photo: chosen })} onProblem={(message) => setProblem(message ? { message } : null)} />
           <TextField label="Name" placeholder="The name devotees know you by" hint="People find you by this name." max={LIMITS.name} value={name} onChangeText={(text) => change({ name: text })} problem={problemOf('name')} autoCapitalize="words" autoComplete="name" />
           <TextField label="Temple or city (optional)" placeholder="For example Pune" hint="Helps when two people have the same name." max={LIMITS.templeOrCity} value={templeOrCity} onChangeText={(text) => change({ templeOrCity: text })} problem={problemOf('templeOrCity')} autoCapitalize="words" />
-          <Text variant="bodyMedium" style={quiet}>Anyone with an account can see your photo and this line. If you hide your profile, they see only your name.</Text>
         </>
       )}
-      {step === 2 && <RoleCards role={role} onChoose={(chosen) => change({ role: chosen })} />}
+      {step === 2 && (
+        <>
+          <Text variant="bodyMedium" style={quiet}>Anyone with an account can see your role.</Text>
+          <RoleCards role={role} onChoose={(chosen) => change({ role: chosen })} />
+        </>
+      )}
       {step === 3 && (
         <>
           <Text variant="bodyLarge" style={quiet}>A day counts for your streak when you reach this number. You can change it later in Settings.</Text>

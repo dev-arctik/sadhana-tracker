@@ -19,7 +19,7 @@ export function SyncNotice() {
   const today = useToday();
   const { waiting, late, wrongDate, refused } = useSync();
 
-  if (wrongDate) return <Notice text="The date on this phone is not right, so your cards cannot be sent. Correct it in the phone’s settings." />;
+  if (wrongDate) return <Notice text="The date on this phone is not right, so your cards cannot be sent. They are safe on this phone. Correct the date in the phone’s settings." />;
   if (refused && refused !== today) {
     return <Notice text={`The card of ${longDate(refused, today)} could not be sent.`} action={{ label: 'Open this day', onPress: () => openDay(refused, today) }} />;
   }
@@ -34,6 +34,6 @@ export function DayNotice({ date }: { date: string }) {
   const notice = useNotice(date);
 
   if (notice === 'refused') return <Notice text="This day could not be sent. It is still on this phone. Look at what you filled in, change what may be wrong and save it again." />;
-  if (notice === 'replaced') return <Notice text="You changed this day later on another phone. That newer version is shown now." action={{ label: 'OK', onPress: () => closeNotice(date) }} />;
+  if (notice === 'replaced') return <Notice text="You changed this day later on another phone. That newer version is shown now." action={{ label: 'Close', onPress: () => closeNotice(date) }} />;
   return null;
 }

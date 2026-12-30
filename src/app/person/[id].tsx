@@ -72,8 +72,8 @@ function AskButtons({ person, changing, onAsk }: { person: Person; changing: boo
 
 export default function PersonScreen() {
   const { id, change } = useLocalSearchParams<{ id: string; change?: string }>();
-  const { links, people: known } = usePeople();
-  const [trouble, setTrouble] = useState<Trouble | null>(null);
+  const { links, people: known, trouble: linkTrouble } = usePeople();
+  const [personTrouble, setTrouble] = useState<Trouble | null>(null);
   const [turn, setTurn] = useState(0);
   // It belongs to the page and not to the buttons: they go as soon as the request is there, and the window still has to lead back to People.
   const [ask, setAsk] = useState<Ask | null>(null);
@@ -83,10 +83,21 @@ export default function PersonScreen() {
     void people?.loadPerson(id).then(setTrouble);
   }, [id, turn]);
 
+  // The search also works when the links could not be fetched, and without them this page cannot know what to offer.
+  useEffect(() => {
+    if (!people?.getState().links) void people?.load();
+  }, []);
+
   const open = between(links ?? [], id);
   const guide = open.find(({ status, iAmDevotee }) => status === 'active' && iAmDevotee);
+  const devotee = open.find(({ status, iAmDevotee }) => status === 'active' && !iAmDevotee);
   // The request was accepted while this page was open.
   if (guide && !ask) return <Redirect href={{ pathname: '/guide/[id]', params: { id: guide.id, ...(change && { change }) } }} />;
+
+  // Somebody I guide can still be the one I look for as my new counsellor.
+  if (devotee && !ask && !change) return <Redirect href={{ pathname: '/devotee/[id]', params: { id: devotee.id } }} />;
+
+  const trouble = personTrouble ?? (links ? null : linkTrouble);
 
   function retry() {
     setTrouble(null);

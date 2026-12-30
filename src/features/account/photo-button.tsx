@@ -48,7 +48,8 @@ export function PhotoButton({ photo, onChange, onProblem }: Props) {
 }
 
 const styles = StyleSheet.create({
-  box: { alignItems: 'center' },
+  // Apart, so a finger that slips does not remove the photo.
+  box: { alignItems: 'center', gap: space.s },
   button: { borderRadius: radius.extraLarge, padding: space.s },
   inside: { alignItems: 'center', gap: space.s },
   circle: { width: 112, height: 112, borderRadius: radius.full, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },

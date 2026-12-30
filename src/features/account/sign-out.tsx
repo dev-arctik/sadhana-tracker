@@ -45,7 +45,7 @@ export function SignOutWindow({ onClose }: { onClose: () => void }) {
     account.signOut().catch(console.error);
   };
   const { title, text } = isAllSent(left)
-    ? { title: 'Sign out?', text: ['All your cards are saved in your account. They are removed from this phone.', 'To open them again, sign in with the same Google account.'] }
+    ? { title: 'Sign out?', text: ['All your cards are saved in your account. If you sign out now, they are removed from this phone.', 'To open them again, sign in with the same Google account.'] }
     : sayLeft(left, sadhanaDay(new Date()));
 
   return (
