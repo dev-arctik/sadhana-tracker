@@ -25,7 +25,7 @@ select is(tests.sees(who, format('select * from public.friend_visibility where o
 
 -- Changing what belongs to somebody else.
 select is(tests.does(who, format('update public.%I set %s where owner_id = %L', t, change, tests.id('devotee'))), '0', 'the ' || who || ' cannot change ' || t)
-  from unnest(array['mentor', 'counsellor', 'stranger']) who, (values ('daily_cards', 'rounds = 1'), ('reading_entries', 'minutes = 1'), ('hearing_entries', 'minutes = 1'), ('seva_entries', 'minutes = 1'), ('mala_goals', 'goal = 1'), ('friend_visibility', 'show_rounds = true')) v (t, change);
+  from unnest(array['mentor', 'counsellor', 'stranger']) who, (values ('daily_cards', 'rounds = 1'), ('reading_entries', 'minutes = 1'), ('hearing_entries', 'minutes = 1'), ('seva_entries', 'description = ''x'''), ('mala_goals', 'goal = 1'), ('friend_visibility', 'show_rounds = true')) v (t, change);
 select is(tests.does(who, format('delete from public.%I where owner_id = %L', t, tests.id('devotee'))), '0', 'the ' || who || ' cannot delete ' || t)
   from unnest(array['mentor', 'counsellor', 'stranger']) who, unnest(array['daily_cards', 'reading_entries', 'hearing_entries', 'seva_entries', 'mala_goals']) t;
 select matches(tests.does('mentor', format('insert into public.daily_cards (owner_id, card_date, mala_goal, edited_at) values (%L, %L, 16, now())', tests.id('devotee'), tests.day(3))), '^refused: new row violates', 'a mentor cannot add a card for a devotee');
@@ -43,7 +43,7 @@ select is(tests.save('{"rounds": 14}', now()), '(t)', 'and does not block later 
 select is(tests.save('{"no_seva": true, "seva": [{"description": "Kitchen"}]}'), 'refused: no_seva_with_entries', '"no seva" together with seva is refused');
 select matches(tests.save(format('{"seva": [{"description": "%s"}]}', text)::jsonb), '^refused: .*seva_entries', 'seva needs words that can be seen, not ' || what)
   from (values ('  ', 'only spaces'), ('\n\n', 'only line breaks'), ('\u200b', 'an invisible sign'), ('\u200d\ufe0f', 'only joiners')) v (text, what);
-select is(tests.save('{"seva": [{"description": "Kitchen"}]}'), '(t)', 'seva without a time is allowed');
+select is(tests.save('{"seva": [{"description": "Kitchen"}]}'), '(t)', 'seva needs only words');
 select is(tests.does('devotee', format('update public.daily_cards set no_seva = true where card_date = %L', tests.day())), 'refused: no_seva_with_entries', 'also not by writing past save_card');
 select is(tests.save('{"rounds": 1}', now(), -2), 'refused: date_in_future', 'a card of the day after tomorrow is refused');
 select matches(tests.save(card::jsonb), '^refused', 'refused: ' || left(card, 60)) from unnest(array[
@@ -99,7 +99,7 @@ select is(tests.set_goal(8, -2), 'refused: date_in_future', 'a goal from the day
 
 -- What the phone gets back.
 select is(tests.sees('devotee', format($$select c - 'updated_at' - 'edited_at' - 'card_date' from public.save_card(%L, %L, now(), '{"rounds": 3, "wake_time": "04:30:00", "reading": [{"minutes": 5, "book": "b"}, {"minutes": 1}], "seva": [{"description": "s"}]}') c$$, tests.id('devotee'), tests.day(30))),
-  '("' || replace($${"seva": [{"minutes": null, "description": "s"}], "rounds": 3, "hearing": [], "no_seva": false, "reading": [{"book": "b", "minutes": 5}, {"book": null, "minutes": 1}], "mala_goal": 7, "wake_time": "04:30", "sleep_time": null, "phone_waste_minutes": null}$$, '"', '""') || '")', 'a saved card comes back whole, with short times');
+  '("' || replace($${"seva": [{"description": "s"}], "rounds": 3, "hearing": [], "no_seva": false, "reading": [{"book": "b", "minutes": 5}, {"book": null, "minutes": 1}], "mala_goal": 7, "wake_time": "04:30", "sleep_time": null, "phone_waste_minutes": null}$$, '"', '""') || '")', 'a saved card comes back whole, with short times');
 select is(tests.sees('devotee', format($$select c->>'rounds', c->>'edited_at' from public.save_card(%L, %L, '2020-01-01', '{"rounds": 99}') c$$, tests.id('devotee'), tests.day(30))),
   format('(3,%s)', to_char(now() at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')), 'when an older one is sent, the newer one comes back');
 select tests.save('{"rounds": 4}', '2026-01-01 10:00:00.123456+00', 31);

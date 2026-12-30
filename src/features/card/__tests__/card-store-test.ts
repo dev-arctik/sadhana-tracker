@@ -35,7 +35,7 @@ const full = {
     { minutes: 10, book: null },
   ],
   hearing: [{ minutes: 60, notes: 'Class', link: 'https://example.com/a' }],
-  seva: [{ description: 'Kitchen', minutes: null }],
+  seva: [{ description: 'Kitchen' }],
   noSeva: false,
 };
 
@@ -65,10 +65,10 @@ test('changing one part or one day leaves the rest alone', () => {
   const { store } = start();
   store.updateCard(TODAY, full);
   store.updateCard(YESTERDAY, { rounds: 4 });
-  store.updateCard(YESTERDAY, { rounds: 5, seva: [{ description: 'Cleaning', minutes: 30 }] });
+  store.updateCard(YESTERDAY, { rounds: 5, seva: [{ description: 'Cleaning' }] });
   store.updateCard(TODAY, { phoneWasteMinutes: 30 });
   expect(store.getCard(TODAY)).toEqual({ date: TODAY, malaGoal: 16, ...full, phoneWasteMinutes: 30 });
-  expect(store.getCard(YESTERDAY)).toMatchObject({ rounds: 5, wakeTime: null, seva: [{ description: 'Cleaning', minutes: 30 }] });
+  expect(store.getCard(YESTERDAY)).toMatchObject({ rounds: 5, wakeTime: null, seva: [{ description: 'Cleaning' }] });
 });
 
 test('every save marks the card for sending with a later edit time, even with a slow clock', () => {
@@ -93,14 +93,14 @@ test('a refused value leaves the whole card as it was', () => {
   const { store } = start();
   store.updateCard(TODAY, full);
   expect(() => store.updateCard(TODAY, { rounds: 501 })).toThrow(/0 to 500/);
-  expect(() => store.updateCard(TODAY, { rounds: 3, seva: [{ description: ' ', minutes: 5 }] })).toThrow(/seva/);
+  expect(() => store.updateCard(TODAY, { rounds: 3, seva: [{ description: ' ' }] })).toThrow(/seva/);
   expect(() => store.updateCard(TODAY, { reading: Array(21).fill({ minutes: 1, book: null }) })).toThrow(/up to 20/);
   expect(store.getCard(TODAY)).toMatchObject(full);
 });
 
 test('seva not filled in, no seva, and a seva stay apart after a restart', () => {
   const folder = mkdtempSync(join(tmpdir(), 'sadhana-'));
-  const kitchen = [{ description: 'Kitchen', minutes: null }];
+  const kitchen = [{ description: 'Kitchen' }];
   try {
     const first = start(join(folder, 'test.db'));
     first.store.updateCard('2026-12-27', { rounds: 1 });
@@ -265,8 +265,8 @@ describe('the database', () => {
     "INSERT INTO reading_entries SELECT id, '2026-12-28', 1, 5, printf('%.201c', 'a') FROM owners",
     "INSERT INTO hearing_entries SELECT id, '2026-12-28', 1, 5, printf('%.2001c', 'a'), NULL FROM owners",
     "INSERT INTO hearing_entries SELECT id, '2026-12-28', 1, 5, NULL, 'https://' || printf('%.493c', 'a') FROM owners",
-    "INSERT INTO seva_entries SELECT id, '2026-12-28', 1, printf('%.301c', 'a'), NULL FROM owners",
-    "INSERT INTO seva_entries SELECT id, '2026-12-28', 1, '  ', NULL FROM owners",
+    "INSERT INTO seva_entries SELECT id, '2026-12-28', 1, printf('%.301c', 'a') FROM owners",
+    "INSERT INTO seva_entries SELECT id, '2026-12-28', 1, '  ' FROM owners",
     "INSERT INTO reading_entries SELECT id, '2026-12-27', 1, 5, NULL FROM owners",
   ])('itself refuses: %s', (sql) => {
     const { db, store } = start();
@@ -279,7 +279,7 @@ describe('the database', () => {
     const longest = {
       reading: [{ minutes: 5, book: 'a'.repeat(200) }],
       hearing: [{ minutes: 5, notes: 'a'.repeat(2000), link: `https://a.in/${'a'.repeat(487)}` }],
-      seva: [{ minutes: 5, description: 'a'.repeat(300) }],
+      seva: [{ description: 'a'.repeat(300) }],
     };
     store.updateCard(TODAY, longest);
     expect(store.getCard(TODAY)).toMatchObject(longest);
@@ -296,7 +296,7 @@ describe('the database', () => {
       INSERT INTO daily_cards (owner_id, card_date, mala_goal, rounds, wake_time, sleep_time, phone_waste_minutes, edited_at) VALUES ('me', '2026-12-29', 16, 16, '04:10', '21:45', 25, '2026-12-29T10:00:00.000Z');
       INSERT INTO reading_entries VALUES ('me', '2026-12-29', 1, 45, 'Bhagavad-gītā As It Is'), ('me', '2026-12-29', 2, 10, NULL);
       INSERT INTO hearing_entries VALUES ('me', '2026-12-29', 1, 60, 'Class', 'https://example.com/a');
-      INSERT INTO seva_entries VALUES ('me', '2026-12-29', 1, 'Kitchen', NULL);
+      INSERT INTO seva_entries VALUES ('me', '2026-12-29', 1, 'Kitchen', 30);
     `);
     prepareDatabase(db);
     const store = openCards(db, () => clock);
@@ -314,7 +314,7 @@ describe('the database', () => {
     store.updateCard(TODAY, { seva: full.seva });
     store.updateCard(YESTERDAY, { noSeva: true });
     expect(() => db.execSync(`UPDATE daily_cards SET no_seva = 1 WHERE card_date = '${TODAY}'`)).toThrow(/constraint failed/);
-    expect(() => db.execSync(`INSERT INTO seva_entries SELECT id, '${YESTERDAY}', 1, 'Kitchen', NULL FROM owners`)).toThrow(/constraint failed/);
+    expect(() => db.execSync(`INSERT INTO seva_entries SELECT id, '${YESTERDAY}', 1, 'Kitchen' FROM owners`)).toThrow(/constraint failed/);
     expect(() => db.execSync(`UPDATE daily_cards SET no_seva = 2 WHERE card_date = '${YESTERDAY}'`)).toThrow(/constraint failed/);
   });
 

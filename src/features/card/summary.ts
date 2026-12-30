@@ -33,10 +33,10 @@ export function sayHearing(entries: Draft<Hearing>[]): string | null {
   return join([minutes === null ? null : sayMinutes(minutes), entries.length > 1 ? `${entries.length} lectures` : extra]);
 }
 
-export function saySeva(entries: Seva[]): string | null {
-  const minutes = total(entries);
-  return join([minutes === null ? null : sayMinutes(minutes), ...entries.map(({ description }) => description)]);
-}
+export const saySeva = (entries: Seva[]) => join(entries.map(({ description }) => description));
+
+// Seva is counted in tasks and never in minutes.
+export const sayTasks = (count: number) => (count === 1 ? '1 task' : `${count} tasks`);
 
 // The whole seva row of a card. Null means it was not filled in.
 export const saySevaRow = ({ noSeva, seva }: Pick<CardValues, 'noSeva' | 'seva'>) => (noSeva ? 'None' : saySeva(seva));

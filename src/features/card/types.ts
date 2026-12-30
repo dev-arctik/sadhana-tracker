@@ -2,7 +2,7 @@
 // The shape of one day's card. Everywhere, null means "not filled in" and 0 means "did none" (P17).
 export type Reading = { minutes: number; book: string | null };
 export type Hearing = { minutes: number; notes: string | null; link: string | null };
-export type Seva = { description: string; minutes: number | null };
+export type Seva = { description: string };
 
 export type CardValues = {
   rounds: number | null;

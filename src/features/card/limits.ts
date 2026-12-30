@@ -58,9 +58,9 @@ export function checkHearing({ minutes, notes, link }: Draft<Hearing>): Problem 
   return at('minutes', checkMinutes(minutes)) ?? at('link', checkText('The link', link, LIMITS.link)) ?? at('notes', checkText('The notes', notes, LIMITS.notes));
 }
 
-export function checkSeva({ description, minutes }: Seva): Problem | null {
+export function checkSeva({ description }: Seva): Problem | null {
   if (visibleLetters(description) === 0) return at('description', 'Write what seva you did.');
-  return at('minutes', checkMinutes(minutes)) ?? at('description', checkText('The seva', description, LIMITS.seva));
+  return at('description', checkText('The seva', description, LIMITS.seva));
 }
 
 // am and pm mixed up is the most likely slip, but a phone that is set to 24 hours never shows them.

@@ -42,9 +42,9 @@ export const hearingKind: EntryKind<Draft<Hearing>> = {
 };
 
 export const sevaKind: EntryKind<Seva> = {
-  blank: { description: '', minutes: null },
-  isBlank: ({ minutes, description }) => minutes === null && !description,
-  tidy: ({ minutes, description }) => ({ description: description.trim(), minutes }),
+  blank: { description: '' },
+  isBlank: ({ description }) => !description,
+  tidy: ({ description }) => ({ description: description.trim() }),
   check: checkSeva,
   say: (entry) => saySeva([entry]),
 };

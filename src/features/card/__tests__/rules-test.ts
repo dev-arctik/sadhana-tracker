@@ -105,7 +105,7 @@ describe('limits', () => {
     expect(checkReading({ minutes: 5, book: 'a'.repeat(201) })?.message).toMatch(/up to 200 letters. Now it has 201/);
     expect(checkHearing({ minutes: 5, notes: 'a'.repeat(2001), link: null })?.message).toMatch(/2000/);
     expect(checkHearing({ minutes: 5, notes: null, link: `https://a.in/${'a'.repeat(488)}` })?.message).toMatch(/500/);
-    expect(checkSeva({ description: 'a'.repeat(301), minutes: null })?.message).toMatch(/300/);
+    expect(checkSeva({ description: 'a'.repeat(301) })?.message).toMatch(/300/);
   });
 
   test.each(['https://', 'http://', 'http://a b', 'https://a', 'https:///x', 'https://.com', 'https://you tube.com', 'https://youtube.com/a b', 'ftp://youtube.com/x', 'youtube.com/x'])('refuses the link %s', (link) => {
@@ -116,9 +116,9 @@ describe('limits', () => {
     expect(checkHearing({ minutes: 5, notes: null, link })).toBeNull();
   });
 
-  test('seva needs a description and its time is optional', () => {
-    expect(checkSeva({ description: '  ', minutes: 30 })?.message).toMatch(/Write what seva/);
-    expect(checkSeva({ description: 'Kitchen', minutes: null })).toBeNull();
+  test('seva needs a description', () => {
+    expect(checkSeva({ description: '  ' })?.message).toMatch(/Write what seva/);
+    expect(checkSeva({ description: 'Kitchen' })).toBeNull();
   });
 });
 
@@ -142,8 +142,8 @@ describe('short lines on the card', () => {
     expect(sayReading([{ minutes: 45, book: 'A' }, { minutes: 30, book: 'A' }])).toBe('1 h 15 min, A');
     expect(sayHearing([{ minutes: 60, notes: 'x', link: null }])).toBe('1 h, with notes');
     expect(sayHearing([{ minutes: 60, notes: 'x', link: null }, { minutes: 5, notes: null, link: null }])).toBe('1 h 5 min, 2 lectures');
-    expect(saySeva([{ description: 'Kitchen', minutes: 60 }])).toBe('1 h, Kitchen');
-    expect(saySeva([{ description: 'Kitchen', minutes: null }])).toBe('Kitchen');
+    expect(saySeva([{ description: 'Kitchen' }, { description: 'cleaning' }])).toBe('Kitchen, cleaning');
+    expect(saySeva([])).toBeNull();
   });
 
   test('the goal is met at the goal itself, not one round before', () => {

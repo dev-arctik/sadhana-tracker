@@ -17,8 +17,8 @@ test('a name needs 2 to 60 letters, counted without extra spaces', () => {
 const RARE = ['\u034f', '\u061c', '\u115f', '\u1160', '\u17b4', '\u180e', '\uffa0', '\ufe00', '\ufe0f'];
 
 test('seva needs something that can be seen', () => {
-  for (const description of ['', '\n\n', '\u200b', ...RARE]) expect(checkSeva({ description, minutes: null })?.message).toBe('Write what seva you did.');
-  expect(checkSeva({ description: 'Kitchen', minutes: null })).toBeNull();
+  for (const description of ['', '\n\n', '\u200b', ...RARE]) expect(checkSeva({ description })?.message).toBe('Write what seva you did.');
+  expect(checkSeva({ description: 'Kitchen' })).toBeNull();
 });
 
 test('a name has no invisible signs and stays on one line', () => {

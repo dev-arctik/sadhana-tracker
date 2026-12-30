@@ -11,7 +11,7 @@ import type { Goal, SentCard, ServerCard } from './types';
 
 const isSameDay = (one: Card, other: Card) => {
   const parts = ({ rounds, wakeTime, sleepTime, phoneWasteMinutes, reading, hearing, seva, noSeva }: Card) =>
-    JSON.stringify([rounds, wakeTime, sleepTime, phoneWasteMinutes, reading.map((e) => [e.minutes, e.book]), hearing.map((e) => [e.minutes, e.notes, e.link]), seva.map((e) => [e.description, e.minutes]), noSeva]);
+    JSON.stringify([rounds, wakeTime, sleepTime, phoneWasteMinutes, reading.map((e) => [e.minutes, e.book]), hearing.map((e) => [e.minutes, e.notes, e.link]), seva.map((e) => e.description), noSeva]);
   return parts(one) === parts(other);
 };
 

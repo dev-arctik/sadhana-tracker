@@ -55,7 +55,7 @@ export function createCardTable(db: Db, owner: string) {
         phoneWasteMinutes: row?.phone_waste_minutes ?? null,
         reading: entries<Reading>('reading_entries', 'minutes, book'),
         hearing: entries<Hearing>('hearing_entries', 'minutes, notes, link'),
-        seva: entries<Seva>('seva_entries', 'description, minutes'),
+        seva: entries<Seva>('seva_entries', 'description'),
         noSeva: row?.no_seva === 1,
       };
     },
@@ -86,7 +86,7 @@ export function createCardTable(db: Db, owner: string) {
         db.runSync('INSERT INTO hearing_entries (owner_id, card_date, position, minutes, notes, link) VALUES (?, ?, ?, ?, ?, ?)', [...key, index + 1, entry.minutes, entry.notes, entry.link]),
       );
       card.seva.forEach((entry, index) =>
-        db.runSync('INSERT INTO seva_entries (owner_id, card_date, position, description, minutes) VALUES (?, ?, ?, ?, ?)', [...key, index + 1, entry.description, entry.minutes]),
+        db.runSync('INSERT INTO seva_entries (owner_id, card_date, position, description) VALUES (?, ?, ?, ?)', [...key, index + 1, entry.description]),
       );
     },
   };

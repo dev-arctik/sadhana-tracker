@@ -1,6 +1,6 @@
 // src/features/progress/week-cells.ts
 // What the week table shows for one day below the rounds, in the short form that fits a narrow column, and in full for the screen reader.
-import { sayMinutes, total } from '@/features/card/summary';
+import { sayMinutes, sayTasks, total } from '@/features/card/summary';
 import { type Half, sayTime, splitTime } from '@/features/card/times';
 import type { Card } from '@/features/card/types';
 
@@ -17,12 +17,11 @@ export function weekCells({ reading, hearing, seva, noSeva, wakeTime, sleepTime,
     return { name, short: `${hour}:${minute}`, half, spoken: sayTime(value, is24) };
   };
 
-  const sevaMinutes = total(seva);
+  const tasks = seva.length > 0 || noSeva ? seva.length : null;
   return [
     minutes('Reading', total(reading)),
     minutes('Hearing', total(hearing)),
-    // Seva can be described without saying how long it took.
-    sevaMinutes === null && seva.length > 0 ? { name: 'Seva', short: 'Yes', spoken: 'yes, without a time' } : minutes('Seva', noSeva ? 0 : sevaMinutes),
+    tasks === null ? { name: 'Seva', short: null, spoken: null } : { name: 'Seva', short: String(tasks), spoken: sayTasks(tasks) },
     time('Woke', wakeTime),
     time('Slept', sleepTime),
     minutes('Phone', phoneWasteMinutes),

@@ -99,7 +99,6 @@ create table public.seva_entries (
   card_date   date not null,
   position    smallint not null check (position between 1 and 20),
   description text not null check (char_length(description) <= 300 and private.visible(description) <> ''),
-  minutes     smallint check (minutes between 0 and 1440),
   primary key (owner_id, card_date, position),
   foreign key (owner_id, card_date) references public.daily_cards on delete cascade
 );
@@ -401,7 +400,7 @@ language sql stable security invoker set search_path = '' as $$
       from public.reading_entries e where e.owner_id = p_card.owner_id and e.card_date = p_card.card_date), '[]'),
     'hearing', coalesce((select jsonb_agg(jsonb_build_object('minutes', e.minutes, 'notes', e.notes, 'link', e.link) order by e.position)
       from public.hearing_entries e where e.owner_id = p_card.owner_id and e.card_date = p_card.card_date), '[]'),
-    'seva', coalesce((select jsonb_agg(jsonb_build_object('description', e.description, 'minutes', e.minutes) order by e.position)
+    'seva', coalesce((select jsonb_agg(jsonb_build_object('description', e.description) order by e.position)
       from public.seva_entries e where e.owner_id = p_card.owner_id and e.card_date = p_card.card_date), '[]'));
 $$;
 
@@ -464,8 +463,8 @@ begin
   insert into public.hearing_entries (owner_id, card_date, position, minutes, notes, link)
     select v_me, p_date, e.n, (e.v->>'minutes')::smallint, e.v->>'notes', e.v->>'link'
     from jsonb_array_elements(coalesce(p_card->'hearing', '[]')) with ordinality as e (v, n);
-  insert into public.seva_entries (owner_id, card_date, position, description, minutes)
-    select v_me, p_date, e.n, e.v->>'description', (e.v->>'minutes')::smallint
+  insert into public.seva_entries (owner_id, card_date, position, description)
+    select v_me, p_date, e.n, e.v->>'description'
     from jsonb_array_elements(coalesce(p_card->'seva', '[]')) with ordinality as e (v, n);
   -- Set last, because it is refused while old seva entries are still there.
   if v_no_seva then
@@ -638,7 +637,7 @@ begin
            from public.reading_entries r where r.owner_id = c.owner_id and r.card_date = c.card_date)) else '{}' end
       || case when v.show_hearing then jsonb_build_object('hearing', (select coalesce(jsonb_agg(jsonb_build_object('minutes', h.minutes, 'notes', h.notes, 'link', h.link) order by h.position), '[]')
            from public.hearing_entries h where h.owner_id = c.owner_id and h.card_date = c.card_date)) else '{}' end
-      || case when v.show_seva then jsonb_build_object('no_seva', c.no_seva, 'seva', (select coalesce(jsonb_agg(jsonb_build_object('description', s.description, 'minutes', s.minutes) order by s.position), '[]')
+      || case when v.show_seva then jsonb_build_object('no_seva', c.no_seva, 'seva', (select coalesce(jsonb_agg(jsonb_build_object('description', s.description) order by s.position), '[]')
            from public.seva_entries s where s.owner_id = c.owner_id and s.card_date = c.card_date)) else '{}' end
       order by c.card_date desc)
     into v_days

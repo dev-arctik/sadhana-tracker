@@ -18,7 +18,7 @@ test('0 is shown as 0, also for "No seva today"', () => {
   expect(shorts(card)).toEqual(['0', null, '0', null, null, '0']);
 });
 
-test('adds up entries, always in minutes', () => {
+test('adds up entries in minutes, and counts the tasks of seva', () => {
   const card: Partial<Card> = {
     reading: [
       { minutes: 45, book: null },
@@ -26,25 +26,21 @@ test('adds up entries, always in minutes', () => {
     ],
     hearing: [{ minutes: 60, notes: null, link: null }],
     seva: [
-      { description: 'Kitchen', minutes: 120 },
-      { description: 'Garden', minutes: null },
+      { description: 'Kitchen' },
+      { description: 'Garden' },
     ],
     wakeTime: '04:10',
     sleepTime: '22:15',
   };
-  expect(shorts(card)).toEqual(['75', '60', '120', '4:10', '10:15', null]);
-  expect(sayWeekCells(weekCells({ ...empty, ...card }, false))).toBe('Reading 1 h 15 min. Hearing 1 h. Seva 2 h. Woke 4:10 am. Slept 10:15 pm. Not filled in: Phone.');
-  expect(weekCells({ ...empty, ...card }, true).map(({ short }) => short)).toEqual(['75', '60', '120', '04:10', '22:15', null]);
+  expect(shorts(card)).toEqual(['75', '60', '2', '4:10', '10:15', null]);
+  expect(sayWeekCells(weekCells({ ...empty, ...card }, false))).toBe('Reading 1 h 15 min. Hearing 1 h. Seva 2 tasks. Woke 4:10 am. Slept 10:15 pm. Not filled in: Phone.');
+  expect(weekCells({ ...empty, ...card }, true).map(({ short }) => short)).toEqual(['75', '60', '2', '04:10', '22:15', null]);
 });
 
 test('half past midnight and half past noon look different', () => {
   const halves = (is24: boolean) => weekCells({ ...empty, wakeTime: '12:30', sleepTime: '00:30' }, is24).flatMap((cell) => (cell.short === null ? [] : [[cell.short, cell.half]]));
   expect(halves(false)).toEqual([['12:30', 'pm'], ['12:30', 'am']]);
   expect(halves(true)).toEqual([['12:30', null], ['00:30', null]]);
-});
-
-test('a seva without a time is not an empty one', () => {
-  expect(shorts({ seva: [{ description: 'Kitchen', minutes: null }] })[2]).toBe('Yes');
 });
 
 test('every kind of day has its own mark and its own words', () => {

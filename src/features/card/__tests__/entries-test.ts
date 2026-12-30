@@ -22,7 +22,8 @@ test('a typed book name that is also in the list is saved like any other', () =>
 
 test('every other half-filled entry is asked for too', () => {
   expect(findProblem(hearingKind, [{ minutes: null, notes: 'Class', link: null }])?.problem.message).toMatch(/Add the time/);
-  expect(findProblem(sevaKind, [{ description: ' ', minutes: 30 }])?.problem.message).toMatch(/Write what seva/);
+  // Spaces alone are nothing, so such a task is left out like one that was never touched.
+  expect(filledEntries(sevaKind, [{ description: ' ' }])).toEqual([]);
   expect(findProblem(hearingKind, [{ minutes: 5, notes: null, link: 'https://' }])?.problem.message).toMatch(/link/);
 });
 
@@ -48,12 +49,11 @@ test('the field that has to be corrected is named', () => {
   expect(findProblem(hearingKind, [{ minutes: null, notes: 'Class', link }])?.problem.fields).toEqual(['minutes']);
   expect(findProblem(hearingKind, [{ minutes: 5, notes: null, link: 'hello' }])?.problem.fields).toEqual(['link']);
   expect(findProblem(hearingKind, [{ minutes: 5, notes: 'a'.repeat(2001), link }])?.problem.fields).toEqual(['notes']);
-  expect(findProblem(sevaKind, [{ description: '', minutes: 5 }])?.problem.fields).toEqual(['description']);
-  expect(findProblem(sevaKind, [{ description: 'Kitchen', minutes: 5000 }])?.problem.fields).toEqual(['minutes']);
+  expect(findProblem(sevaKind, [{ description: 'a'.repeat(301) }])?.problem.fields).toEqual(['description']);
 });
 
 test('"No seva today" stores nothing that was typed, and without it the typed seva is stored again', () => {
-  const entries = [{ description: 'Kitchen ', minutes: 30 }];
+  const entries = [{ description: 'Kitchen ' }];
   expect(entriesToStore(sevaKind, { entries, isNone: true })).toEqual([]);
-  expect(entriesToStore(sevaKind, { entries, isNone: false })).toEqual([{ description: 'Kitchen', minutes: 30 }]);
+  expect(entriesToStore(sevaKind, { entries, isNone: false })).toEqual([{ description: 'Kitchen' }]);
 });

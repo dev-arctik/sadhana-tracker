@@ -30,7 +30,7 @@ test('cards made without internet reach the server afterwards, the goal first', 
   const person = await newPerson(server);
   const phone = await phoneOn().signIn(person);
   phone.net.online = false;
-  phone.cards.updateCard(BEFORE, { rounds: 16, wakeTime: '04:30', sleepTime: '21:45', seva: [{ description: 'Kitchen', minutes: null }] });
+  phone.cards.updateCard(BEFORE, { rounds: 16, wakeTime: '04:30', sleepTime: '21:45', seva: [{ description: 'Kitchen' }] });
   phone.cards.setGoal(8);
   phone.cards.updateCard(TODAY, { rounds: 9 });
   expect(await phone.sync.wake()).toBe('offline');

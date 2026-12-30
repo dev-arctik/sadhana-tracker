@@ -129,6 +129,17 @@ export const migrations: string[] = [
     PRIMARY KEY (account_id, notice)
   ) STRICT;
   `,
+
+  // 7. Seva is a list of tasks and has no time any more. What was done stays, only the minutes go.
+  // The forms that are not saved yet lose them too, in both columns. Otherwise the app would think that the card was changed on another phone meanwhile.
+  `
+  ALTER TABLE seva_entries DROP COLUMN minutes;
+
+  UPDATE drafts SET
+    content = json_set(content, '$.entries', json((SELECT json_group_array(json_remove(value, '$.minutes')) FROM json_each(content, '$.entries')))),
+    started_from = json_set(started_from, '$[1]', json((SELECT json_group_array(json_remove(value, '$.minutes')) FROM json_each(started_from, '$[1]'))))
+  WHERE path LIKE '/day/%/seva';
+  `,
 ];
 
 // The version number changes in the same transaction as the tables, so a crash halfway leaves the old version intact.

@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { openNodeDb } from '@/lib/db/__tests__/node-db';
-import { prepareDatabase } from '@/lib/db/migrations';
+import { migrate, migrations, prepareDatabase } from '@/lib/db/migrations';
 
 import { createDraftStore } from '../draft-store';
 import { openCards } from './open-cards';
@@ -79,4 +79,19 @@ test('screens hear only when a draft comes or goes, not at each letter', () => {
   drafts.remove(place.path);
   drafts.remove(place.path);
   expect(listener).toHaveBeenCalledTimes(2);
+});
+
+test('an open seva form from the time when seva had minutes opens with its words, and as unchanged as it was', () => {
+  const db = openNodeDb();
+  migrate(db, migrations.slice(0, 6));
+  db.execSync("INSERT INTO owners (id) VALUES ('me')");
+  const path = '/day/2026-12-29/seva';
+  const content = JSON.stringify({ entries: [{ description: 'Kitchen, “for ever” 🙏', minutes: 30 }, { description: 'Garden', minutes: null }], open: 1, isNone: false });
+  const startedFrom = JSON.stringify([false, [{ description: 'Kitchen', minutes: 30 }]]);
+  db.runSync("INSERT INTO drafts (owner_id, path, title, card_date, content, started_from) VALUES ('me', ?, 'Seva', '2026-12-29', ?, ?)", [path, content, startedFrom]);
+  db.runSync("INSERT INTO drafts (owner_id, path, title, card_date, content) VALUES ('me', ?, 'Reading', '2026-12-29', ?)", ['/day/2026-12-29/reading', JSON.stringify({ entries: [{ minutes: 5, book: null }], open: 0 })]);
+  migrate(db);
+  const drafts = createDraftStore(db, 'me');
+  expect(drafts.read(path)).toEqual({ value: { entries: [{ description: 'Kitchen, “for ever” 🙏' }, { description: 'Garden' }], open: 1, isNone: false }, startedFrom: JSON.stringify([false, [{ description: 'Kitchen' }]]) });
+  expect(drafts.read('/day/2026-12-29/reading')?.value).toEqual({ entries: [{ minutes: 5, book: null }], open: 0 });
 });
