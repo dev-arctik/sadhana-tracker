@@ -12,12 +12,14 @@ import type { DayState } from './summary';
 type Props = {
   state: DayState;
   size: number;
+  // As wide as there is room for, and size is the height only. For the narrow boxes in the list of devotees.
+  wide?: boolean;
   // Left out in a legend, where the box stands alone.
   label?: string;
   faint?: boolean;
 };
 
-export function DayMark({ state, size, label, faint }: Props) {
+export function DayMark({ state, size, wide, label, faint }: Props) {
   const { colors } = useAppTheme();
   const look = {
     empty: { box: undefined, text: colors.onSurfaceVariant },
@@ -29,9 +31,9 @@ export function DayMark({ state, size, label, faint }: Props) {
 
   // collapsable: an empty box would get no view of its own on Android. The one made later, when the goal is met, gets only the styles that changed, so its corners would be square.
   return (
-    <View collapsable={false} style={[styles.box, { width: size, height: size, borderRadius: label === undefined ? radius.extraSmall : radius.small }, look.box]}>
+    <View collapsable={false} style={[styles.box, { height: size, borderRadius: label === undefined ? radius.extraSmall : radius.small }, wide ? styles.wide : { width: size }, look.box]}>
       {label !== undefined && (
-        <Text variant="titleSmall" maxFontSizeMultiplier={1.8} style={[styles.label, { color: faint ? colors.onSurfaceDisabled : look.text }]}>
+        <Text variant={wide ? 'labelMedium' : 'titleSmall'} numberOfLines={1} maxFontSizeMultiplier={wide ? 1.4 : 1.8} style={[styles.label, { color: faint ? colors.onSurfaceDisabled : look.text }]}>
           {label}
         </Text>
       )}
@@ -41,5 +43,6 @@ export function DayMark({ state, size, label, faint }: Props) {
 
 const styles = StyleSheet.create({
   box: { alignItems: 'center', justifyContent: 'center' },
+  wide: { flex: 1 },
   label: { textAlign: 'center' },
 });

@@ -49,6 +49,10 @@ export function sayTimes({ wakeTime, sleepTime }: Pick<CardValues, 'wakeTime' | 
 
 export const sayPhoneWaste = (minutes: number | null) => (minutes === null ? null : minutes === 0 ? 'None' : sayMinutes(minutes));
 
+// A card that was cleared is still there, but it says nothing. The server's private.is_filled is the same.
+export const isFilled = ({ rounds, wakeTime, sleepTime, phoneWasteMinutes, reading, hearing, seva, noSeva }: CardValues) =>
+  [rounds, wakeTime, sleepTime, phoneWasteMinutes].some((value) => value !== null) || reading.length + hearing.length + seva.length > 0 || noSeva;
+
 export const goalMet = ({ rounds, malaGoal }: DayRounds) => rounds !== null && rounds >= malaGoal;
 
 // How a day looks in the week and month views. A day without a card is empty too.

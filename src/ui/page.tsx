@@ -2,12 +2,13 @@
 // Common frame for every screen that opens on top of the tabs: a back arrow, a title, scrolling content and an optional fixed part at the bottom.
 import { router } from 'expo-router';
 import type { PropsWithChildren, ReactNode } from 'react';
-import { KeyboardAvoidingView, ScrollView, StyleSheet, View } from 'react-native';
+import { KeyboardAvoidingView, StyleSheet, View } from 'react-native';
 import { IconButton, Text, useTheme } from 'react-native-paper';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useIgnoreTapsOnArrival } from './tap-guard';
 import { iconButton, radius, SIDE, space } from './theme';
+import { WatchedScroll } from './watched-scroll';
 
 // A screen opened from a link has nothing behind it, so it goes to the Today tab instead.
 export function goBack() {
@@ -49,8 +50,9 @@ export function Page({ title, header, subtitle, action, footer, fullWidth, onBac
         ) : (
           <View style={styles.fill}>
             {header}
+            {/* It does not scroll. With large letters a long name would take half of a small screen. */}
             {title && (
-              <Text variant="headlineSmall" accessibilityRole="header">
+              <Text variant="headlineSmall" accessibilityRole="header" numberOfLines={3}>
                 {title}
               </Text>
             )}
@@ -64,9 +66,9 @@ export function Page({ title, header, subtitle, action, footer, fullWidth, onBac
           {title}
         </Text>
       )}
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.content, !fullWidth && styles.sides, !footer && { paddingBottom: bottom + space.xl }]}>
+      <WatchedScroll contentContainerStyle={[styles.content, !fullWidth && styles.sides, !footer && { paddingBottom: bottom + space.xl }]}>
         {children}
-      </ScrollView>
+      </WatchedScroll>
       {footer && <View style={[styles.footer, { paddingBottom: bottom + space.l }]}>{footer}</View>}
     </KeyboardAvoidingView>
   );

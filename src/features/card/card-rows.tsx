@@ -6,17 +6,18 @@ import { useIs24Hour } from '@/lib/use-24-hour';
 import { ListRow } from '@/ui/list-row';
 import { openScreen } from '@/ui/tap-guard';
 
+import { ITEMS } from './items';
 import { sayHearing, sayPhoneWaste, sayReading, saySevaRow, sayTimes } from './summary';
 import type { Card } from './types';
 
 export function CardRows({ card }: { card: Card }) {
   const is24 = useIs24Hour();
   const rows = [
-    { icon: 'book-open-page-variant-outline', title: 'Reading', pathname: '/day/[date]/reading', text: sayReading(card.reading) },
-    { icon: 'headphones', title: 'Lecture hearing', pathname: '/day/[date]/hearing', text: sayHearing(card.hearing) },
-    { icon: 'heart-outline', title: 'Seva', pathname: '/day/[date]/seva', text: saySevaRow(card) },
-    { icon: 'weather-night', title: 'Wake and sleep', pathname: '/day/[date]/times', text: sayTimes(card, is24) },
-    { icon: 'cellphone', title: 'Phone waste', pathname: '/day/[date]/phone-waste', text: sayPhoneWaste(card.phoneWasteMinutes) },
+    { ...ITEMS.reading, pathname: '/day/[date]/reading', text: sayReading(card.reading) },
+    { ...ITEMS.hearing, pathname: '/day/[date]/hearing', text: sayHearing(card.hearing) },
+    { ...ITEMS.seva, pathname: '/day/[date]/seva', text: saySevaRow(card) },
+    { ...ITEMS.times, pathname: '/day/[date]/times', text: sayTimes(card, is24) },
+    { ...ITEMS.phoneWaste, pathname: '/day/[date]/phone-waste', text: sayPhoneWaste(card.phoneWasteMinutes) },
   ] as const;
 
   return (

@@ -30,6 +30,9 @@ export function addDays(day: string, count: number): string {
   return toDay(date);
 }
 
+// How many days this day lies before the other one.
+export const daysFrom = (day: string, later: string) => Math.round((fromDay(later).getTime() - fromDay(day).getTime()) / 86_400_000);
+
 // Looks at the clock on the wall instead of subtracting two hours, which would be wrong on nights when the clocks change.
 export function sadhanaDay(now: Date): string {
   const calendarDay = toDay(now);

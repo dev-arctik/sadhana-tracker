@@ -19,6 +19,8 @@ const LONGEST_SLEEP = 16 * 60;
 // A web address: http or https, a name with a dot in it, and no spaces anywhere.
 const WEB_LINK = /^https?:\/\/[^\s/?#@.:]+(\.[^\s/?#@.:]+)+(:\d+)?([/?#]\S*)?$/i;
 
+export const isWebLink = (link: string) => WEB_LINK.test(link);
+
 // Thrown when a value may not be saved. Its message is written for the person using the app.
 export class ValueProblem extends Error {}
 
@@ -31,7 +33,7 @@ const at = (field: Field, message: string | null): Problem | null => (message ==
 
 const isWhole = (value: number, min: number, max: number) => Number.isInteger(value) && value >= min && value <= max;
 
-function checkText(name: string, text: string | null, max: number): string | null {
+export function checkText(name: string, text: string | null, max: number): string | null {
   const count = letters(text ?? '');
   return count > max ? `${name} can have up to ${max} letters. Now it has ${count}.` : null;
 }
@@ -52,7 +54,7 @@ export function checkReading({ minutes, book }: Draft<Reading>): Problem | null 
 
 export function checkHearing({ minutes, notes, link }: Draft<Hearing>): Problem | null {
   if (minutes === null) return at('minutes', 'Add the time you spent hearing.');
-  if (link !== null && !WEB_LINK.test(link)) return at('link', 'This link does not look right. Copy the whole link, such as https://youtube.com/watch.');
+  if (link !== null && !isWebLink(link)) return at('link', 'This link does not look right. Copy the whole link, such as https://youtube.com/watch.');
   return at('minutes', checkMinutes(minutes)) ?? at('link', checkText('The link', link, LIMITS.link)) ?? at('notes', checkText('The notes', notes, LIMITS.notes));
 }
 

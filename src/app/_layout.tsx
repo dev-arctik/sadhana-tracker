@@ -6,7 +6,7 @@ import { PaperProvider } from 'react-native-paper';
 
 import { useAccount } from '@/features/account/account';
 import { CARD_SCREENS } from '@/lib/screens';
-import { BehindWindows } from '@/ui/app-window';
+import { BehindWindows } from '@/ui/overlay';
 import { TapGuard } from '@/ui/tap-guard';
 import { useAppThemes } from '@/ui/theme';
 

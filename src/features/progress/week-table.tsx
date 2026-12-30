@@ -1,14 +1,13 @@
 // src/features/progress/week-table.tsx
-// Seven days next to each other with every item of the card. A whole column is one button that opens its day.
+// Seven days next to each other with every item of the card, for the own days and for those of a devotee. A whole column is one button.
 // What was not filled in stays blank, and 0 means none, so the two can never be mixed up.
-import { useRef } from 'react';
+import { type ReactNode, useRef } from 'react';
 import { PixelRatio, ScrollView, type ScrollViewInstance, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Text, TouchableRipple, useTheme } from 'react-native-paper';
 
 import { DayMark } from '@/features/card/day-mark';
-import { openDay } from '@/features/card/open-day';
 import { dayState, sayDayRounds } from '@/features/card/summary';
-import { useCard } from '@/features/card/use-card';
+import type { Card } from '@/features/card/types';
 import { dayNumber, longDate, shortWeekday } from '@/lib/dates';
 import { useIs24Hour } from '@/lib/use-24-hour';
 
@@ -32,11 +31,14 @@ function useSizes(sides: number) {
   return { names: width - sides - days, day, days, head: 40 * scale, row: 42 * scale, mark: 32 * scale };
 }
 
-type Sizes = ReturnType<typeof useSizes>;
+export type Sizes = ReturnType<typeof useSizes>;
 
-function DayColumn({ day, today, sizes }: { day: string; today: string; sizes: Sizes }) {
+// isChosen: the day that is shown below the table.
+type ColumnProps = { card: Card; today: string; sizes: Sizes; isChosen?: boolean; onPress: () => void };
+
+export function DayColumn({ card, today, sizes, isChosen, onPress }: ColumnProps) {
   const { colors } = useTheme();
-  const card = useCard(day);
+  const day = card.date;
   const cells = weekCells(card, useIs24Hour());
   const line = { height: sizes.row, borderColor: colors.outlineVariant };
   const isToday = day === today;
@@ -45,8 +47,9 @@ function DayColumn({ day, today, sizes }: { day: string; today: string; sizes: S
     <TouchableRipple
       accessibilityRole="button"
       accessibilityLabel={`${isToday ? 'Today, ' : ''}${longDate(day, today)}, ${sayDayRounds(card, isToday)}. ${sayWeekCells(cells)}`}
-      onPress={() => openDay(day, today)}
-      style={{ width: sizes.day }}>
+      accessibilityState={isChosen === undefined ? undefined : { selected: isChosen }}
+      onPress={onPress}
+      style={[{ width: sizes.day }, isChosen && { backgroundColor: colors.secondaryContainer }]}>
       <View>
         <Text variant="labelMedium" style={[styles.head, { height: sizes.head, color: isToday ? colors.onSurface : colors.onSurfaceVariant }, isToday && styles.today]}>{`${shortWeekday(day)}\n${dayNumber(day)}`}</Text>
         <View style={[styles.cell, line]}>
@@ -70,7 +73,7 @@ function DayColumn({ day, today, sizes }: { day: string; today: string; sizes: S
 }
 
 // sides is the space the screen keeps free left and right of the table.
-export function WeekTable({ days, today, sides }: { days: string[]; today: string; sides: number }) {
+export function WeekTable({ sides, children }: { sides: number; children: (sizes: Sizes) => ReactNode }) {
   const { colors } = useTheme();
   const sizes = useSizes(sides);
   const scroll = useRef<ScrollViewInstance>(null);
@@ -89,9 +92,7 @@ export function WeekTable({ days, today, sides }: { days: string[]; today: strin
       </View>
       {/* When not all days fit, it starts at the latest ones and always stops at whole days. */}
       <ScrollView ref={scroll} horizontal snapToInterval={sizes.day} decelerationRate="fast" style={{ width: sizes.days, flexGrow: 0 }} onContentSizeChange={() => scroll.current?.scrollToEnd({ animated: false })}>
-        {days.map((day) => (
-          <DayColumn key={day} day={day} today={today} sizes={sizes} />
-        ))}
+        {children(sizes)}
       </ScrollView>
     </View>
   );
