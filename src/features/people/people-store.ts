@@ -2,6 +2,8 @@
 // Keeps what the app knows about other people while somebody is signed in: links, photos, found people. It lives in memory only and is emptied at the sign-out.
 // Every answer is checked against the account that asked for it, so a late one can never show up for the next person.
 import type { Profile, Role } from '@/features/account/types';
+import type { SharingChange } from '@/features/sharing/server-names';
+import type { Sharing } from '@/features/sharing/types';
 import { letters } from '@/lib/letters';
 import { createMemory } from '@/lib/memory';
 import { tidy } from '@/lib/tidy';
@@ -24,8 +26,8 @@ export type PeopleState = {
   links: Link[] | null;
   busy: boolean;
   trouble: Trouble | null;
-  // My own role, and whether others can see my profile. Null as long as it is not known.
-  me: { role: Role; isVisible: boolean } | null;
+  // My own role, and what others can see of me. Null as long as it is not known.
+  me: { role: Role; sharing: Sharing } | null;
   // By person. Base64, as the server sends it.
   photos: Readonly<Record<string, string>>;
   // Null for somebody whose account does not exist any more.
@@ -88,7 +90,7 @@ export function createPeople(server: PeopleServer, { closedNotices, onProfile, p
       if (job !== mine || turn <= mine.shown) return job === mine;
       mine.shown = turn;
       onProfile(mine.account, me.profile);
-      set({ links, me: { role: me.profile.role, isVisible: me.isVisible }, trouble: null, busy: turn < mine.begun });
+      set({ links, me: { role: me.profile.role, sharing: me.sharing }, trouble: null, busy: turn < mine.begun });
       // Whoever has had a guide or a request knows how it works.
       if (links.length > 0 && !getState().closed.has(OFFER)) close(mine, OFFER);
       const open = links.filter(({ status }) => status === 'pending' || status === 'active').map(({ person }) => person.id);
@@ -219,6 +221,18 @@ export function createPeople(server: PeopleServer, { closedNotices, onProfile, p
         () => server.end(link),
         () => find(link) === undefined,
       ),
+
+    share(change: SharingChange) {
+      const mine = job;
+      const holds = ({ isVisible, ticks }: Sharing) =>
+        (change.isVisible === undefined || change.isVisible === isVisible) && Object.entries(change.ticks ?? {}).every(([item, on]) => ticks[item as keyof Sharing['ticks']] === on);
+      return act(
+        async () => {
+          if (mine) await server.share(mine.account, change);
+        },
+        () => holds(getState().me!.sharing),
+      );
+    },
 
     changeRole: (role: Role) =>
       act(

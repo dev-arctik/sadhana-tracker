@@ -91,7 +91,7 @@ function DevoteePage({ link, ending }: { link: Link; ending: Action }) {
             <WeekTable sides={SIDE * 2}>
               {(sizes) => days.map((day) => <DayColumn key={day} card={cardOf(day)} today={today} sizes={sizes} isChosen={day === card.date} onPress={() => day !== card.date && guard(() => setChosen(day))} />)}
             </WeekTable>
-            <Text variant="bodyMedium" style={{ color: colors.onSurfaceVariant }}>Times are in minutes. Tap a day to read all of it.</Text>
+            <Text variant="bodyMedium" style={{ color: colors.onSurfaceVariant }}>Times are in minutes, seva in tasks. Tap a day to read all of it.</Text>
           </>
         )}
       </View>

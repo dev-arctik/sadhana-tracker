@@ -32,7 +32,7 @@ export function WeekView({ end, today, sides, onMove }: PeriodProps & { sides: n
       <WeekTable sides={sides}>
         {(sizes) => days.map((day) => <OwnDay key={day} day={day} today={today} sizes={sizes} />)}
       </WeekTable>
-      <Text variant="bodyMedium" style={{ color: colors.onSurfaceVariant }}>Times are in minutes. Tap a day to fill or correct it. A day counts when you reach your goal, even if you fill it in later.</Text>
+      <Text variant="bodyMedium" style={{ color: colors.onSurfaceVariant }}>Times are in minutes, seva in tasks. Tap a day to fill or correct it. A day counts when you reach your goal, even if you fill it in later.</Text>
       <BigNumbers
         numbers={[{ value: reading === null ? null : sayMinutes(reading), label: end === today ? 'Reading, last 7 days' : 'Reading, these 7 days' }]}
       />

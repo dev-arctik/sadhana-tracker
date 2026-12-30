@@ -15,6 +15,7 @@ import { PersonTop } from '@/features/people/person-top';
 import { between, waysToAsk } from '@/features/people/rules';
 import type { Ask, Person } from '@/features/people/types';
 import { useMe, usePeople } from '@/features/people/use-people';
+import { SharedSection } from '@/features/sharing/shared-section';
 import { NO_INTERNET, sayAsk, sayAskRow } from '@/features/people/words';
 import { AppButton } from '@/ui/app-button';
 import { AppWindow } from '@/ui/app-window';
@@ -118,6 +119,7 @@ export default function PersonScreen() {
   return (
     <Page>
       <PersonTop person={person} locked={isHidden} lines={isHidden ? ['Hidden profile'] : [ROLES[person.role!].name, person.templeOrCity]} streak={person.streak} />
+      <SharedSection person={id} shared={person.shared} />
       {isHidden && <Text variant="bodyLarge">You see only the name. Ask the person if this is really them before you send.</Text>}
       {open.some(({ status }) => status === 'pending') ? <OpenRequests person={id} /> : <AskButtons person={person} changing={change !== undefined} onAsk={setAsk} />}
       {ask && <AskWindow person={person} ask={ask} onClose={() => setAsk(null)} />}

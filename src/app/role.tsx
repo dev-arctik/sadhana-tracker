@@ -37,7 +37,7 @@ export default function RoleScreen() {
       <RoleCards role={chosen} onChoose={choose} />
       {isChanged && <Note text={ROLE_NOTES[chosen]} />}
       <Text variant="bodyLarge">Your cards, your mentors and your counsellor stay as they are.</Text>
-      {me && <Text variant="bodyLarge">{me.isVisible ? 'Anyone with an account can see your role.' : 'Your profile is hidden, so other people do not see your role.'}</Text>}
+      {me && <Text variant="bodyLarge">{me.sharing.isVisible ? 'Anyone with an account can see your role.' : 'Your profile is hidden, so other people do not see your role.'}</Text>}
     </EditPage>
   );
 }

@@ -3,12 +3,14 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 import type { Profile, Role } from '@/features/account/types';
+import { type FriendDay, type SharingChange, TICK_COLUMNS, type TickRow, toShared, toTickRow, toTicks } from '@/features/sharing/server-names';
+import type { Sharing } from '@/features/sharing/types';
 
 import { answerOf, PeopleProblem } from './problems';
 import type { Ask, Link, LinkKind, Person } from './types';
 
 type LinkRow = { link_id: string; i_am_devotee: boolean; other_id: string; other_name: string; other_temple_or_city: string | null; kind: LinkKind; status: Link['status']; i_asked: boolean; created_at: string; closed_at: string | null };
-type PersonRow = { person_id: string; display_name: string; temple_or_city?: string | null; role?: Role | null; mala_streak?: number | null };
+type PersonRow = { person_id: string; display_name: string; temple_or_city?: string | null; role?: Role | null; mala_streak?: number | null; days?: FriendDay[] };
 
 const toLink = (row: LinkRow): Link => ({
   id: row.link_id,
@@ -33,12 +35,17 @@ export function createPeopleServer(client: SupabaseClient) {
     links: async () => (await call<LinkRow[]>('my_links')).map(toLink),
 
     // My own profile, because it may have been changed on another phone.
-    async me(account: string): Promise<{ profile: Profile; isVisible: boolean }> {
-      const found = answerOf(await client.from('profiles').select('display_name, temple_or_city, role, is_visible').eq('id', account));
+    async me(account: string): Promise<{ profile: Profile; sharing: Sharing }> {
+      const [profiles, ticks] = await Promise.all([
+        client.from('profiles').select('display_name, temple_or_city, role, is_visible').eq('id', account),
+        client.from('friend_visibility').select(TICK_COLUMNS).eq('owner_id', account),
+      ]);
+      const found = answerOf(profiles);
+      const rows = answerOf(ticks) as unknown as TickRow[];
       // Nobody is signed in any more.
-      if (found.length === 0) throw new PeopleProblem('down');
+      if (found.length === 0 || rows.length === 0) throw new PeopleProblem('down');
       const { display_name, temple_or_city, role, is_visible } = found[0];
-      return { profile: { name: display_name, templeOrCity: temple_or_city, role: role as Role }, isVisible: is_visible };
+      return { profile: { name: display_name, templeOrCity: temple_or_city, role: role as Role }, sharing: { isVisible: is_visible, ticks: toTicks(rows[0]) } };
     },
 
     search: async (text: string) => (await call<PersonRow[]>('search_people', { p_query: text })).map(toPerson),
@@ -46,7 +53,7 @@ export function createPeopleServer(client: SupabaseClient) {
     // Null when the account does not exist any more.
     async person(id: string): Promise<Person | null> {
       const row = await call<PersonRow | null>('friend_profile', { p_person: id });
-      return row && toPerson(row);
+      return row && { ...toPerson(row), shared: toShared(row.days) };
     },
 
     // Somebody without a photo, or hidden from me, is left out.
@@ -65,6 +72,14 @@ export function createPeopleServer(client: SupabaseClient) {
 
     // Ends an active link, or cancels my own request.
     end: (link: string) => call<void>('end_link', { p_link: link }),
+
+    // Changes only what was touched. A row that did not change is a failure, because the page would say something untrue.
+    async share(account: string, { isVisible, ticks }: SharingChange) {
+      const changed: unknown[][] = [];
+      if (isVisible !== undefined) changed.push(answerOf(await client.from('profiles').update({ is_visible: isVisible }).eq('id', account).select('id')));
+      if (ticks) changed.push(answerOf(await client.from('friend_visibility').update(toTickRow(ticks)).eq('owner_id', account).select('owner_id')));
+      if (changed.some((rows) => rows.length === 0)) throw new PeopleProblem('down');
+    },
 
     changeRole: (role: Role) => call<void>('change_role', { p_role: role }),
   };

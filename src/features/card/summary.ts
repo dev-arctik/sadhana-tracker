@@ -35,6 +35,8 @@ export function sayHearing(entries: Draft<Hearing>[]): string | null {
 
 export const saySeva = (entries: Seva[]) => join(entries.map(({ description }) => description));
 
+export const sayRoundCount = (count: number) => (count === 1 ? '1 round' : `${count} rounds`);
+
 // Seva is counted in tasks and never in minutes.
 export const sayTasks = (count: number) => (count === 1 ? '1 task' : `${count} tasks`);
 

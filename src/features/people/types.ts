@@ -1,6 +1,7 @@
 // src/features/people/types.ts
 // Links between two people, and what the app knows about somebody else. All of it stays in memory and is never written to the phone.
 import type { Role } from '@/features/account/types';
+import type { Shared } from '@/features/sharing/types';
 
 export type LinkKind = 'mentor' | 'counsellor';
 
@@ -17,8 +18,9 @@ export type Link = {
   closedAt: string | null;
 };
 
+// shared is missing for somebody who was only found in the search, and null when they show no days.
 // role is null when the profile is hidden from me. Then nothing but the name is known, and nothing may hint at the rest.
-export type Person = { id: string; name: string; role: Role | null; templeOrCity: string | null; streak: number | null };
+export type Person = { id: string; name: string; role: Role | null; templeOrCity: string | null; streak: number | null; shared?: Shared | null };
 
 // A request that I could send.
 export type Ask = { kind: LinkKind; iAmDevotee: boolean };

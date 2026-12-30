@@ -14,6 +14,7 @@ import { between, canBecomeCounsellor } from '@/features/people/rules';
 import type { Link } from '@/features/people/types';
 import { useAction } from '@/features/people/use-action';
 import { useMe, usePeople } from '@/features/people/use-people';
+import { SharedSection } from '@/features/sharing/shared-section';
 import { AppButton } from '@/ui/app-button';
 import { Page } from '@/ui/page';
 import { openTab } from '@/ui/tap-guard';
@@ -44,6 +45,7 @@ export default function GuideScreen() {
   return (
     <Page>
       <PersonTop person={person} lines={[`Your ${kind}`, person.templeOrCity]} streak={profile?.streak} />
+      <SharedSection person={person.id} shared={profile?.shared} />
       <Points header title={`What your ${kind} can do`} side="guide" />
       <OpenRequests person={person.id} />
       {canAsk && <AppButton look="filled" label="Ask to be my counsellor" onPress={() => setAsking(true)} />}

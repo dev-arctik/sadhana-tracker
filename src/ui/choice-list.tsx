@@ -5,19 +5,19 @@ import { Icon, Text, TouchableRipple, useTheme } from 'react-native-paper';
 
 import { SIDE, space, TOUCH } from './theme';
 
-type Choice = { label: string; chosen: boolean; onPress: () => void };
+type Choice = { label: string; chosen: boolean; onPress: () => void; disabled?: boolean };
 
 const ICONS = {
   radio: ['radiobox-marked', 'radiobox-blank'],
   checkbox: ['checkbox-marked', 'checkbox-blank-outline'],
 } as const;
 
-function Row({ role, label, chosen, onPress }: Choice & { role: keyof typeof ICONS }) {
+function Row({ role, label, chosen, onPress, disabled }: Choice & { role: keyof typeof ICONS }) {
   const { colors } = useTheme();
   const [marked, blank] = ICONS[role];
 
   return (
-    <TouchableRipple accessibilityRole={role} accessibilityState={{ checked: chosen }} accessibilityLabel={label} onPress={onPress}>
+    <TouchableRipple accessibilityRole={role} accessibilityState={{ checked: chosen, disabled }} accessibilityLabel={label} disabled={disabled} onPress={onPress}>
       <View style={styles.row}>
         <Icon source={chosen ? marked : blank} size={24} color={chosen ? colors.primary : colors.onSurfaceVariant} />
         <Text variant="bodyLarge" style={styles.label}>{label}</Text>

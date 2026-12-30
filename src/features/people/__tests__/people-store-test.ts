@@ -67,7 +67,7 @@ describe('links', () => {
     expect(linksOf(theirs)).toEqual([['Ananda', 'mentor', 'ended', false, false]]);
     expect(await theirs.people.changeRole('mentor')).toBeNull();
     expect(theirs.profiles.get(guide.id)?.role).toBe('mentor');
-    expect(theirs.people.getState().me).toEqual({ role: 'mentor', isVisible: true });
+    expect(theirs.people.getState().me).toMatchObject({ role: 'mentor', sharing: { isVisible: true } });
     expect(devotee.id).not.toBe(guide.id);
   });
 
@@ -248,7 +248,7 @@ test('when the server is down the old list stays, and an older answer never repl
   let letGo = () => {};
   mine.net.after = ({ path }) => (path.endsWith('my_links') ? new Promise((resolve) => (letGo = () => resolve())) : Promise.resolve());
   const old = mine.people.load();
-  await until(() => mine.net.requests.at(-1) === 'profiles' || mine.net.requests.at(-1) === 'my_links');
+  await until(() => mine.net.requests.at(-1) === 'friend_visibility' || mine.net.requests.at(-1) === 'my_links');
   await new Promise((resolve) => setTimeout(resolve, 50));
   mine.net.after = async () => {};
   await mine.people.end(mine.people.getState().links![0].id);

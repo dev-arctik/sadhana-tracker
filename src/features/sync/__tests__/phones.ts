@@ -72,6 +72,7 @@ export async function newPerson(server: StandInServer, goal = 16, since = day(20
   const id = randomUUID();
   const session = JSON.stringify(await server.ask('person', { id }));
   await server.sql(`insert into public.profiles (id, display_name, role, is_visible, time_zone) values ($1, $2, $3, $4, 'Asia/Kolkata')`, [id, name, role, isVisible]);
+  await server.sql('insert into public.friend_visibility (owner_id) values ($1)', [id]);
   await server.sql('insert into public.mala_goals (owner_id, starts_on, goal) values ($1, $2, $3)', [id, since, goal]);
   return { id, session };
 }
