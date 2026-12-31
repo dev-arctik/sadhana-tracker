@@ -1,5 +1,7 @@
 // src/features/devotees/words.ts
 // What the app says about the days of a devotee. It never says that a day was missed, the date of the last card is enough.
+import type { Trouble } from '@/features/people/problems';
+import { sayTrouble } from '@/features/people/words';
 import { dayList, shortWeekday } from '@/lib/dates';
 
 import type { Devotee } from './types';
@@ -17,5 +19,6 @@ export const sayBoxes = ({ rounds }: Pick<Devotee, 'rounds'>, days: string[]) =>
 export const NO_DAY = 'Nothing is filled in for this day.';
 export const NO_DAY_COMMENT = 'You can write a comment when this day is filled in.';
 export const ENDED = 'This link has ended. You can no longer see these cards.';
-export const OLD_DAYS = 'No internet. These days may be old.';
+// Above days that could not be fetched again.
+export const sayOldDays = (trouble: Trouble) => (trouble === 'offline' ? 'No internet. These days may be old.' : sayTrouble(trouble));
 export const sayNoDays = (name: string) => `You need internet to see the days of ${name}.`;

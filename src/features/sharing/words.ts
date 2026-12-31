@@ -33,17 +33,18 @@ const ticked = ({ ticks }: Sharing) => ITEM_NAMES.filter((item) => ticks[item]);
 
 export function saySharing(sharing: Sharing): string {
   if (!sharing.isVisible) return 'Other people see only your name.';
+  // Everything that private.friend_profile gives and may_see allows, because people decide by this sentence.
+  const always = 'Anyone with an account can see your name, photo, temple or city, role and mala streak.';
   const items = ticked(sharing);
-  if (items.length === 0) return 'Anyone with an account can see your mala streak, and nothing else.';
-  return `Anyone with an account can see your mala streak, and your ${inWords(items.map((item) => IN_SENTENCE[item]))} of the last 7 days.`;
+  return items.length === 0 ? always : `${always} They also see your ${inWords(items.map((item) => IN_SENTENCE[item]))} of the last 7 days.`;
 }
 
 // The short form for the row in Settings.
 export function saySharingShort(sharing: Sharing): string {
   if (!sharing.isVisible) return 'Only your name';
   const items = ticked(sharing);
-  if (items.length > 2) return `Mala streak and ${items.length} more`;
-  return inWords(['Mala streak', ...items.map((item) => IN_ROW[item])]);
+  if (items.length > 2) return `Profile, mala streak and ${items.length} more`;
+  return inWords(['Profile', 'mala streak', ...items.map((item) => IN_ROW[item])]);
 }
 
 export const sayNotChanged = (trouble: Trouble) => `This was not changed. ${sayTrouble(trouble)}`;

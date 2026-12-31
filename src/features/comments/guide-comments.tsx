@@ -45,12 +45,11 @@ export function GuideComments({ person, day, isFilled, trouble, onRetry, hold }:
   if (!isFilled && comments.length === 0) return null;
   return (
     <View style={styles.box}>
-      {comments.length > 0 && (
-        <View>
-          <Text variant="titleMedium" accessibilityRole="header">Comments</Text>
-          <Text variant="bodyMedium" style={quiet}>{sayOnlyYou(person.name, true)}</Text>
-        </View>
-      )}
+      {/* Also before the first comment, so the guide knows who can read it before they write. */}
+      <View>
+        <Text variant="titleMedium" accessibilityRole="header">Comments</Text>
+        <Text variant="bodyMedium" style={quiet}>{sayOnlyYou(person.name, true)}</Text>
+      </View>
       <CommentLines comments={comments} name={person.name} fresh={fresh} color={colors.onSurface} />
       <CommentField label="Comment on this day" to={{ owner: person.id, day, guide: account! }} hold={hold} />
     </View>

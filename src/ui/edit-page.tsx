@@ -10,6 +10,9 @@ import { Note } from './note';
 import { goBack, Page } from './page';
 import { DOUBLE_TAP, ignoreTaps } from './tap-guard';
 
+// How long Back waits for the server. An answer can stay away for minutes on a bad connection, and nobody should be stuck on a page.
+const LONGEST_WAIT = 10_000;
+
 type Props = PropsWithChildren<{
   title: string;
   subtitle?: string;
@@ -26,10 +29,20 @@ export function EditPage({ title, subtitle, saveLabel, problem, edit, onSave, ch
   const navigation = useNavigation();
   const [saved, setSaved] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [held, setHeld] = useState(false);
   const [leave, setLeave] = useState<{ go: () => void } | null>(null);
   const [choosing, setChoosing] = useState(false);
 
-  const allowLeaving = usePreventRemove(edit.changed, ({ repeat }) => setLeave({ go: repeat }));
+  // While the server is saving, Back does nothing at first: nobody could say yet whether leaving loses something. The page closes by itself when it was saved.
+  const allowLeaving = usePreventRemove(edit.changed || busy, ({ repeat }) => {
+    if (!held) setLeave({ go: repeat });
+  });
+
+  useEffect(() => {
+    if (!held) return;
+    const timer = setTimeout(() => setHeld(false), LONGEST_WAIT);
+    return () => clearTimeout(timer);
+  }, [held]);
 
   // The page stays a moment with the word "Saved". The Save button lies above the tab bar, so closing at once would let a second tap open a tab.
   useEffect(() => {
@@ -46,8 +59,10 @@ export function EditPage({ title, subtitle, saveLabel, problem, edit, onSave, ch
     const answer = onSave();
     if (answer === true) finish();
     if (!(answer instanceof Promise)) return;
+    setHeld(true);
     setBusy(true);
     void answer.then((isSaved) => {
+      setHeld(false);
       setBusy(false);
       if (isSaved) finish();
     });

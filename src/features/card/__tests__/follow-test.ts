@@ -33,3 +33,10 @@ test('the same form comes back while nothing happens, so the screen has nothing 
   const form = opened(filled('Gita'));
   expect(follow(form, filled('Gita'), contentOf).form).toBe(form);
 });
+
+test('a role that nobody touched follows a change on another phone, so Save cannot put the old one back', () => {
+  const sameText = (role: string) => role;
+  expect(follow({ value: 'devotee', startedFrom: 'devotee' }, 'mentor', sameText)).toEqual({ form: { value: 'mentor', startedFrom: 'mentor' }, changed: false, replaces: false });
+  // One that was chosen here stays, and the page asks which of the two to keep.
+  expect(follow({ value: 'counsellor', startedFrom: 'devotee' }, 'mentor', sameText)).toMatchObject({ form: { value: 'counsellor' }, changed: true, replaces: true });
+});

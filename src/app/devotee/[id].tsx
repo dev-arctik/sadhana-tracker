@@ -14,7 +14,7 @@ import { useComments } from '@/features/comments/use-comments';
 import { DayCard } from '@/features/devotees/day-card';
 import { firstDay, noCard, weekEndOf, weekOf } from '@/features/devotees/rules';
 import { useDevotees } from '@/features/devotees/use-devotees';
-import { ENDED, OLD_DAYS, sayNoDays } from '@/features/devotees/words';
+import { ENDED, sayNoDays, sayOldDays } from '@/features/devotees/words';
 import { END_LINK, EndLinkWindow } from '@/features/people/end-link';
 import { MissingLink, TroubleState, useLink } from '@/features/people/link-page';
 import { OpenRequests } from '@/features/people/open-requests';
@@ -22,7 +22,6 @@ import type { Link } from '@/features/people/types';
 import { type Action, useAction } from '@/features/people/use-action';
 import { useFresh } from '@/features/people/use-fresh';
 import { useSortedLinks } from '@/features/people/use-people';
-import { sayTrouble } from '@/features/people/words';
 import { DayColumn, WeekTable } from '@/features/progress/week-table';
 import { addDays, dayRange } from '@/lib/dates';
 import { useToday } from '@/lib/use-today';
@@ -87,7 +86,7 @@ function DevoteePage({ link, ending }: { link: Link; ending: Action }) {
         {!cards && trouble && <TroubleState trouble={trouble} text={sayNoDays(person.name)} busy={busy} onRetry={retry} />}
         {cards && (
           <>
-            {trouble && <Note text={trouble === 'offline' ? OLD_DAYS : sayTrouble(trouble)} />}
+            {trouble && <Note text={sayOldDays(trouble)} />}
             <WeekTable sides={SIDE * 2}>
               {(sizes) => days.map((day) => <DayColumn key={day} card={cardOf(day)} today={today} sizes={sizes} isChosen={day === card.date} onPress={() => day !== card.date && guard(() => setChosen(day))} />)}
             </WeekTable>

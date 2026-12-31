@@ -88,7 +88,7 @@ export default function ReminderScreen() {
       <Text variant="bodyLarge" style={quiet}>It comes only when the card is still empty.</Text>
       <View style={styles.part}>
         <TimeField label="Remind me at" value={time} startAt={USUAL_TIME} onChange={setTime} />
-        <Text variant="bodyMedium" style={quiet}>It can come a little later than this time.</Text>
+        <Text variant="bodyMedium" style={quiet}>It can come up to one hour later.</Text>
       </View>
       <View style={styles.part}>
         <Text variant="titleMedium">This is what you will see</Text>

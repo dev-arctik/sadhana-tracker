@@ -12,3 +12,6 @@ export const ITEMS = {
 export type ItemName = keyof typeof ITEMS;
 
 export const ITEM_NAMES = Object.keys(ITEMS) as ItemName[];
+
+// For a name that comes from an address, which may say anything or nothing.
+export const isItemName = (name: unknown): name is ItemName => ITEM_NAMES.some((item) => item === name);

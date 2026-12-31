@@ -5,7 +5,7 @@ import type { Link, LinkKind } from '@/features/people/types';
 
 import { firstDay, noCard, sortDevotees, weekEndOf, weekOf } from '../rules';
 import type { Devotee } from '../types';
-import { sayBoxes, sayLastCard } from '../words';
+import { sayBoxes, sayLastCard, sayOldDays } from '../words';
 
 const link = (name: string, kind: LinkKind = 'mentor'): Link => ({ id: `${name} ${kind}`, iAmDevotee: false, person: { id: name, name, templeOrCity: null }, kind, status: 'active', iAsked: false, createdAt: '', closedAt: null });
 const devotee = (id: string, lastCard: string | null, rounds: Devotee['rounds'] = {}): Devotee => ({ id, today: '2026-12-29', lastCard, streak: 0, rounds });
@@ -52,4 +52,9 @@ test('what a row says', () => {
   expect(sayLastCard({ lastCard: '2025-12-12' }, days, '2026-12-29')).toBe('Last card 12 December 2025');
   expect(sayLastCard({ lastCard: '2026-12-23' }, days, '2026-12-29')).toBeNull();
   expect(sayBoxes({ rounds: { '2026-12-23': { rounds: 12, malaGoal: 16 }, '2026-12-29': { rounds: 0, malaGoal: 8 } } }, days)).toBe('Wed: 12 of 16, Thu: not filled in, Fri: not filled in, Sat: not filled in, Sun: not filled in, Mon: not filled in, Tue: 0 of 8');
+});
+
+test('days that could not be fetched again are called old only without internet', () => {
+  expect(sayOldDays('offline')).toBe('No internet. These days may be old.');
+  expect(sayOldDays('down')).not.toMatch('No internet');
 });

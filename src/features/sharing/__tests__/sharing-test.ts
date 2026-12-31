@@ -1,5 +1,6 @@
 // src/features/sharing/__tests__/sharing-test.ts
 // Tests for what others see: with the project's real SQL, that exactly the ticked parts arrive, and in plain rules, how they are said.
+import { isItemName, ITEM_NAMES } from '@/features/card/items';
 import { createMeetings } from '@/features/people/__tests__/meetings';
 import { createPhone, day, testServer } from '@/features/sync/__tests__/phones';
 
@@ -77,18 +78,18 @@ test('a touch that did not arrive changes nothing, and one whose answer was lost
 });
 
 test('says in one sentence what others see', () => {
-  expect(saySharing(sharing({}))).toBe('Anyone with an account can see your mala streak, and nothing else.');
-  expect(saySharing(sharing({ reading: true, seva: true }))).toBe('Anyone with an account can see your mala streak, and your reading and seva with what you did of the last 7 days.');
+  expect(saySharing(sharing({}))).toBe('Anyone with an account can see your name, photo, temple or city, role and mala streak.');
+  expect(saySharing(sharing({ reading: true, seva: true }))).toBe('Anyone with an account can see your name, photo, temple or city, role and mala streak. They also see your reading and seva with what you did of the last 7 days.');
   expect(saySharing(sharing({ reading: true }, false))).toBe('Other people see only your name.');
   expect(sayNotChanged('offline')).toMatch(/^This was not changed\. ./);
 });
 
 test('says it in short for Settings', () => {
   expect(saySharingShort(sharing({ reading: true }, false))).toBe('Only your name');
-  expect(saySharingShort(sharing({}))).toBe('Mala streak');
-  expect(saySharingShort(sharing({ reading: true }))).toBe('Mala streak and reading');
-  expect(saySharingShort(sharing({ reading: true, seva: true }))).toBe('Mala streak, reading and seva');
-  expect(saySharingShort(sharing({ reading: true, seva: true, rounds: true }))).toBe('Mala streak and 3 more');
+  expect(saySharingShort(sharing({}))).toBe('Profile and mala streak');
+  expect(saySharingShort(sharing({ reading: true }))).toBe('Profile, mala streak and reading');
+  expect(saySharingShort(sharing({ reading: true, seva: true }))).toBe('Profile, mala streak, reading and seva');
+  expect(saySharingShort(sharing({ reading: true, seva: true, rounds: true }))).toBe('Profile, mala streak and 3 more');
 });
 
 test('adds up the seven days in the words of the card', () => {
@@ -108,4 +109,9 @@ test('ticked but without a card, and not ticked at all, are two things', () => {
   expect(toShared([])).toEqual({ items: [], days: [] });
   expect(toShared(undefined)).toBeNull();
   expect(toTicks({ show_rounds: false, show_reading: true, show_hearing: false, show_seva: false, show_wake_sleep: false, show_phone_waste: false })).toEqual({ ...NOTHING, reading: true });
+});
+
+test('a link to a shared part counts only with a part that exists', () => {
+  expect(ITEM_NAMES.every(isItemName)).toBe(true);
+  expect([undefined, '', 'sleep', 'toString', ['reading']].some(isItemName)).toBe(false);
 });

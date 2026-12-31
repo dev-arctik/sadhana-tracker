@@ -13,7 +13,8 @@ export const ROLES: Record<Role, { name: string; text: string }> = {
   counsellor: { name: 'Counsellor', text: 'Track your own, and guide devotees who choose you. Each devotee has one counsellor.' },
 };
 
-export function RoleCards({ role, onChoose }: { role: Role; onChoose: (role: Role) => void }) {
+// locked: the chosen role is being saved, so another one cannot be chosen now.
+export function RoleCards({ role, locked = false, onChoose }: { role: Role; locked?: boolean; onChoose: (role: Role) => void }) {
   const { colors } = useTheme();
 
   return (
@@ -27,7 +28,8 @@ export function RoleCards({ role, onChoose }: { role: Role; onChoose: (role: Rol
             key={one}
             borderless
             accessibilityRole="radio"
-            accessibilityState={{ checked: chosen }}
+            accessibilityState={{ checked: chosen, disabled: locked }}
+            disabled={locked}
             accessibilityLabel={`${name}. ${text}`}
             onPress={() => onChoose(one)}
             style={[styles.card, chosen ? { borderColor: colors.primary, backgroundColor: colors.primaryContainer } : { borderColor: colors.outline, backgroundColor: colors.background }]}>

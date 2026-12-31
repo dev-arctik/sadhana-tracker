@@ -56,7 +56,11 @@ function Form() {
     <EditPage title={TITLE} saveLabel="Save profile" problem={problem?.message ?? null} edit={edit} onSave={save}>
       <PhotoButton photo={photo} onChange={setPhoto} onProblem={(message) => setProblem(message ? { message } : null)} />
       <ProfileFields name={name} templeOrCity={place} onName={type(setName)} onTempleOrCity={type(setPlace)} wrong={problem} />
-      <Text variant="bodyLarge" style={{ color: colors.onSurfaceVariant }}>Anyone with an account can see your photo and your temple or city. If you hide your profile, they see only your name.</Text>
+      <Text variant="bodyLarge" style={{ color: colors.onSurfaceVariant }}>
+        {me?.sharing.isVisible === false
+          ? 'Your profile is hidden. Only your mentors and counsellor see your photo and your temple or city.'
+          : 'Anyone with an account can see your photo and your temple or city. If you hide your profile, they see only your name.'}
+      </Text>
     </EditPage>
   );
 }
