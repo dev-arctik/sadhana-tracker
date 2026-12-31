@@ -7,11 +7,11 @@ Product rules and the P and Q lists are in docs/overview.md; build order is in d
 
 **Type:** Technical Overview
 **Created:** 2026-12-29
-**Last modified:** 2026-12-30
+**Last modified:** 2026-12-31
 
-> **Part of this is built, the rest is a plan** (checked against commit `646e19d`). Built: the app shell, the offline daily card with its database on the phone, the mala streak, the week and month views, and an automatic check and build. Built, being tested: sign-in, the start, sync, and the screens for links, requests, search, the simple Devotees tab and "My role". Built on the server only, with no screen yet: comments and sharing. Still a plan: their screens, the reminder, the update notice, backups and releases. The server database is a migration (a numbered database change script) that has been tested but does not run on a hosted project yet. Its final version is on GitHub on the branch `claude/phase-1-sign-in` (commit `fa231ab`). Sync is on the branch `claude/phase-4-sync` (commit `25ddd04`). The People screens are on the branch `claude/phase-5-links` (commit `646e19d`), which is on GitHub. Status per step: [build plan](planning/android-mvp.md#phases).
+> **Most of this is built** (checked against commit `f6294a6`). Built: the app shell, the offline daily card with its database on the phone, the mala streak, the week and month views, and an automatic check and build. Built, being tested: sign-in, the start, sync, links, devotees and comments, sharing, the reminder, the update notice, "My profile" and deleting the account. Still a plan: backups, the hosted project, the release workflow with its signing key, and a first release. The server database is two migrations (numbered database change scripts) that have been tested but do not run on a hosted project yet. On GitHub are `claude/phase-1-sign-in` (`fa231ab`), `claude/phase-4-sync` (`25ddd04`), `claude/phase-5-links` (`646e19d`), `claude/phase-6-devotees` (`b531d7c`) and `claude/phase-7-sharing` (`be7a75b`). `claude/phase-8-settings` is on GitHub at `3cfbebe`; its newest commit `f6294a6` is not there yet. Status per step: [build plan](planning/android-mvp.md#phases).
 
-Labels: **Decided** (the project owner said so), **Proposed** (not confirmed), **Open** (no answer yet). Decided are only: a free Android app, React Native, Material 3, Supabase, Google through Supabase as the only sign-in (2026-12-29), no Play Store, public GitHub repository, app files on GitHub Releases, an update notice in the app, the product rules marked Decided in the [overview](overview.md), the decided parts of P2, P6, P7, P10, P11 and P14 (agreed 2026-12-29), and D1 (photo and temple or city) and D2 (the shorter start) in the overview. **Everything else technical here is Proposed**, including what is already built. **In use** means a proposal is built into the app and still waits for the owner's yes. **To be used** means a proposal is chosen for building, but the owner has not confirmed it. P and Q numbers refer to the overview; T numbers are listed under [Proposed and Open](#proposed-and-open).
+Labels: **Decided** (the project owner said so), **Proposed** (not confirmed), **Open** (no answer yet). Decided are only: a free Android app, React Native, Material 3, Supabase, Google through Supabase as the only sign-in (2026-12-29), no Play Store, public GitHub repository, app files on GitHub Releases, an update notice in the app, the product rules marked Decided in the [overview](overview.md), the decided parts of P2, P6, P7, P10, P11 and P14 (agreed 2026-12-29), and D1 (photo and temple or city) and D2 (the shorter start) in the overview. **Everything else technical here is Proposed**, including what is already built. **In use** means a proposal is built into the app and still waits for the owner's yes. P and Q numbers refer to the overview; T numbers are listed under [Proposed and Open](#proposed-and-open).
 
 ## Scope
 
@@ -36,7 +36,7 @@ The app records daily sadhana and shares it with mentors and a counsellor. It do
   +-------------------------------+
 ```
 
-The drawing shows the finished app. Today the screens and SQLite exist, and sign-in, account set-up, sync and the People screens are written to talk to Supabase. No hosted Supabase project exists yet, and the app does not talk to GitHub Releases.
+The drawing shows the finished app, and the phone's side of it is written. No hosted Supabase project exists yet, and there is no release, so there is no `latest.json` to read.
 
 There is no server of our own, so the phone talks to Supabase directly. That means the database itself must decide who may read what, using **grants** (which actions a signed-in user may try on a table) and **row-level security** (rules inside the database that decide which rows a person can read or change). Anything the app merely hides on screen is not protected. A person's own cards are also kept in **SQLite** (a small database inside the phone) so the daily card works without internet.
 
@@ -60,8 +60,8 @@ Versions were read with `npm view` on 2026-12-29. Expo SDK 58 supports Android 7
 | Secure random numbers | expo-crypto ~58.0.9 | Gives the Supabase library secure random numbers and SHA-256 (a one-way fingerprint of data). React Native has neither, and the library would only warn | Installed |
 | Photo | expo-image-picker ~58.0.10, expo-image-manipulator ~58.0.16 (T20) | Android's photo picker, which needs no permission, and making the picture small | Installed |
 | Network state | expo-network ~58.0.6 (T7) | Tells sync when internet returns. It adds the permission `ACCESS_NETWORK_STATE` | Installed |
-| Reminder | expo-notifications 58.1.12 (P5, P15) | Notifications made by the phone itself | Planned |
-| Own version number | expo-application 58.1.2 (T10) | Shows the installed version; later used for the update check | Installed |
+| Reminder | expo-notifications ~58.1.12 (P5, P15, T12) | Notifications made by the phone itself, never sent from a server | Installed |
+| Own version number | expo-application 58.1.2 (T10) | Shows the installed version; used for the update check | Installed |
 | Backend client | @supabase/supabase-js 2.121.0 | Official library for Supabase | Installed |
 | Database tools | Supabase CLI 3.8.0 | Migrations (numbered database change scripts) and dumps | In use in GitHub's check |
 | Tests | jest-expo ~58.0.18, pgTAP (database tests), `@electric-sql/pglite` and `@electric-sql/pglite-pgtap` (T14) | App logic and privacy rules. PGlite is a small Postgres that runs inside Node, for development only | Installed |
@@ -79,7 +79,7 @@ Versions were read with `npm view` on 2026-12-29. Expo SDK 58 supports Android 7
 
 ## Project structure (Proposed, T15)
 
-The folder layout, both what exists and what is planned, is described in the [build plan](planning/android-mvp.md#folder-structure-proposed-t15).
+The folder layout is described in the [build plan](planning/android-mvp.md#folder-structure-proposed-t15).
 
 ## How data moves
 
@@ -119,10 +119,13 @@ These exist only on the phone:
 | `daily_cards.notice` | What the person should know about a day after sending: `refused` or `replaced` (migration 5) |
 | `owners.fetched_until` | The `updated_at` of the last card fetched from the server, so the next fetch starts there. Empty means that all cards are fetched again (migration 5, not released yet) |
 | `owners.time_zone` | The time zone that the server was told last (migration 5) |
-| `closed_notices` (`account_id`, `notice`) | Which quiet lines an account has removed (only the random number of the link, never a name), and `find-a-guide` for the offer on Today (migration 6). It stays after a sign-out, so removed lines do not come back. "Delete my account" (Phase 8) must clear it |
+| `closed_notices` (`account_id`, `notice`) | Which quiet lines an account has removed (only the random number of the link, never a name), and `find-a-guide` for the offer on Today (migration 6). It stays after a sign-out, so removed lines do not come back. Deleting the account clears it |
+| `reminders` (`account_id`, `since`, `time`, `offer_closed`) | The evening reminder of an account on this phone (migration 8). `since` is the day the account was first opened here, and `time` is empty while the reminder is off |
+| `updates` (`latest`, `seen`) | One row (migration 8): the last content of `latest.json`, and the version that the window was shown for |
 
 - `daily_cards.updated_at` may be empty on the phone, because only the server sets it.
 - **Migrations** (numbered database changes) run in order and are counted in SQLite's `user_version`. A released step is never edited.
+- Migration 7 removes `seva_entries.minutes`, also from forms that are not saved yet. Descriptions stay.
 - Two **triggers** (rules the database runs by itself on a change) refuse "no seva" together with seva entries.
 - Rounds are saved at every touch. The other screens have a Save button.
 - A whole card with its mark is written in one transaction. A save checks only the parts it changes, so an old value cannot block other changes to that day.
@@ -130,8 +133,8 @@ These exist only on the phone:
 - `edited_at` always moves forward: the later of now and the last value plus 1 ms.
 - The day rule reads the clock on the wall (before 02:00 counts as the day before). It is also tested in places where the clocks change.
 - The phone holds no data about people who never used it.
-- What the app knows about other people (links, photos, found people, streaks) is in memory only (`src/features/people/people-store.ts`). It is never written to the phone and is emptied at the sign-out. An answer that arrives later is thrown away. So the People tab needs internet. After a lost connection the app loads the links again before it says that a request failed.
-- The People screens call `my_links`, `search_people`, `friend_profile`, `photos_of`, `streak_for`, `request_link`, `answer_link`, `end_link` and `change_role`. The server did not change for them.
+- What the app knows about other people (links, photos, found people, streaks, devotees' cards and comments) is in memory only (`src/lib/memory.ts`). It is never written to the phone and is emptied at the sign-out, and for one devotee when the link ends. An answer that arrives later is thrown away. `src/features/people/others.ts` starts and stops links, devotees and comments together. So these need internet. After a lost connection the app loads the links again before it says that a request failed.
+- Besides sync and sign-in, the app calls `my_links`, `search_people`, `friend_profile`, `photos_of`, `request_link`, `answer_link`, `end_link`, `change_role`, `my_devotees`, `cards_of`, `new_comments`, `set_my_photo` and `delete_my_account`, and reads and writes comments directly. It also asks `auth.getUser`, where the code `user_not_found` is the clear answer that an account is gone. It no longer calls `streak_for`.
 
 ## Data model (Proposed)
 
@@ -223,7 +226,6 @@ All three have `owner_id` uuid, `card_date` date and `position` smallint (1 to 2
 | | `notes` text | Optional, up to 2000 characters |
 | | `link` text | Optional, up to 500 characters, must start with `http://` or `https://` |
 | `seva_entries` | `description` text | Required, up to 300 characters, not only spaces |
-| | `minutes` smallint | Optional, 0 to 1440. To be removed on the server and on the phone, because seva has no minutes (Decided, 2026-12-30). Being built on `claude/phase-6-devotees`, still there at `646e19d` |
 
 ### mentor_links
 
@@ -247,11 +249,11 @@ create unique index one_active_counsellor
   on public.mentor_links (devotee_id) where (kind = 'counsellor' and status = 'active');
 ```
 
-### comments (Proposed, to be used, T21)
+### comments (Proposed, in use, T21)
 
 | Column | Type | Rules |
 |--------|------|-------|
-| `id` | uuid | Primary key, generated |
+| `id` | uuid | Primary key; chosen by the app, so a comment sent twice appears once |
 | `owner_id`, `card_date` | uuid, date | Required; refer to `daily_cards`, cascade |
 | `helper_id` | uuid | Required; the mentor or counsellor of the conversation; refers to `profiles`, cascade; not the owner |
 | `author_id` | uuid | Required; must be `owner_id` or `helper_id` |
@@ -262,7 +264,7 @@ Indexes: `comments_card_idx` on (`owner_id`, `card_date`), `comments_helper_idx`
 
 A conversation belongs to one day and one mentor or counsellor. The owner can reply, but not start one, and only while the link is active. A comment needs a card, so a day that was never sent cannot be commented. When a mentor or counsellor deletes their account, their whole conversations go, including the devotee's replies.
 
-### comment_reads (Proposed, to be used, T21)
+### comment_reads (Proposed, in use, T21)
 
 | Column | Type | Rules |
 |--------|------|-------|
@@ -289,7 +291,7 @@ In this table, **owner** is the person the data belongs to, and **helper** is th
 | `comments` | ✅ owner; the helper of that conversation while the link is active. 🚫 other helpers and others | ✅ add: that helper under their own name, or the owner as a reply. ✅ delete: the owner any comment on their card; a helper only their own, while the link is active. 🚫 edit |
 | `comment_reads` | ✅ each person their own marks. 🚫 others | ✅ add own marks, only for comments they can read. 🚫 edit, delete |
 
-For comments, it is decided that only the owner and the writer see one, and other mentors cannot read it (Decided, 2026-12-29, P14). (Proposed, P14) The writer loses access when the link ends. (Proposed, to be used) Who may delete is as in the table. (Proposed, to be used, T21, beside P14) Also, a reply is written by the owner and is read by the mentor or counsellor of that conversation, because that is what a reply is for.
+For comments, it is decided that only the owner and the writer see one, and other mentors cannot read it (Decided, 2026-12-29, P14). (Proposed, in use, P14) The writer loses access when the link ends. (Proposed, in use) Who may delete is as in the table. (Proposed, in use, T21, beside P14) Also, a reply is written by the owner and is read by the mentor or counsellor of that conversation, because that is what a reply is for.
 
 One of the policies (a policy is one row rule):
 
@@ -310,7 +312,7 @@ Some functions need to look past the row rules. These are **security definer** f
 
 ### Friend path
 
-Anyone with an account can see the ticked items, strangers included, and there are no friend requests (Decided, 2026-12-29, P7). Friends cannot read any table row. They call `friend_profile(p_person)`, which builds an answer that contains only ticked items. A key that is not ticked is absent, not just empty. A visible profile also gives the role, `temple_or_city` and the streak. There is no streak checkbox (Proposed, to be used, Q9). A hidden one gives only the name, also to a mentor or counsellor, who can read the profile row itself.
+Anyone with an account can see the ticked items, strangers included, and there are no friend requests (Decided, 2026-12-29, P7). Friends cannot read any table row. They call `friend_profile(p_person)`, which builds an answer that contains only ticked items. A key that is not ticked is absent, not just empty. A visible profile also gives the role, `temple_or_city` and the streak. There is no streak checkbox (Proposed, in use, Q9). A hidden one gives only the name, also to a mentor or counsellor, who can read the profile row itself.
 
 ```sql
 create function private.friend_profile(p_person uuid)
@@ -349,7 +351,7 @@ All changes go through functions, so the side that asked cannot accept its own r
 
 **Requests to hidden people (Proposed, T24, in use).** A request to a hidden person always just waits, so nobody can learn their role, or whether they have a counsellor, by sending one. `request_link` still checks the caller's own role. It refuses because of the other person's role or counsellor only when the caller may see that person. `answer_link` checks the role and the counsellor place when the request is accepted, and declining always works. The devotee's own waiting requests to other counsellors are cancelled. Offers from other mentors and counsellors go on waiting, so nobody learns from them that a hidden person has a counsellor. Waiting requests from others no longer block a role change. The caller's own waiting requests and active links still do. One function, `private.can_help`, holds the rule for which role can do which job. This follows from D1 (a hidden profile shows only the name).
 
-**Closed links (Proposed, in use, T22, goes with P22).** `my_links` also returns links that the other person declined or ended in the last 30 days. The person who closed it gets no line. A line disappears when the two have a newer request or link, and when a mentor became the counsellor. A line stays until the person touches "Remove" or the 30 days are over, and the phone remembers which lines were removed (Proposed, in use). A cancelled request is never listed.
+**Closed links (Proposed, in use, T22, goes with P22).** `my_links` also returns links that the other person declined or ended in the last 30 days. The person who closed it gets no line. A line disappears when the two have a newer request or link, also when that newer one is closed by now, and when a mentor became the counsellor. A line stays until the person touches "Remove" or the 30 days are over, and the phone remembers which lines were removed (Proposed, in use). A cancelled request is never listed.
 
 ## Functions the app calls
 
@@ -369,10 +371,12 @@ All changes go through functions, so the side that asked cannot accept its own r
 | `my_links()` | Pending and active links, and closed ones as described under [Linking](#linking), with `closed_at`, the other person's name and `other_temple_or_city`, which is empty for a hidden person unless the caller is their active mentor or counsellor (a waiting request gives no exception, and a devotee does not see it for their own hidden mentor or counsellor) | |
 | `search_people(p_query)` | Search by name; also returns `temple_or_city`, `role` and `mala_streak`, empty for a hidden person unless the caller is their active mentor or counsellor | |
 | `friend_profile(p_person)` | The friend view; a visible profile always has the streak | |
-| `streak_for(p_person)` | Streak for the owner or a helper; empty for anyone else | |
+| `my_devotees()` | One row for each devotee of the caller: `devotee_id`, `today` (the day where the devotee is), `last_card` (last day with anything filled in; a cleared card does not count), `mala_streak` and `days` (rounds and goal of the last 8 days that have rounds; eight, so that seven are there when the caller's day is one behind) | |
+| `cards_of(p_person, p_from, p_to)` | Full cards between two days, at most 31; empty (null) without an active link, an empty list when there is no card | |
+| `streak_for(p_person)` | Streak for the owner or a helper; empty for anyone else. The app no longer calls it | |
 | `delete_my_account()` | Deletes the account and, by cascade, all its table rows, so the photo and temple or city go too | |
 
-`set_mala_goal`, `save_card`, `my_cards` and `new_comments` run with the caller's own rights (`security invoker`), so the row rules still apply to them. `set_mala_goal`, `save_card` and `my_cards` refuse any account but the signed-in one and lock its profile row. Comments, replies and read marks have no function: the app writes and deletes those rows directly, within the row rules.
+`set_mala_goal`, `save_card`, `my_cards`, `cards_of` and `new_comments` run with the caller's own rights (`security invoker`), so the row rules still apply to them. `set_mala_goal`, `save_card` and `my_cards` refuse any account but the signed-in one and lock its profile row. Comments, replies and read marks have no function: the app writes and deletes those rows directly, within the row rules.
 
 ## Offline use and sync (Proposed, T7, in use)
 
@@ -386,7 +390,7 @@ Built, being tested. The app's code is in `src/features/sync/`. Read [Known limi
 - A card that the server refuses is marked and does not stop the others. It is tried again when it is changed, and once when sync starts again, for example when the app is opened anew. A goal that the server can never store is dropped, and the server's goals count.
 - Every request names the account whose cards are open. The server refuses it when somebody else is signed in.
 - If the server ends the session, the cards stay on the phone.
-- Search, requests, other people's cards and comments need internet. Other people's cards are to be held in memory only and never saved on the phone.
+- Search, requests, other people's cards and comments need internet. Other people's cards are held in memory only and never saved on the phone.
 - The app opens offline with the saved session.
 - The app offers no way to delete a card, so sync does not have to carry deletions of cards.
 
@@ -411,6 +415,10 @@ While all goes well, nothing is shown. There are only four notices:
 
 The words of the windows come from [part 6 of the sharing specification](ui/sharing-and-settings.md#6-dangerous-moment-1-signing-out).
 
+Signing out also removes the planned reminders.
+
+**Deleting the account** (Proposed, in use, P16) removes from the phone the account's cards, goals, forms and profile, and its rows in `start_answers`, `closed_notices` and `reminders`, after the server has deleted it. Cards of another account stay.
+
 ### Signing in on a phone that has cards (Proposed, in use, T18 and T19)
 
 Built, being tested.
@@ -424,7 +432,7 @@ Built, being tested.
 
 ### Goals between phones and server
 
-**Proposed, in use.** The server part is in the migration linked in [Appendix A](#appendix-a-the-server-database-script). The phone part is on the branch `claude/phase-4-sync`.
+**Proposed, in use.** The server part is in the migration linked in [Appendix A](#appendix-a-the-server-database-scripts). The phone part is on the branch `claude/phase-4-sync`.
 
 1. `set_mala_goal` accepts a goal with an older start day. It counts up to the day before the next goal starts. The error `newer_goal_exists` is gone.
 2. When a goal for today is chosen, `set_mala_goal` removes goals that start later, because they can only come from a phone whose clock was ahead. A goal for an older day removes nothing. A date more than one day after the server's date is still refused.
@@ -479,17 +487,18 @@ Apps that ask Google only for name, email and profile are exempt from the 100 te
 
 ## Phone settings and reminder
 
-Already set in `app.config.ts`: the link scheme `sadhana`, `allowBackup: false` (also for the secure storage), the `versionCode` formula, no developer list of screens, and six blocked permissions that the app does not use: reading storage, writing storage, drawing over other apps, fingerprint and face unlock (`USE_BIOMETRIC`, `USE_FINGERPRINT`), and reading Wi-Fi details (`ACCESS_WIFI_STATE`), which packages had added. expo-network adds `ACCESS_NETWORK_STATE`, which is kept. The photo picker needs no permission.
+Already set in `app.config.ts`: the link scheme `sadhana`, `allowBackup: false` (also for the secure storage), the `versionCode` formula, no developer list of screens, and blocked permissions that packages had added and the app does not use: reading storage, writing storage, drawing over other apps, fingerprint and face unlock (`USE_BIOMETRIC`, `USE_FINGERPRINT`), reading Wi-Fi details (`ACCESS_WIFI_STATE`), messages from a server (`com.google.android.c2dm.permission.RECEIVE`) and 20 for numbers on the app's icon. expo-network adds `ACCESS_NETWORK_STATE`, and expo-notifications adds `POST_NOTIFICATIONS`, `RECEIVE_BOOT_COMPLETED` and `WAKE_LOCK`; these are kept. The photo picker needs no permission.
 
 - (T9, in use for this part) Android Auto Backup is off with `android.allowBackup: false`. It is on by default and would copy the app's database to the person's Google account ([Auto Backup](https://developer.android.com/identity/data/autobackup)).
 - (Decided, D2) The app offers the reminder on Today on the day after the start, not during the start.
-- (T12, planned) Reminder: a daily repeating notification cannot know whether the card is empty. So schedule single reminders for the next 7 days and cancel today's when the card is saved. They are not exact to the minute, because exact alarms need an extra permission that new Android versions deny by default. Android 13 and later asks the person to allow notifications. If the app is not opened for 7 days, reminders stop ([notifications](https://docs.expo.dev/versions/latest/sdk/notifications/)).
+- (Proposed, in use, T12) Reminder: a daily repeating notification cannot know whether the card is empty. So there is one notification for each of the next 7 days with an empty card, planned again after every change of a card and every opening. It names the sadhana day and opens it. It is not exact: Android may delay it by up to an hour (seen on Android 15). Android 13 and later asks the person to allow notifications. If the app is not opened for 7 days, reminders stop. Signing out and deleting the account remove what is planned ([notifications](https://docs.expo.dev/versions/latest/sdk/notifications/)).
+- (Proposed, in use, P5) The reminder is offered on Today from the day after the account was first opened on this phone. The offer of a guide comes after it.
 
 ## Keys and secrets
 
 The **publishable key** (`sb_publishable_...`) may ship inside the app. The **secret key** (`sb_secret_...`) skips every row rule and must never be in the app or the repository ([API keys](https://supabase.com/docs/guides/getting-started/api-keys)). Variables starting with `EXPO_PUBLIC_` can be read in the built app, so they are not secrets ([Expo](https://docs.expo.dev/guides/environment-variables/)).
 
-`.env.example` (a sample settings file with names and no real values) holds these names only. The app reads the two Supabase values when it is built. It does not read the update address yet.
+`.env.example` (a sample settings file with names and no real values) holds these names only. The app reads all three when it is built. The update address must start with `https`, and without it the app never speaks of versions.
 
 | Name | Meaning |
 |------|---------|
@@ -506,7 +515,7 @@ The **publishable key** (`sb_publishable_...`) may ship inside the app. The **se
 
 **Built so far:** `.github/workflows/check.yml` runs on every push, in three jobs. `code` does the type check, the code style check, the unit tests, the day rule again in two time zones with clock changes, and an Expo package check. `database` starts a temporary Supabase and runs the database tests; it needs no secret and never touches a real project. Its new last step runs `dev/test-two-at-once.mjs` with two connections. This step passed on both branches. `android` does a full Android build and keeps the APK for 7 days as an artifact (a file a build run keeps). That APK is signed with the public testing key: it is for testing only and can never update a real release. It is built without the Supabase values, so it has no sign-in. In a public repository anyone signed in to GitHub can download it.
 
-**Not built:** the release workflow below. No signing key exists and there is no release.
+**Not built:** the release workflow below. No signing key exists and there is no release. The workflow must set `EXPO_PUBLIC_UPDATE_URL`: a first version built without it could never tell anyone about an update.
 
 ```
   tag v1.2.3
@@ -551,13 +560,13 @@ The app reads `latest.json`, a small file attached to each release, through `htt
 | `versionCode` | Compared with `nativeBuildVersion` from expo-application |
 | `versionName` | Shown to the person |
 | `notes` | What changed |
-| `apkUrl` | Download link |
-| `sha256` | Fingerprint of the APK file, for checking a download. With the browser link the app does not check it |
+| `apkUrl` | Download link, `https` only |
+| `sha256` | Fingerprint of the APK file, for checking a download. The app does not read it |
 | `minVersionCode` | Lets a future breaking change say "please update to continue". The very first released version must already read it |
 
-The check runs when the app opens. A failed check shows nothing by itself; only the version row in Settings says "Could not check for a new version" (Proposed, to be used).
+(Proposed, in use, T10) The app asks when it is opened, and after an answer not again on that day while it keeps running. A failed check shows nothing by itself; only the version row in Settings says "Could not check for a new version".
 
-Only when `minVersionCode` is higher than the installed version does the page "Please update to continue" show. The card can still be filled in, while sending, fetching and People stop (Proposed, to be used; [part 4 of the sharing specification](ui/sharing-and-settings.md#4-update-notice-phase-8)).
+The page "Please update to continue" shows only when `minVersionCode` and `versionCode` are both higher than the installed version, so a mistake in the file cannot lock out the newest version. While it applies, sending and fetching are paused. "Fill in my card first" holds until the app is started again. Which pages show it: [part 4 of the sharing specification](ui/sharing-and-settings.md#4-update-notice-phase-8).
 
 | | Open the download link in the browser | Install from inside the app |
 |---|---------------------------------------|-----------------------------|
@@ -565,7 +574,7 @@ Only when `minVersionCode` is higher than the installed version does the page "P
 | Code | Little | Download, file sharing and an install request |
 | Person | Taps the download; Android asks to allow installs from the browser | Android still asks |
 
-**Recommendation (Proposed, T10): the browser link** for the first version.
+**Recommendation (Proposed, in use, T10): the browser link** for the first version.
 
 ## Backups (Proposed, T13)
 
@@ -592,14 +601,14 @@ Free Supabase projects have no automatic backups. Daily backups are only on Pro 
 
 ### What was tested
 
-On 2026-12-30, on a copy of commit `646e19d`:
+On 2026-12-30, on a copy of commit `3cfbebe`:
 
-- The type check and the code style check pass.
-- **290 app tests** in 16 suites pass. The tests of the People part run several phones, and the stand-in plays five people. The sync tests among them run the app's real SQL against the server's SQL through `dev/stand-in-api.mjs` and `dev/stand-in-worker.mjs`.
-- **420 database checks** in 9 pgTAP files pass in PGlite (`npm run test:db`). The same command plays the four stories of `dev/test-two-at-once.mjs` one after the other, which tries the test itself, not the locks.
-- `two-phones-test.ts` plays random stories with two phones, which also sign out and come back (`FIRST` and `STORIES` choose which). 1,200 extra stories passed on commit `d7cb630`; they were not run on `646e19d`.
+- **360 app tests** in 25 suites pass. The tests of the parts about other people run several phones. The sync tests among them run the app's real SQL against the server's SQL through `dev/stand-in-api.mjs` and `dev/stand-in-worker.mjs`.
+- **460 database checks** in 10 pgTAP files pass in PGlite (`npm run test:db`). The same command plays the four stories of `dev/test-two-at-once.mjs` one after the other, which tries the test itself, not the locks.
+- The case of the paused phone passes.
+- `two-phones-test.ts` plays random stories with two phones, which also sign out and come back (`FIRST` and `STORIES` choose which). 1,200 extra stories passed on commit `d7cb630`; they were not run on `3cfbebe`.
 
-Commits `fa231ab` and `25ddd04` both passed GitHub's check in all three jobs, with 420 database checks on the real, temporary Supabase, and with 220 and 268 app tests. GitHub's check has also passed on `646e19d`, in all three jobs. The last database step let two connections act at the same moment, 100 rounds for each of four cases, all right:
+Commits `fa231ab` and `25ddd04` both passed GitHub's check in all three jobs, with 420 database checks on the real, temporary Supabase, and with 220 and 268 app tests. GitHub's check has also passed on `646e19d`, and on `b531d7c` and `be7a75b` with 460 database checks and 325 and 332 app tests, in all three jobs. It has also passed on `3cfbebe` in all three jobs, the type check and the code style check included, with 360 app tests and 460 database checks, and the four cases with two connections were right in 100 of 100 rounds. Neither GitHub's check nor the tests on a copy have run on `f6294a6`. The last database step let two connections act at the same moment, 100 rounds for each of four cases, all right:
 
 - Two counsellors become active for one devotee: always exactly one.
 - A request is accepted while the helper changes the role: never a link that the role does not allow.
@@ -610,9 +619,9 @@ Then the test takes the locks away and must find mistakes in the first three cas
 
 On commit `331ab26`, 260 separate checks passed on Postgres 17.5 and 19.0.
 
-The server part of the goal rule was checked on Postgres 17.5 and 19.0. A model of three phones (wrong clocks, cut connections, lost answers) ran the rule in 18,600 random runs without a difference. One rare case, found by hand, still left two different goals: a phone that is paused for more than five minutes in the middle of its sync. Rule 7 under [Goals between phones and server](#goals-between-phones-and-server) is there for it. The case was reproduced on commit `35f9439` and is solved on `d7cb630`. It passes on `25ddd04` and `646e19d` too.
+The server part of the goal rule was checked on Postgres 17.5 and 19.0. A model of three phones (wrong clocks, cut connections, lost answers) ran the rule in 18,600 random runs without a difference. One rare case, found by hand, still left two different goals: a phone that is paused for more than five minutes in the middle of its sync. Rule 7 under [Goals between phones and server](#goals-between-phones-and-server) is there for it. The case was reproduced on commit `35f9439` and is solved on `d7cb630`. It passes on `25ddd04` and `3cfbebe` too.
 
-The file `supabase/tests/070_streak.sql` is made from `shared/streak-cases.json` by a script and is not kept in Git. **Not tested:** two people sending each other a request, and two phones saving the same card, at the same moment; a hosted project; and Google's own sign-in page. Screen checks by hand used an Android 15 virtual phone.
+The file `supabase/tests/070_streak.sql` is made from `shared/streak-cases.json` by a script and is not kept in Git. **Not tested:** two people sending each other a request, and two phones saving the same card, at the same moment; a hosted project; Google's own sign-in page; any real phone; installing a real update from GitHub Releases; and the reminder on a real phone. Screen checks by hand used an Android 15 virtual phone, where the reminder was seen.
 
 ### Plan (Proposed, T14)
 
@@ -640,7 +649,7 @@ Sync and sign-in:
 The new screens:
 
 - **f. Photo:** solved, see T20.
-- **g. Replies and "New" comments:** solved on the server, see T21.
+- **g. Replies and "New" comments:** solved, see T21.
 - **h. Ended and declined links:** solved, see T22. After an account is deleted there is still no line about its links, and a devotee's own request that is cancelled because another counsellor was accepted disappears without a line. An offer from somebody else goes on waiting, and cannot be accepted while there is a counsellor.
 - **i. Streak in search results:** solved, see T23.
 - **j. Two hidden people with the same name** cannot be told apart, also when one of them sends a request. This follows from D1.
@@ -651,12 +660,13 @@ Other limits:
 - Another app on the same phone can end a sign-in that is under way, by opening a false return address. Nothing leaks, and the next try works.
 - `search_people` has no rate limit, so a signed-in person can collect many names.
 - A comment carries only IDs (`helper_id` and `author_id`), no names. The app takes the name from `my_links`, or after the link ended from `friend_profile`, which always gives the name.
-- For P23 ("longest time without a card") no function gives the last card day of all devotees. The chosen solution (Proposed, to be used) is in [Phase 6 of the build plan](planning/android-mvp.md#phase-6-my-devotees-and-comments).
+- P23 ("longest time without a card"): solved, `my_devotees()` gives the last card day of all devotees.
 - A reading or hearing entry needs `minutes`. The app therefore refuses a book or note without a time (P21, in use).
 
 ## Not verified
 
-- The app on a real phone. Checks so far used a virtual phone.
+- The app on a real phone, and sharing between two real phones. Checks so far used a virtual phone.
+- Installing a real update from GitHub Releases, and the reminder on a real phone.
 - The server database on a hosted Supabase project. It was tested on a temporary one.
 - Two people sending each other a request, and two phones saving the same card, at the same moment.
 - Sign-in with Google's own page.
@@ -679,9 +689,9 @@ Product items P1 to P23 and open questions Q1 to Q9 are in the [overview](overvi
 | T7 | Offline save, sync order and "later whole card wins". **In use** |
 | T8 | The app keeps `time_zone` in step with the phone. **In use** |
 | T9 | Android Auto Backup off; signed-out callers have no rights; email never shown. **In use:** the backup setting, and the rights in the server database |
-| T10 | Tag-based release, `versionCode` formula, `latest.json`, browser download for updates, signing key storage. **In use:** only the `versionCode` formula |
+| T10 | Tag-based release, `versionCode` formula, `latest.json`, browser download for updates, signing key storage. **In use:** the `versionCode` formula and the update notice; not the release workflow or the signing key |
 | T11 | Separate Supabase projects for development and real users |
-| T12 | Seven single reminders scheduled ahead |
+| T12 | Seven single reminders scheduled ahead. **In use** |
 | T13 | Nightly encrypted backup in a separate private repository, 30 days |
 | T14 | Three levels of privacy testing. **In use:** unit tests and pgTAP database tests |
 | T15 | Folder structure. **In use** for the parts that exist |
@@ -690,15 +700,17 @@ Product items P1 to P23 and open questions Q1 to Q9 are in the [overview](overvi
 | T18 | `create_profile` also takes the goals the phone already has and stores them with the profile, or nothing at all. **In use** |
 | T19 | Each account has its own cards on a phone; cards from before sign-in go to the first account that gets in; an existing account keeps its server goals; unsent things stay over a sign-out. **In use**; the owner decides about signing out |
 | T20 | Photo kept in the database (`profile_photos`), a small JPEG of at most 100 KB, read only through a function. **In use** |
-| T21 | One conversation per day and mentor or counsellor; the owner can reply, not start, and that mentor or counsellor reads the reply; read marks are private. **To be used**; on the server |
+| T21 | One conversation per day and mentor or counsellor; the owner can reply, not start, and that mentor or counsellor reads the reply; read marks are private. **In use** |
 | T22 | `my_links` also returns links the other person declined or ended in the last 30 days. **In use** |
 | T23 | Search results show the streak, with the same rule as the temple or city line. **In use** |
 | T24 | A request to a hidden person always just waits, and refusals about the other person's role and counsellor place are given only for a person the caller may see. **In use** |
 
 The data model and functions as a whole are Proposed too. Open technical points are Q2 (names, account, region), Q8 (who holds accounts and keys) and the items under [Known limits](#known-limits) that have no chosen solution.
 
-## Appendix A: the server database script
+## Appendix A: the server database scripts
 
-The server database is one migration: [`20261229120000_first_version.sql`](https://github.com/dev-arctik/sadhana-tracker/blob/28acc55/supabase/migrations/20261229120000_first_version.sql). It holds all tables, row rules, functions and grants, and its tests are in `supabase/tests/`.
+The server database is two migrations: [`20261229120000_first_version.sql`](https://github.com/dev-arctik/sadhana-tracker/blob/b531d7c/supabase/migrations/20261229120000_first_version.sql) and [`20261230120000_devotees_and_comments.sql`](https://github.com/dev-arctik/sadhana-tracker/blob/b531d7c/supabase/migrations/20261230120000_devotees_and_comments.sql).
+The first holds the tables, row rules, functions and grants. The second adds the two functions for devotees, lets the app choose a comment's `id` and corrects which closed links are shown.
+Their tests are in `supabase/tests/`.
 
-It has not run on a hosted project. Before it does, it may still change. After that, every change is a new file.
+They have not run on a hosted project. Before they do, they may still change. After that, every change is a new file.

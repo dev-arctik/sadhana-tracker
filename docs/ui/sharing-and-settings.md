@@ -5,9 +5,9 @@ It is linked from the build plan (docs/planning/android-mvp.md).
 
 # Sharing, reminder, updates and Settings
 
-**Last modified:** 2026-12-30
+**Last modified:** 2026-12-31
 
-Sources: the approved design page (not in this repository), these documents, and the server script and app code at commit `003f6b9`. The words of parts 6 and 12 follow commit `25ddd04`.
+Sources: the approved design page (not in this repository), these documents, and the server script and app code at commit `003f6b9`. Parts 1 to 7 are built at commit `f6294a6`.
 
 "Board X" is a screen on the approved design page. "Rule" is in the docs or the server. **Proposed** is a suggestion of the UI/UX review. None of these marks means Decided. Many rules are themselves still Proposed in the [overview](../overview.md) and the [technical overview](../tech-overview.md). The messages for "no internet" and "server does not answer" are those of part 2 in [people-screens.md](people-screens.md), and they stand above the button here too.
 
@@ -18,8 +18,8 @@ Opens from Settings. Words from board NewSharing:
 | Part | Words |
 |---|---|
 | Switch | "Show my profile" / "When this is off, other people see only your name." |
-| Sentence, profile on, nothing ticked | "Anyone with an account can see your mala streak, and nothing else." |
-| Sentence, with ticks | "Anyone with an account can see your mala streak, and your reading and seva with what you did of the last 7 days." |
+| Sentence, profile on, nothing ticked | "Anyone with an account can see your name, photo, temple or city, role and mala streak." (Proposed, in use) |
+| Sentence, with ticks | The same sentence, then a second one: "They also see your reading and seva with what you did of the last 7 days." The old sentence said "and nothing else", but the name, photo, temple or city and role are visible too (Proposed, in use) |
 | Sentence, profile off | "Other people see only your name." |
 | Always | "Your mentors and counsellor always see everything, old days too." |
 | Row with a lock, cannot be touched | "Mala streak" / "Always shown while your profile is on" |
@@ -53,7 +53,7 @@ A person with a waiting request counts as a stranger. "Last 7 days" means today 
 
 ## 2. A friend's page (Phase 7)
 
-**Search needs nothing new.** The search of Phase 5 ([people-screens.md](people-screens.md), 1.4) is already the full one: streak, role, temple or city, hidden people. Phase 7 only adds the section below to a person's page.
+**Search needs nothing new.** The search of Phase 5 ([people-screens.md](people-screens.md), 1.4) is already the full one: streak, role, temple or city, hidden people. Phase 7 only adds the section below to a person's page. The page of your own mentor or counsellor shows "Also shared" too (Proposed, in use).
 
 **"Also shared"** / "Last 7 days only" stands under the streak box (board NewAsk). One row for each ticked item, with its symbol and an arrow:
 
@@ -62,7 +62,7 @@ A person with a waiting request counts as a stranger. "Last 7 days" means today 
 | Rounds | "112 rounds" |
 | Reading | "4 h 40 min" |
 | Lecture hearing | "2 h 15 min" |
-| Seva | "4 tasks" (one: "1 task"), the number of tasks in the last 7 days. The page behind the row lists the tasks by day (Proposed) |
+| Seva | "4 tasks" (one: "1 task"), the number of tasks in the last 7 days. The page behind the row lists the tasks by day. "None" when only "No seva" was said (Proposed, in use) |
 | Wake and sleep | the newest day: "Up at 4:10 am, slept 9:45 pm" |
 | Phone waste | "1 h 20 min" |
 | Ticked, but never filled in these days | "Not filled in", without an arrow |
@@ -71,13 +71,15 @@ A row opens a page with the title "Reading" and the name below it. It lists the 
 
 - The board shows "40 min a day". The total is used instead, because an average does not say whether empty days count (Proposed).
 - The page behind the row is new. The checkbox promises "with the book" and "with notes and link", but the board has no place for them (Proposed).
+- When the page behind a row could not be fetched again without internet, it says "No internet. These days may be old."; when the server does not answer, the usual message (Proposed, in use).
+- When the part is unknown or no longer shared, the page says "There is nothing to see here now." (Proposed, in use)
 - Rounds never show gold or "Goal met": the server does not tell a stranger the goal.
 - Nothing ticked: no section. Something ticked but no card in 7 days: "Nothing in the last 7 days." The server then does not say which items are ticked.
 - Changed while the page is open: the next loading shows the new state, without a message.
 
 ## 3. Evening reminder (Phase 8)
 
-The offer on Today is decided. The reminder itself is still Proposed (P5, P15).
+The offer on Today is decided. The reminder itself is still Proposed (in use, P5 and P15).
 
 ### The offer
 
@@ -110,7 +112,7 @@ After a "no" the app never asks again by itself.
 - "Empty" means that nothing at all is filled in for that day. One round is enough to stop the reminder (Proposed).
 - The name of the day is the **sadhana day**. A reminder at 1:00 am on Wednesday says "Your card for Tuesday", because the day changes at 2 am.
 - Touching the reminder opens the day it names, also when it is touched the next morning (Proposed).
-- Below the time (Proposed): "It can come a little later than this time." Without the permission for exact alarms Android may delay it (T12).
+- Below the time (Proposed, in use): "It can come up to one hour later." Android plans it in a window of one hour, because the app has no permission for exact alarms (T12).
 - Signing out and deleting the account remove all planned reminders.
 - Known limits, no words needed: a card filled on another phone does not stop the reminder until this phone has fetched it. After 7 days without opening the app the reminders stop (T12).
 
@@ -129,11 +131,11 @@ Window on Today when the app opens (board Update): "Version 1.1 is ready", then 
 
 ### A version that must be installed
 
-When `minVersionCode` is higher than the installed version, a full page shows in place of the tabs (Proposed, no board):
+When `minVersionCode` and `versionCode` are both higher than the installed version, a full page shows in place of the tabs (Proposed, in use, no board):
 
 "Please update to continue" / "This version can no longer send or fetch cards. Your cards on this phone are safe." / "Your browser downloads the file. Open it there and touch Install. Android will ask you to confirm." Buttons "Get update" (filled) and "Fill in my card first".
 
-"Fill in my card first" opens Today. The card works and stays on the phone, but nothing is sent or fetched. People, Devotees and "What others see" show this page. It comes again at the next opening. The reason: a person without internet or with little data must still be able to write down the day.
+"Fill in my card first" opens Today. The card works and stays on the phone, but nothing is sent or fetched. People, Devotees, "What others see", search, "My role" and "My profile" show this page. It comes again when the app is started again. The reason: a person without internet or with little data must still be able to write down the day.
 
 ### No internet
 
@@ -147,7 +149,7 @@ Order from board NewSignOut, with the group "My account" that is already in the 
 |---|---|---|---|---|
 | My sadhana | Daily mala goal | "16 rounds" | built | no |
 | | Evening reminder | "9:00 pm, only if the card is empty" or "Off" | part 3 | no |
-| Sharing | What others see | "Only your name", "Mala streak", "Mala streak and reading", from three items on "Mala streak and 3 more" | part 1 | yes |
+| Sharing | What others see | "Only your name", "Profile and mala streak", "Profile, mala streak and reading", from three ticked parts on "Profile, mala streak and 3 more" | part 1 | yes |
 | | Change my counsellor (only with a counsellor) | "Keshava Das stays until the new one accepts"; while a request waits "You asked Govinda Das" | People 1.4 | yes |
 | My account | the person's name | "Devotee, Pune" | My profile | yes |
 | | My role | "Devotee" | People 1.11 | yes |
@@ -159,14 +161,15 @@ The build number of today's row helps only testers. Leave it out of the version 
 
 ### My profile (Phase 8, Proposed, made from board NewSameName)
 
-Title "My profile". Photo with "Add a photo", or "Change photo" and "Remove photo". Fields "Name" and "Temple or city (optional)" with the same hints, limits and messages as in the start. Below: "Anyone with an account can see your photo and this line. If you hide your profile, they see only your name." Button "Save profile".
+Title "My profile". Photo with "Add a photo", or "Change photo" and "Remove photo". Fields "Name" and "Temple or city (optional)" with the same hints, limits and messages as in the start. Below, the same sentence as at the start: "Anyone with an account can see your photo and your temple or city. If you hide your profile, they see only your name." While the profile is hidden: "Your profile is hidden. Only your mentors and counsellor see your photo and your temple or city." (Proposed, in use) Button "Save profile".
 
 - Leaving with changes: the window "Leave without saving?" that is built.
+- On every page with a Save button that waits for the server, Back does nothing until the answer comes. After 10 seconds without an answer, Back asks "Leave without saving?", because the calls to the server have no time limit (Proposed, in use).
 - The photo goes to the server separately. If only one part works: "Your name is saved, but your photo is not. Please try again." or the other way round.
 
 ## 6. Dangerous moment 1: signing out
 
-Signing out removes the **sent** cards from the phone once sync exists (T19). Before the window opens, the app tries to send what is waiting.
+Signing out removes the **sent** cards from the phone (T19). Before the window opens, the app tries to send what is waiting.
 
 **Two ways are written here.** Build "Unsent cards stay". It cannot lose anything. "Unsent cards are lost" is the approved board and is kept as the alternative. The first one is built and in use, and the owner decides.
 
@@ -185,8 +188,6 @@ The app sends first and asks second, so most people only ever see window A. The 
 **Window A, for both ways** (Proposed, because today's text becomes wrong with sync):
 
 "Sign out?" / "All your cards are saved in your account. If you sign out now, they are removed from this phone." / "To open them again, sign in with the same Google account." Buttons "Stay signed in", "Sign out".
-
-The app at `25ddd04` still says "They are removed from this phone."; the change is asked for.
 
 ### Build this: unsent cards stay (Proposed)
 
@@ -253,7 +254,7 @@ As soon as signing out removes cards, the text in the app from before sync is wr
 
 ## 7. Dangerous moment 2: deleting the account
 
-Page "Delete my account" (board NewDelete): "This removes, for ever:" with four points, the box about safety copies, the tick "I know this cannot be undone", then "Delete my account" (red, works only after the tick) and "Keep my account".
+Page "Delete my account" (board NewDelete): "This removes, for ever:" with four points, the box about safety copies, the tick "I know this cannot be undone", then "Delete my account" (an outlined red button that works only after the tick) and "Keep my account", the filled one (Proposed, in use).
 
 | Point | Words |
 |---|---|
@@ -305,9 +306,9 @@ Counted on the design, from Today, without typing. Not measured on a phone.
 | E5 | No board for: must update, "no" to notifications, editing the profile | Parts 3, 4, 5 |
 | E6 | The sign-out text from before sync, "Your cards stay on this phone", became wrong with sync | Window A |
 
-## 10. Chosen for building (Proposed, to be used)
+## 10. Chosen for building (Proposed, in use)
 
-1. A version that must be installed: the card can still be filled in. Sending, fetching and People stop.
+1. A version that must be installed: the card can still be filled in. Sending, fetching and the pages listed in part 4 stop.
 2. Signing out with unsent cards: **open, the owner decides.** "Unsent cards stay" is built and in use.
 3. Safety copies come in Phase 9, and no real user gets the app before that. The words stay.
 
@@ -324,7 +325,7 @@ Everything marked Proposed still waits for the owner.
 
 ## 12. When another phone changed the same thing (Proposed)
 
-When: the person touches Save in a form, and the same thing was changed on another phone after they began.
+When: the person touches Save in a form, and the same thing was changed on another phone after they began. "My role" uses this window too.
 
 Window: "Which one do you want to keep?" / "This was also changed on another phone after you began. Only one of the two can stay." Buttons "Keep the other", "Keep mine".
 

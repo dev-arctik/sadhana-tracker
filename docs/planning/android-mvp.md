@@ -7,12 +7,12 @@ Product rules and the P and Q lists are in docs/overview.md; technical detail an
 
 **Type:** Implementation Guide
 **Created:** 2026-12-29
-**Last modified:** 2026-12-30
-**Status:** In progress. Phases 2 and 3 are built. Phases 1 (sign-in), 4 (sync) and 5 (links) are built and being tested. Phase 0 is partly done, and Phase 6 is being built on `claude/phase-6-devotees`. Phases 7 to 9 have not begun. Checked against commit `646e19d`.
+**Last modified:** 2026-12-31
+**Status:** In progress. Phases 2 and 3 are built. Phases 1 (sign-in) and 4 to 8 are built and being tested. Phase 0 is partly done, and Phase 9 has not begun. Checked against commit `f6294a6`.
 
 ## Goal
 
-A first version that a small group can use on real phones: record daily sadhana offline, keep a mala streak, share with mentors and a counsellor, and receive updates from GitHub Releases. See the [overview](../overview.md) and the [technical overview](../tech-overview.md). The code of Phase 1 and the server database are on GitHub on the branch `claude/phase-1-sign-in` (commit `fa231ab`). Sync is on the branch `claude/phase-4-sync` (commit `25ddd04`). Links are on the branch `claude/phase-5-links` (commit `646e19d`), which is on GitHub.
+A first version that a small group can use on real phones: record daily sadhana offline, keep a mala streak, share with mentors and a counsellor, and receive updates from GitHub Releases. See the [overview](../overview.md) and the [technical overview](../tech-overview.md). The code of Phase 1 and the server database are on GitHub on the branch `claude/phase-1-sign-in` (commit `fa231ab`). Sync is on the branch `claude/phase-4-sync` (commit `25ddd04`). Links are on `claude/phase-5-links` (commit `646e19d`), devotees and comments on `claude/phase-6-devotees` (`b531d7c`), and sharing on `claude/phase-7-sharing` (`be7a75b`), all on GitHub. Phase 8 is on `claude/phase-8-settings`, on GitHub at `3cfbebe`; its newest commit `f6294a6` is not there yet.
 
 The phases are a **Proposed** plan. Each phase ends with a check on an Android phone. The checks recorded so far used a virtual phone (a phone simulated on a computer, Android 15), not a real one. There are no calendar estimates.
 
@@ -41,11 +41,11 @@ Each phase needs these answers first. "Confirm" means a yes or no on a proposal;
 | 4 | T7 (sync and conflict rule), T8 (time zone), T19 (cards on a phone and accounts) | |
 | 5 | P3 (counsellor swap), P4 (removing links), P13 (changing the role), P22 and T22 (line when a request is declined or a link ends), T23 (streak in search), T24 (requests to hidden people) | Q5 (ask again, block; there is a suggested answer) |
 | 6 | P5 (comments and replies), P14 (who may delete), T21 (conversations), P23 (order of "My devotees") | |
-| 7 | P2, P8, P9 | Q9 (no streak checkbox; to be used). Q3 is answered |
+| 7 | P2, P8, P9 | Q9 (no streak checkbox; in use). Q3 is answered |
 | 8 | P5 and P15 (reminder, no push), T12 | |
 | 9 | T13 (backups), T16 (developer verification) | Q8 (who pays) |
 
-**Phases 1 to 4 are already built with proposed answers:** P18, T2, T3, T18, T19 and T20 (Phase 1), P17, P19, P20, P21, Q1, Q6 and the details of P10 and P11 (Phase 2), the week and month views of P5, P12 and T4 (Phase 3), and T7 and T8 (Phase 4). They still need the owner's yes before real people record real data. The minutes part of Q6 was answered on 2026-12-30: seva has no minutes.
+**Phases 1 to 8 are already built with proposed answers:** P18, T2, T3, T18, T19 and T20 (Phase 1), P17, P19, P20, P21, Q1, Q6 and the details of P10 and P11 (Phase 2), the week and month views of P5, P12 and T4 (Phase 3), T7 and T8 (Phase 4), P3, P4, P13, P22 and T22 to T24 (Phase 5), the comments of P5, P14, T21 and P23 (Phase 6), P2, P8, P9 and Q9 (Phase 7), and the reminder of P5, P15, P16, T12 and the update notice of T10 (Phase 8). They still need the owner's yes before real people record real data. The minutes part of Q6 was answered on 2026-12-30: seva has no minutes.
 
 P6, P7, P10, P11 and P14 are decided (2026-12-29). The small details still Proposed can be settled during their phase and do not block it: Phase 2, P10 (own time zone; date shown and changeable) and P11 (noon rule); Phase 3, P6 (no time limit on missed days); Phase 6, P14 (who may delete a comment; the writer losing access when the link ends).
 
@@ -53,9 +53,9 @@ P6, P7, P10, P11 and P14 are decided (2026-12-29). The small details still Propo
 
 ### Phase 0: Shell app and release path
 
-- **Status:** Partly done. Done: the app shell, `.env.example`, an automatic check and Android build on every push, and React Native Paper checked on Expo SDK 58. Not done: the signing key and its backups, the release workflow, and installing from Releases and updating over it.
+- **Status:** Partly done. Done: the app shell, `.env.example`, an automatic check and Android build on every push, and React Native Paper checked on Expo SDK 58. Not done: the signing key and its backups, the release workflow, and installing from Releases and updating over it. The release workflow must set `EXPO_PUBLIC_UPDATE_URL`, or the first version could never tell anyone about an update.
 - **Goal:** prove that an app can be built, downloaded and updated before writing features.
-- **Build:** an empty Material 3 app with tabs; `.env.example`; a GitHub Actions workflow that builds and signs an APK; the signing key and its backups.
+- **Build:** an empty Material 3 app with tabs; `.env.example`; a GitHub Actions workflow that builds and signs an APK; the signing key and its backups; the update address (`EXPO_PUBLIC_UPDATE_URL`) set in the release build.
 - **Done when:** on a phone, the APK is downloaded from Releases and installed, then a second version is published and installed over it.
 - **Automatic tests:** type check and lint (code style check); the certificate fingerprint check in the release workflow.
 - **Depends on:** nothing.
@@ -73,7 +73,7 @@ P6, P7, P10, P11 and P14 are decided (2026-12-29). The small details still Propo
   - A phone whose date was once wrong can finish the start, because goals dated in the future or before 2000 are left out or moved. If the date is ahead now, the app can say so.
   - An unknown address goes back to the screen that was open, so typed text is not lost. When the app was closed, the first open screen appears: Today, the start or the sign-in.
   - Without the two Supabase settings it works on the phone alone, without sign-in.
-- **Not part of it:** changing name, photo, role or temple or city later, "What others see", and a delete account button. Sending cards is Phase 4.
+- **Not part of it:** changing name, photo, role or temple or city later, "What others see", and a delete account button (these came in Phases 5 to 8). Sending cards is Phase 4.
 - **Done when:** on a phone, a new person signs in with Google, goes through the three steps, lands on the first card, closes the app, and is still signed in. On a phone that already had cards before sign-in existed, the account still has them, each with the goal it had. A second account on that phone sees none of them. Not yet shown with Google and a hosted project.
 - **Automatic tests:** unit tests for the sign-in, the start and the separate sets of cards; pgTAP (database test) files for the server database, `delete_my_account` included. They pass on the temporary Supabase that GitHub starts, not yet on a hosted project.
 - **Depends on:** Phases 0 and 2.
@@ -111,7 +111,7 @@ P6, P7, P10, P11 and P14 are decided (2026-12-29). The small details still Propo
 
 - **Status:** Built, being tested.
 - **Goal:** connect devotees with mentors and a counsellor.
-- **Built:** the complete search, with name, streak (T23), role, temple or city and hidden people (`search_people`; Proposed, in use); for a mentor or counsellor a fifth tab, Devotees, in a simple form: the list shows who they guide, and the streak and ending the link are on the devotee's page, using `my_links`, `photos_of` and `streak_for` (Proposed, in use); an offer on Today to find a guide, which can be closed with "Not now" (Decided, D2); a profile with a large photo and the temple or city line (Decided, D1); request, accept, decline, cancel, end; change counsellor; the page "My role", to change the role later ([People screens](../ui/people-screens.md), part 1.11); one quiet line in People when a request is declined or a link ends (P22 and T22, in use, not confirmed). A line stays until "Remove" or for 30 days, and the phone remembers which lines were removed (Proposed, in use). A request to a hidden person always just waits, so it tells nothing about them (Proposed, T24, in use). The screens are in [People screens](../ui/people-screens.md). See [Known limits](../tech-overview.md#known-limits), items h and j.
+- **Built:** the complete search, with name, streak (T23), role, temple or city and hidden people (`search_people`; Proposed, in use); for a mentor or counsellor a fifth tab, Devotees, at first in a simple form (completed in Phase 6), using `my_links` and `photos_of` (Proposed, in use); an offer on Today to find a guide, which can be closed with "Not now" (Decided, D2); a profile with a large photo and the temple or city line (Decided, D1); request, accept, decline, cancel, end; change counsellor; the page "My role", to change the role later ([People screens](../ui/people-screens.md), part 1.11); one quiet line in People when a request is declined or a link ends (P22 and T22, in use, not confirmed). A line stays until "Remove" or for 30 days, and the phone remembers which lines were removed (Proposed, in use). A request to a hidden person always just waits, so it tells nothing about them (Proposed, T24, in use). The screens are in [People screens](../ui/people-screens.md). See [Known limits](../tech-overview.md#known-limits), items h and j.
 - **Still open:** there is no hosted Supabase project, and it has not been tried on two real phones.
 - **Done when:** on two phones, each side can send a request and the other accepts; a second counsellor is refused; a counsellor swap works in one step. Not yet shown on phones with a hosted project.
 - **Automatic tests:** `request_link`, `answer_link`, `end_link`, `my_links` including closed links and the 30 days, role rules, `change_role`, hidden person in `search_people` and `photos_of`, and two requests at the same moment. App tests also run several phones with the real app code against the real SQL.
@@ -119,28 +119,31 @@ P6, P7, P10, P11 and P14 are decided (2026-12-29). The small details still Propo
 
 ### Phase 6: My devotees and comments
 
-- **Status:** Being built on `claude/phase-6-devotees`.
+- **Status:** Built, being tested.
 - **Goal:** a mentor or counsellor can review a devotee.
-- **Build:** complete the tab Devotees: the list in one fixed order: new comments first, then the longest time without a card, then the name (P23, suggested, not confirmed); the week of a devotee with its day boxes; "Last card"; comments and the devotee's replies, with a mark on new ones (Proposed, to be used, T21, using `new_comments`). A new migration file adds one function for the whole devotee list (person, last card day, streak). The same file gives the app the right to set a comment's own `id`, so that a comment sent twice after a lost connection appears once. Today the insert right on comments leaves out `id`. (Proposed, to be used) The screens are in [People screens](../ui/people-screens.md). Seva without minutes, in the app and on the server (Decided, 2026-12-30).
-- **Done when:** on two phones, the mentor sees the devotee's days including older ones, cannot change them, and writes a comment. The devotee sees it marked as new and replies, and the mentor sees the reply. After the link ends, the mentor sees nothing and the devotee cannot reply.
-- **Automatic tests:** helper read access; mentor cannot edit; comments and replies are hidden from another mentor; the owner cannot start a conversation; deleting; read marks.
+- **Built (Proposed, in use, T21):** the complete tab Devotees: the list in one fixed order (new comments first, then the longest time without a card, then the name; P23); a devotee's seven days with the table, the chosen day and "Last card"; comments and the devotee's replies, with a mark on new ones. A second migration adds the two functions for devotees and lets the app set a comment's `id`, so a comment sent twice after a lost connection appears once. Seva without minutes, in the app and on the server (Decided, 2026-12-30). The screens are in [People screens](../ui/people-screens.md).
+- **Still open:** there is no hosted Supabase project, and it has not been tried on two real phones.
+- **Done when:** on two phones, the mentor sees the devotee's days including older ones, cannot change them, and writes a comment. The devotee sees it marked as new and replies, and the mentor sees the reply. After the link ends, the mentor sees nothing and the devotee cannot reply. Not yet shown on phones with a hosted project.
+- **Automatic tests:** helper read access; mentor cannot edit; comments and replies are hidden from another mentor; the owner cannot start a conversation; deleting; read marks. App tests also run several phones with the real app code against the real SQL.
 - **Depends on:** Phases 4 and 5.
 
 ### Phase 7: Visibility and friend profile
 
-- **Status:** Not started.
+- **Status:** Built, being tested.
 - **Goal:** friends see exactly what was ticked.
-- **Build:** the six checkboxes and the visibility switch (the "What others see" screen, reached from Settings only, D2), with no checkbox for the streak (Proposed, to be used, Q9); the shared items on a person's page (search is complete since Phase 5). The screens are in [Sharing and settings](../ui/sharing-and-settings.md). Before writing it, read [Known limits](../tech-overview.md#known-limits), item j.
-- **Done when:** on two phones, ticking and unticking changes what the other sees, and turning visibility off leaves only the name.
+- **Built:** the six checkboxes and the visibility switch (the "What others see" screen, reached from Settings only, D2), with no checkbox for the streak (Proposed, in use, Q9); the shared items on a person's page and on the page of your own mentor or counsellor (Proposed, in use). The screens are in [Sharing and settings](../ui/sharing-and-settings.md).
+- **Still open:** there is no hosted Supabase project, and it has not been tried on two real phones. See [Known limits](../tech-overview.md#known-limits), item j.
+- **Done when:** on two phones, ticking and unticking changes what the other sees, and turning visibility off leaves only the name. Not yet shown on phones with a hosted project.
 - **Automatic tests:** `friend_profile` returns only ticked keys; 7-day limit; a visible profile always has the streak.
 - **Depends on:** Phases 4 and 5.
 
 ### Phase 8: Reminder, updates, settings, account deletion
 
-- **Status:** Not started.
+- **Status:** Built, being tested.
 - **Goal:** the everyday extras.
-- **Build:** evening reminder, offered on Today on the day after the start and not during the start (Decided, D2); update notice from `latest.json`; settings, with the page "My profile" (change name, photo, temple or city; Proposed, to be used); delete account button, which must also clear the phone table `closed_notices` for that account. The screens are in [Sharing and settings](../ui/sharing-and-settings.md). Signing out exists since Phase 1. The very first version given to users must already read `minVersionCode`. No version goes to a real user before Phases 8 and 9 are both done, because the page "Delete my account" promises that the safety copies are gone after 30 days ([Sharing and settings](../ui/sharing-and-settings.md), part 7).
-- **Done when:** on a phone, the reminder is offered on Today on the day after the start, a reminder appears for an empty card and not for a filled one; an older installed version shows the update notice; deleting a test account removes its data.
+- **Built (Proposed, in use):** the evening reminder, offered on Today from the day after the account was first opened on the phone and not during the start (Decided, D2); the update notice from `latest.json`; Settings, with the page "My profile" (change name, photo, temple or city); delete account, which also clears the account's rows on the phone, `closed_notices` included. The screens are in [Sharing and settings](../ui/sharing-and-settings.md). Signing out exists since Phase 1. The very first version given to users must already read `minVersionCode` and be built with the update address. No version goes to a real user before Phase 9 is done, because the page "Delete my account" promises that the safety copies are gone after 30 days ([Sharing and settings](../ui/sharing-and-settings.md), part 7).
+- **Still open:** the reminder has been seen only on a virtual phone, installing a real update from GitHub Releases has not been tried, and there is no hosted Supabase project.
+- **Done when:** on a phone, the reminder is offered on Today on the day after the start, a reminder appears for an empty card and not for a filled one; an older installed version shows the update notice; deleting a test account removes its data. Not yet shown on phones with a hosted project.
 - **Automatic tests:** version comparison; reminder scheduling logic; deletion removes all rows.
 - **Depends on:** Phases 0 to 7.
 
@@ -148,14 +151,14 @@ P6, P7, P10, P11 and P14 are decided (2026-12-29). The small details still Propo
 
 - **Status:** Not started.
 - **Goal:** safe to hand to a small pilot group.
-- **Build:** the hosted Supabase project, set up at the very end, after everything else is built (Decided, 2026-12-30). The checks in Phases 1, 4 and 5 that need a hosted project happen then. Then a nightly encrypted backup in a private repository; a practised restore; privacy checks on the production project; a plain privacy note for users; the developer verification decision.
+- **Build:** the hosted Supabase project, set up at the very end, after everything else is built (Decided, 2026-12-30). The checks in Phase 1 and Phases 4 to 8 that need a hosted project happen then. Then a first release through the release workflow, with the signing key and the update address set; a nightly encrypted backup in a private repository; a practised restore; privacy checks on the production project; a plain privacy note for users; the developer verification decision.
 - **Done when:** a backup has been restored successfully, the privacy cases below pass on the production project with test accounts, and pilot users have installed the app on their phones.
 - **Automatic tests:** the backup job reports failure clearly; all database tests pass.
 - **Depends on:** Phase 8.
 
 ## Folder structure (Proposed, T15)
 
-What exists today at commit `646e19d` (tests sit in `__tests__` folders beside the code, and the database tests in `supabase/tests/`):
+What exists today at commit `f6294a6` (tests sit in `__tests__` folders beside the code, and the database tests in `supabase/tests/`):
 
 ```
 src/
@@ -163,10 +166,15 @@ src/
   features/
     account/
     card/
+    comments/
+    devotees/
     people/
     progress/
+    reminder/
+    sharing/
     streak/
     sync/
+    update/
   lib/              dates, the Supabase connection and other small helpers
     db/             SQLite
   ui/               shared screen parts
@@ -179,35 +187,6 @@ dev/                stand-in for Supabase and the database test runner, not part
 plugins/            build settings for the Android app
 .github/workflows/
   check.yml
-docs/
-```
-
-The full planned layout:
-
-```
-src/
-  app/              screens (expo-router)
-  features/
-    account/
-    card/
-    streak/
-    people/
-    sharing/
-    progress/
-    settings/
-    updates/
-    sync/
-  lib/
-    db/             SQLite
-  ui/               shared screen parts
-shared/             test cases used by both the phone and the server
-supabase/
-  config.jsonc
-  migrations/
-  tests/            pgTAP files
-dev/
-plugins/
-.github/workflows/
 docs/
 ```
 
@@ -260,7 +239,7 @@ Untested points are listed under [Not verified](../tech-overview.md#not-verified
 
 ## Proposed and Open
 
-**Proposed:** this phase plan (except the build order), the folder structure (T15), the testing levels (T14), every P and T item named in the table "Before a phase starts", and the remaining details of P6, P10, P11 and P14 listed under that table. T22, T23, T24 and P22 are in use. T21 and the suggested answers to P14 (who may delete) and Q9 are to be used: chosen for building, not confirmed.
+**Proposed:** this phase plan (except the build order), the folder structure (T15), the testing levels (T14), every P and T item named in the table "Before a phase starts", and the remaining details of P6, P10, P11 and P14 listed under that table. Those of Phases 1 to 8 are in use: built, but not confirmed.
 
 **In use** (built as proposed, waiting for the owner's yes): see the notes in the [overview](../overview.md#proposed) and the [technical overview](../tech-overview.md#proposed-and-open).
 
@@ -268,4 +247,4 @@ Untested points are listed under [Not verified](../tech-overview.md#not-verified
 
 **Decided (2026-12-29):** the build order, the "No seva today" choice, P7, and the main parts of P6, P10, P11 and P14 (see the [overview](../overview.md#decided-from-the-proposals-2026-12-29)). Also D1 (photo and temple or city; a hidden profile shows only the name) and D2 (the shorter start) (see [Decided on names and the start](../overview.md#decided-on-names-and-the-start-2026-12-29)).
 
-**Open:** Q1 to Q9, listed in the [overview](../overview.md#open-questions). Q3 is answered (D1). Q5 and Q9 have suggested answers that are not confirmed; the one for Q9 is to be used.
+**Open:** Q1 to Q9, listed in the [overview](../overview.md#open-questions). Q3 is answered (D1). Q5 and Q9 have suggested answers that are not confirmed; the one for Q9 is in use.

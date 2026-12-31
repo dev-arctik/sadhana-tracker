@@ -5,9 +5,9 @@ It is linked from the build plan (docs/planning/android-mvp.md).
 
 # People screens: links, devotees and comments
 
-**Last modified:** 2026-12-30
+**Last modified:** 2026-12-31
 
-Sources: the approved design page (not in this repository), these documents, and the server script and app code at commit `003f6b9`. Parts 1.1 to 1.7, 1.11 and the simple form of 1.8 are built at commit `646e19d`. The full form of 1.8, and 1.9 and 1.10, come in Phase 6.
+Sources: the approved design page (not in this repository), these documents, and the server script and app code at commit `003f6b9`. All parts are built at commit `f6294a6`.
 
 **How to read this.** "Board X" means the words or layout come from that screen on the approved design page. "Rule" means the docs or the server already say it. **Proposed** means it is a suggestion of the UI/UX review, because neither of them answers it. None of these marks means Decided. Many rules are themselves still Proposed in the [overview](../overview.md) and the [technical overview](../tech-overview.md). Names such as Govinda Das are examples. `{Name}` is the person's name, up to 60 letters, so every text with a name must be able to wrap.
 
@@ -15,10 +15,10 @@ Sources: the approved design page (not in this repository), these documents, and
 
 ## 0. Read first
 
-This specification is to be used for building. It is still **Proposed** for the owner. Two server parts belong to it:
+This specification is built. It is still **Proposed** for the owner. Two server parts belong to it:
 
 1. **S1**, built on the server (T24): a request to a hidden person always just waits. The "Ask" buttons must not go out before it.
-2. **S2**, a new migration file in Phase 6: last card day and streak for the whole list "My devotees". The same file lets the app give a comment its own `id`.
+2. **S2**, built in the second migration: last card day and streak for the whole list "My devotees". The same file lets the app give a comment its own `id`.
 
 ## 1. Screens and states
 
@@ -102,7 +102,7 @@ Opened from "Change my counsellor", the same screen has one more line under the 
 
 ### 1.5 A person's page
 
-Top: photo 160, name, role, temple or city, then the box "Mala streak" when there is one (board NewSameProfile). Leave out "Also shared": that is Phase 7.
+Top: photo 160, name, role, temple or city, then the box "Mala streak" when there is one (board NewSameProfile). "Also shared" stands under the streak box ([part 2 of the sharing specification](sharing-and-settings.md#2-a-friends-page-phase-7)).
 
 **Which buttons.** They depend on their role and on what is already between you. The first button is filled, a second one has an outline. **When more than two requests are possible, one button "Send a request" stands there instead**, see below the table. Above every "Ask to be my ..." stands "You see what they can see before you send." (board NewSameProfile).
 
@@ -178,8 +178,6 @@ Add to both: "They see in People that you ended the link." (Proposed, because T2
 
 ### 1.8 My devotees
 
-In Phase 5 the tab has a simple form. Each row of the list shows photo, name and "You are their mentor" or "You are their counsellor" (Proposed, in use). A row opens a short page with photo, name, that line, the streak and "End this link", with the window of 1.7. The streak stands on this page and not in the list. Until Phase 6 the list is in order of name, without the sentence about the order. The order of P23, the week with its day boxes, "Last card" and the comments come in Phase 6. Until then "None yet" shows only its title and the button, because there are no days to see yet. (Proposed)
-
 | State | What shows | From |
 |---|---|---|
 | List | "My devotees", "40 people" ("1 person"), "New comments come first. Then the longest time without a card. Then by name.", colour key "Goal met", "Below goal", "Blank: not filled in", day letters, rows | board NewDevotees |
@@ -192,8 +190,6 @@ In Phase 5 the tab has a simple form. Each row of the list shows photo, name and
 Never write "missed", "late" or "behind". The date of the last card is enough.
 
 ### 1.9 A devotee's page
-
-This full page is Phase 6.
 
 Layout from board DevoteeDay with the menu from board NewEndGuide: name, three dots ("More", then "End this link"), the week with arrows, the table, the chosen day, the comments, the field.
 
@@ -211,23 +207,24 @@ Layout from board DevoteeDay with the menu from board NewEndGuide: name, three d
 
 | State | Devotee, on their own day | Guide, on the devotee's day |
 |---|---|---|
-| No comment | nothing shows, no empty box | the field "Comment on this day" and "Send" (board DevoteeDay) |
+| No comment | nothing shows, no empty box | the heading "Comments" and "Only you and Radhika Devi Dasi can read this", then the field "Comment on this day" and "Send" (board DevoteeDay; heading Proposed, in use) |
 | Active link | "Reply to Keshava Das" opens the field "Write a reply" with "Send" in that box | the same field, under the conversation |
 | Link ended | comments stay. "Only you can read this now. The link has ended." No reply button (Proposed) | the page is gone (rule) |
 | Account of the guide deleted | the whole conversation is gone (rule) | |
 | Comments cannot be loaded | the card shows as always. "Comments need internet." with "Try again" (Proposed) | the state of 1.9 |
 
+- When a devotee clears a day that has comments, the comments and the guide's field stay (Proposed, in use).
 - **Read:** a comment counts as read when its box was on the screen. "New" stays until you leave the page (Proposed).
 - **Sending:** the words stay in the field until the server has them. Then the comment appears and the field is empty.
 - **Leaving with unsent words:** window "Leave without sending?", buttons "Stay", "Leave". The same shape as "Leave without saving?" in `edit-page.tsx` (Proposed).
 - **Too long:** "The comment can have up to 1000 letters. Now it has 1012." Above the button, like the other forms.
 - **Empty:** "Send" does nothing but say "Write something first." (Proposed).
-- **Delete (P14, to be used; no board shows it):** three dots at a comment, "More", then "Delete comment". You see them on every comment on your own card. A guide sees them only on their own words. Window "Delete this comment?" / "It disappears for both of you. This cannot be undone." Buttons "Keep it", "Delete comment" (Proposed). If the last comment of a guide is deleted, the devotee can no longer reply there (rule), so the reply button goes too.
+- **Delete (P14, in use; no board shows it):** three dots at a comment, "More", then "Delete comment". You see them on every comment on your own card. A guide sees them only on their own words. Window "Delete this comment?" / "It disappears for both of you. This cannot be undone." Buttons "Keep it", "Delete comment" (Proposed). If the last comment of a guide is deleted, the devotee can no longer reply there (rule), so the reply button goes too.
 - There is no editing (rule).
 
 ### 1.11 My role (Phase 5)
 
-Opens from Settings, "My role", and from the page "Request" in 4.2. It is an edit page like "Your daily mala goal", with the three cards that are built in `role-cards.tsx`. The present role is chosen.
+Opens from Settings, "My role", and from the page "Request" in 4.2. It is an edit page like "Your daily mala goal", with the three cards that are built in `role-cards.tsx`. The present role is chosen. While the role is being saved, the cards cannot be touched. The page follows a role that was changed on another phone. When both were changed, Save asks "Which one do you want to keep?" ([part 12 of the sharing specification](sharing-and-settings.md#12-when-another-phone-changed-the-same-thing-proposed)). (Proposed, in use)
 
 | Card | Text (in the app already) |
 |---|---|
@@ -269,7 +266,7 @@ They stand above the buttons of the open window or page. The window stays open a
 | comment refused by the row rules | sending a comment | "You can no longer write here. Nothing was sent." Then load again |
 | `end_links_first` | changing the role | see 1.11 |
 
-Two technical points, because they decide what the person sees. After a lost connection, load `my_links` before saying that a request failed: it may have arrived. For a comment, the app gives it its own `id` (migration of Phase 6) and uses the same one when sending again, so it cannot appear twice.
+Two technical points, because they decide what the person sees. After a lost connection, load `my_links` before saying that a request failed: it may have arrived. For a comment, the app gives it its own `id` (second migration) and uses the same one when sending again, so it cannot appear twice.
 
 ## 3. Touches for the main jobs
 
@@ -343,7 +340,7 @@ The picture shows why there is one door only. If the normal page also had "Ask t
 | | Problem | What is done |
 |---|---|---|
 | **S1** | `request_link` told the asker at once that a hidden person has the wrong role, or already has a counsellor | Built (T24). The request is stored as waiting. `answer_link` checks the role and the counsellor place when it is accepted. Waiting requests from others no longer stop a role change |
-| **S2** | The order and "Last card 12 December" need the last card day of every devotee. `streak_for` answers for one person, so 40 devotees mean 40 questions | Agreed: one function for the whole list with person, last card day and streak, in a new migration file in Phase 6 |
+| **S2** | The order and "Last card 12 December" need the last card day of every devotee. `streak_for` answers for one person, so 40 devotees mean 40 questions | Agreed: one function for the whole list with person, last card day and streak, in the second migration (built) |
 
 ### Design
 
@@ -360,7 +357,7 @@ The picture shows why there is one door only. If the normal page also had "Ask t
 | **D9** | A devotee cannot see the photo of their own guide if that guide is hidden | Leave it. It follows the decided rule, and letters are shown |
 | **D10** | `counsellor_place_taken` tells a counsellor that a visible devotee has a counsellor | Accept it. Without this the counsellor cannot understand the "no". For a hidden person S1 closes it |
 
-## 6. Chosen for building (Proposed, to be used)
+## 6. Chosen for building (Proposed, in use)
 
 1. S1 comes before the "Ask" buttons, and it is built on the server.
 2. Both sides can ask, also a hidden person. That is why "Send a request" exists.
