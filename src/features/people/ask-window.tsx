@@ -13,13 +13,14 @@ import { myCounsellor } from './rules';
 import type { Ask } from './types';
 import { useAction } from './use-action';
 import { usePeople } from './use-people';
-import { sayAskProblem, sayAskTitle } from './words';
+import { sayAskProblem, sayAskTitle, sayChange } from './words';
 
 type Props = { person: { id: string; name: string }; ask: Ask; onClose: () => void };
 
 export function AskWindow({ person, ask, onClose }: Props) {
   const { busy, reason, run } = useAction();
-  const counsellor = myCounsellor(usePeople().links ?? []);
+  const links = usePeople().links ?? [];
+  const counsellor = myCounsellor(links);
   const { iAmDevotee, kind } = ask;
 
   // The request in the list is the sign that it worked. Only the screen reader needs a word.
@@ -46,7 +47,7 @@ export function AskWindow({ person, ask, onClose }: Props) {
       ]}>
       <Points title={iAmDevotee ? 'If they accept, they can:' : 'If they accept, you can:'} side={iAmDevotee ? 'guide' : 'devotee'} />
       {iAmDevotee && kind === 'counsellor' && counsellor && (
-        <Text variant="bodyLarge">{`${counsellor.person.name} stays your counsellor until ${person.name} accepts. Then ${counsellor.person.name} can no longer see your full cards or read the comments between you.`}</Text>
+        <Text variant="bodyLarge">{sayChange(counsellor, links, person.name)}</Text>
       )}
       <Text variant="bodyLarge">{iAmDevotee ? 'You can end this any time in People.' : 'Both of you can end this any time.'}</Text>
       <ProblemText text={reason && sayAskProblem(reason, ask, person.name)} />

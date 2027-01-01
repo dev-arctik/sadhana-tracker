@@ -2,7 +2,7 @@
 // Tests for who may ask whom, how the People tab is sorted, and the words of the quiet lines.
 import { between, canBecomeCounsellor, sortLinks, waysToAsk, whyNotAccept } from '../rules';
 import type { Ask, Link } from '../types';
-import { sayAsk, sayClosed } from '../words';
+import { sayAsk, sayChange, sayClosed, sayEnd } from '../words';
 
 const NONE = new Set<string>();
 let last = 0;
@@ -93,9 +93,33 @@ describe('the People tab', () => {
     expect(sayClosed(declined(), [])).toEqual({ heading: 'Your request', title: 'Govinda Das did not accept', text: 'They cannot see your full cards. You can ask another mentor.', find: 'Find a mentor' });
     expect(sayClosed(declined({ kind: 'counsellor' }), []).find).toBe('Find a counsellor');
     expect(sayClosed(declined({ kind: 'counsellor' }), [counsellor])).toMatchObject({ text: 'Keshava Das is still your counsellor.', find: null });
-    expect(sayClosed(declined({ kind: 'counsellor' }), [link(), counsellor])).toMatchObject({ text: 'They are still your mentor.', find: null });
+    expect(sayClosed(declined({ kind: 'counsellor' }), [link(), counsellor])).toMatchObject({ text: 'They are still your mentor, so they still see your full cards and the comments between you.', find: null });
     expect(sayClosed(declined({ iAmDevotee: false }), [])).toMatchObject({ text: 'You cannot see their full cards.', find: null });
     expect(sayClosed(declined({ status: 'ended' }), [])).toMatchObject({ heading: 'A link has ended', title: 'Govinda Das ended the link', find: null });
     expect(sayClosed(declined({ status: 'ended', iAmDevotee: false }), []).text).toBe('You can no longer see their full cards or the comments between you.');
+  });
+
+  test('when one of two links with the same person ends, no text says that cards or comments are closed', () => {
+    const LOST = /no longer|cannot/;
+    const ended = (change: Partial<Link>) => link({ kind: 'counsellor', status: 'ended', closedAt: '2026-12-10T00:00:00Z', ...change });
+    const still = { guide: 'They are still your mentor, so they still see your full cards and the comments between you.', devotee: 'You are still their mentor, so you still see their full cards and the comments between you.' };
+    for (const [iAmDevotee, text] of [[true, still.guide], [false, still.devotee]] as const) {
+      const mentor = link({ iAmDevotee });
+      const counsellor = link({ iAmDevotee, kind: 'counsellor' });
+      expect(sayClosed(ended({ iAmDevotee }), [mentor])).toMatchObject({ title: 'Govinda Das ended the link as counsellor', text, find: null });
+      expect(sayClosed(ended({ iAmDevotee, status: 'declined' }), [mentor])).toMatchObject({ text, find: null });
+      expect(sayEnd(counsellor, [mentor, counsellor])[0]).toBe(`This ends only the link as counsellor. ${text}`);
+      expect(sayEnd(counsellor, [mentor, counsellor]).join()).not.toMatch(LOST);
+      // Only an active link of the same person, in the same direction, keeps anything open.
+      const others = [counsellor, link({ iAmDevotee, name: 'Somebody Else' }), link({ iAmDevotee, status: 'pending' }), link({ iAmDevotee: !iAmDevotee })];
+      expect(sayEnd(counsellor, others)[0]).toMatch(LOST);
+      expect(sayClosed(ended({ iAmDevotee }), others.slice(1)).text).toMatch(LOST);
+    }
+  });
+
+  test('a change of counsellor says what the present one still sees', () => {
+    const counsellor = link({ name: 'Keshava Das', kind: 'counsellor' });
+    expect(sayChange(counsellor, [counsellor], 'Govinda Das')).toBe('Keshava Das stays your counsellor until Govinda Das accepts. Then Keshava Das can no longer see your full cards or read the comments between you.');
+    expect(sayChange(counsellor, [counsellor, link({ name: 'Keshava Das' })], 'Govinda Das')).toBe('Keshava Das stays your counsellor until Govinda Das accepts. Then Keshava Das stays your mentor, and still sees your full cards and the comments between you.');
   });
 });

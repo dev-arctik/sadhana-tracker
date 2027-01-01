@@ -10,6 +10,7 @@ import { AppWindow } from '@/ui/app-window';
 import { ProblemText } from './problem-text';
 import type { Link } from './types';
 import type { Action } from './use-action';
+import { usePeople } from './use-people';
 import { sayEnd, sayEndProblem } from './words';
 
 export const END_LINK = 'End this link';
@@ -17,6 +18,7 @@ export const END_LINK = 'End this link';
 type Props = { link: Link; action: Action; onEnded: () => void };
 
 export function EndLinkWindow({ link, action: { busy, reason, run }, onEnded, onClose }: Props & { onClose: () => void }) {
+  const { links } = usePeople();
   const close = () => !busy && onClose();
 
   return (
@@ -27,7 +29,7 @@ export function EndLinkWindow({ link, action: { busy, reason, run }, onEnded, on
         { label: 'Keep the link', onPress: close },
         { label: busy ? 'Ending' : 'End the link', danger: true, busy, onPress: () => run(() => people!.end(link.id), onEnded) },
       ]}>
-      {sayEnd(link).map((text) => (
+      {sayEnd(link, links ?? []).map((text) => (
         <Text key={text} variant="bodyLarge">{text}</Text>
       ))}
       <ProblemText text={reason && sayEndProblem(reason)} />

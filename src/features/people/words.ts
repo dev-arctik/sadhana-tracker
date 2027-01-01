@@ -4,6 +4,7 @@ import { MESSAGES } from '@/features/account/account-server';
 import type { Role } from '@/features/account/types';
 
 import type { Reason, Trouble } from './problems';
+import { myCounsellor } from './rules';
 import type { Ask, Link, LinkKind } from './types';
 
 export const sayTrouble = (trouble: Trouble) => (trouble === 'offline' ? MESSAGES.offline : MESSAGES.serverDown);
@@ -32,23 +33,30 @@ export function sayRequestOf(link: Link): string {
   return iAmDevotee ? `${person.name} wants to be your ${kind}` : `${person.name} wants you to be their ${kind}`;
 }
 
+// One person can be both counsellor and mentor of a devotee. Cards and comments stay open as long as one of the two links is active, so every text about an end asks for the other one first.
+const otherLink = ({ id, person, iAmDevotee }: Link, links: Link[]) => links.find((other) => other.id !== id && other.status === 'active' && other.person.id === person.id && other.iAmDevotee === iAmDevotee);
+
+const sayStillSee = ({ iAmDevotee, kind }: Link) =>
+  iAmDevotee ? `They are still your ${kind}, so they still see your full cards and the comments between you.` : `You are still their ${kind}, so you still see their full cards and the comments between you.`;
+
 export type ClosedLine = { heading: string; title: string; text: string; find: string | null };
 
 // links are the active ones too, because what is still there decides the words.
-export function sayClosed({ status, iAmDevotee, person, kind }: Link, links: Link[]): ClosedLine {
+export function sayClosed(link: Link, links: Link[]): ClosedLine {
+  const { status, iAmDevotee, person, kind } = link;
+  const other = otherLink(link, links);
   if (status === 'ended') {
     return {
       heading: 'A link has ended',
-      title: `${person.name} ended the link`,
-      text: iAmDevotee ? 'They can no longer see your full cards. You can still read the comments between you.' : 'You can no longer see their full cards or the comments between you.',
+      title: other ? `${person.name} ended the link as ${kind}` : `${person.name} ended the link`,
+      text: other ? sayStillSee(other) : iAmDevotee ? 'They can no longer see your full cards. You can still read the comments between you.' : 'You can no longer see their full cards or the comments between you.',
       find: null,
     };
   }
   const line = { heading: 'Your request', title: `${person.name} did not accept`, find: null };
+  if (other) return { ...line, text: sayStillSee(other) };
   if (!iAmDevotee) return { ...line, text: 'You cannot see their full cards.' };
-  const guides = links.filter((link) => link.status === 'active' && link.iAmDevotee);
-  if (guides.some((link) => link.person.id === person.id)) return { ...line, text: `They are still your ${guides.find((link) => link.person.id === person.id)!.kind}.` };
-  const counsellor = guides.find((link) => link.kind === 'counsellor');
+  const counsellor = myCounsellor(links);
   if (kind === 'counsellor' && counsellor) return { ...line, text: `${counsellor.person.name} is still your counsellor.` };
   return { ...line, text: `They cannot see your full cards. You can ask another ${kind}.`, find: `Find a ${kind}` };
 }
@@ -98,8 +106,18 @@ export const ROLE_NOTES: Record<Role, string> = {
   devotee: 'You can no longer guide others. The tab Devotees goes away.',
 };
 
-export function sayEnd({ iAmDevotee }: Link): string[] {
+// The last paragraph before a new counsellor is asked.
+export function sayChange(counsellor: Link, links: Link[], next: string): string {
+  const { name } = counsellor.person;
+  const after = otherLink(counsellor, links) ? `${name} stays your mentor, and still sees your full cards and the comments between you.` : `${name} can no longer see your full cards or read the comments between you.`;
+  return `${name} stays your counsellor until ${next} accepts. Then ${after}`;
+}
+
+export function sayEnd(link: Link, links: Link[]): string[] {
+  const { iAmDevotee, kind } = link;
   const all = ['To link again, one of you sends a new request.', 'They see in People that you ended the link.'];
+  const other = otherLink(link, links);
+  if (other) return [`This ends only the link as ${kind}. ${sayStillSee(other)}`, ...all];
   return iAmDevotee
     ? ['From now on they cannot see your full cards, not even old days. They also cannot read the comments between you. You still can.', 'What they have already read cannot be taken back.', ...all]
     : ['From now on you cannot see their full cards, not even old days. You also cannot read the comments between you. They still can.', 'They keep all their cards.', ...all];

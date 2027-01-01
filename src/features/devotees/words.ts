@@ -18,7 +18,8 @@ export const sayBoxes = ({ rounds }: Pick<Devotee, 'rounds'>, days: string[]) =>
 
 export const NO_DAY = 'Nothing is filled in for this day.';
 export const NO_DAY_COMMENT = 'You can write a comment when this day is filled in.';
-export const ENDED = 'This link has ended. You can no longer see these cards.';
+// Says nothing about the cards, because the devotee can still be there under another link.
+export const ENDED = 'This link has ended.';
 // Above days that could not be fetched again.
 export const sayOldDays = (trouble: Trouble) => (trouble === 'offline' ? 'No internet. These days may be old.' : sayTrouble(trouble));
 export const sayNoDays = (name: string) => `You need internet to see the days of ${name}.`;
