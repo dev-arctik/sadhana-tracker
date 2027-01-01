@@ -38,6 +38,15 @@ must_stop 'a wrong public key' 'could not be encrypted' env BACKUP_ENCRYPTION_KE
 
 "$backup/backup.sh" "$file"
 must_stop 'another private key' 'no identity matched' env RESTORE_DB_URL="$EMPTY" "$backup/restore.sh" "$file" "$work/other-key.txt"
+
+# A false backup, made by somebody who has only the public key.
+mkdir "$work/false"
+touch "$work/false"/{roles,schema,history-schema,data}.sql
+echo "\\! touch $work/ran" > "$work/false/history-data.sql"
+tar -C "$work/false" -czf - roles.sql schema.sql history-schema.sql data.sql history-data.sql | age -r "$BACKUP_ENCRYPTION_KEY" -o "$work/false.age"
+must_stop 'a backup with a command for this computer in it' 'backslash commands are restricted' env RESTORE_DB_URL="$EMPTY" "$backup/restore.sh" "$work/false.age" "$work/private-key.txt"
+[ ! -e "$work/ran" ] || stop 'The false backup ran a command on this computer.'
+
 RESTORE_DB_URL=$EMPTY "$backup/restore.sh" "$file" "$work/private-key.txt"
 must_stop 'a database that is not empty' 'is not empty' env RESTORE_DB_URL="$EMPTY" "$backup/restore.sh" "$file" "$work/private-key.txt"
 

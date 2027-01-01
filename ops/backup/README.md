@@ -17,7 +17,7 @@ Practise this with a new, free Supabase project, before you need it. Delete that
    ```
 
 2. On GitHub open **Actions → Backup**, choose the night, and download the file under **Artifacts**. Unzip it. It holds `sadhana-DATE.tar.gz.age`.
-3. Make a **new** project in Supabase and leave it empty. Copy its address under **Connect → Session pooler**, with its password in it.
+3. Make a **new** project in Supabase and leave it empty. Copy its address under **Connect → Session pooler**, with its password in it. The file `supabase-ca.crt` has to lie beside `restore.sh`.
 4. Put the private key file where you can find it, go to the folder of this repository, and run this with your own paths. It asks for the address and does not show it.
 
    ```bash
@@ -33,5 +33,7 @@ Practise this with a new, free Supabase project, before you need it. Delete that
 - The app knows only the old project. Change the two `EXPO_PUBLIC_SUPABASE_` variables of the app's repository and make a new release. Everybody has to sign in again.
 - Change `SUPABASE_DB_URL` here, or the nightly backup fails.
 - **Somebody who deleted the account after that night is back in the new project.** Delete those accounts again.
+
+Look at the numbers that `restore.sh` shows. Encryption keeps others from reading a backup, but it does not prove who made it: somebody who got into this GitHub account could put a false one here. It could not run anything on your Mac, but its data would be wrong. If you have that suspicion, take a backup from before.
 
 Cards that were written after that night are not in the backup.

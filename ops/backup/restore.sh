@@ -19,11 +19,17 @@ found=$(sql -c "select (select count(*) from auth.users) + (select count(*) from
 
 folder=$(mktemp -d)
 trap 'rm -rf "$folder"' EXIT
-age --decrypt -i "$2" "$1" | tar -C "$folder" -xzf -
+files=(roles.sql schema.sql history-schema.sql data.sql history-data.sql)
+age --decrypt -i "$2" "$1" | tar -C "$folder" -xzf - "${files[@]}"
+for name in "${files[@]}"; do
+  [ -f "$folder/$name" ] && [ ! -L "$folder/$name" ] || stop "The backup has no proper file $name."
+done
 
-# A new project gives everybody rights to every new table and function. Without the first three commands the restored tables would be more open than they were.
+# A new project gives everybody rights to every new table and function. Without the three "alter" commands the restored tables would be more open than they were.
 # All in one transaction: after a mistake the database is as empty as before.
+# Everybody who has the public key can make a file that looks like a backup. \restrict lets the files talk to the database only, and never run a command on this computer.
 sql --single-transaction \
+  -c "\\restrict $(openssl rand -hex 16)" \
   -c 'alter default privileges in schema public revoke all on tables from anon, authenticated' \
   -c 'alter default privileges in schema public revoke all on functions from anon, authenticated' \
   -c 'alter default privileges in schema public revoke all on sequences from anon, authenticated' \

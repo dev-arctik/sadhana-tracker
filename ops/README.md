@@ -75,7 +75,7 @@ Then delete `sadhana-release.keystore` from your home folder, when both copies a
 
    It shows the **public key**, which begins with `age1`. The file holds the private key. Only that file can open a backup, so store it in two places like the signing key, then delete it from your home folder.
 2. On GitHub make a new repository `sadhana-backup`. Choose **Private**, and leave it private for ever. Put everything inside `ops/backup` into it, the hidden folder `.github` included.
-3. In Supabase choose **Connect → Session pooler** and copy the address. Put your database password where it says `[YOUR-PASSWORD]`. If the password has other signs than letters and numbers, set a new one first under Database → Settings.
+3. In Supabase choose **Connect → Session pooler** and copy the address. Put your database password where it says `[YOUR-PASSWORD]`. If the password has other signs than letters and numbers, set a new one first under Database → Settings. On the same page, under **SSL Configuration**, download the certificate, name it `supabase-ca.crt` and put it into `sadhana-backup` beside `backup.sh`. It is not secret. With it the backup notices when somebody pretends to be Supabase.
 4. In `sadhana-backup`: **Settings → Secrets and variables → Actions → New repository secret**:
 
    | Secret | Value |
