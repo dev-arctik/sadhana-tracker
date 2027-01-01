@@ -1,0 +1,97 @@
+# .github/workflows/release.yml
+# Makes a release when a tag such as v1.2.3 is pushed: checks everything, builds the app, signs it with the real key and prepares the release as a draft.
+# Nothing reaches anybody before the owner has approved the signing and has published the draft by hand. The steps for that are in ops/README.md.
+name: Release
+
+on:
+  push:
+    tags: ['v[0-9]+.[0-9]+.[0-9]+']
+
+permissions:
+  contents: read
+
+# These values are public, everybody can read them in the app.
+env:
+  EXPO_PUBLIC_SUPABASE_URL: ${{ vars.EXPO_PUBLIC_SUPABASE_URL }}
+  EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ vars.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
+  EXPO_PUBLIC_UPDATE_URL: ${{ vars.EXPO_PUBLIC_UPDATE_URL }}
+  ANDROID_CERT_SHA256: ${{ vars.ANDROID_CERT_SHA256 }}
+
+jobs:
+  start:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: ops/release/start.sh
+
+  checks:
+    needs: start
+    uses: ./.github/workflows/check.yml
+
+  build:
+    needs: checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+      - run: npm ci
+      - run: npx expo prebuild --platform android --no-install
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 17
+      # Without a cache, so nothing from an earlier run can get into a release.
+      - run: ./gradlew assembleRelease -PreactNativeArchitectures=armeabi-v7a,arm64-v8a --console=plain
+        working-directory: android
+      - run: ops/release/built.sh android/app/build/outputs/apk/release/app-release.apk
+      # Still signed with the public testing key. The next job replaces that signature.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: unsigned
+          path: android/app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
+          retention-days: 1
+
+  # The only job with secrets. It waits for the owner's approval, and it installs no packages, so no foreign code runs beside the key.
+  sign:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: release
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: unsigned
+          path: build
+      - name: Stop when this release is there already
+        run: |
+          if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
+            echo "::error::There is already a release or a draft for $GITHUB_REF_NAME. Delete the draft first, or use a new version."
+            exit 1
+          fi
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - name: Sign
+        run: ops/release/sign.sh build/app-release.apk "sadhana-${GITHUB_REF_NAME#v}.apk"
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+      - run: node ops/release/write-latest.mjs "sadhana-${GITHUB_REF_NAME#v}.apk" "$GITHUB_REPOSITORY" latest.json
+      - name: Prepare the draft
+        run: gh release create "$GITHUB_REF_NAME" --draft --verify-tag --title "Sadhana ${GITHUB_REF_NAME#v}" --notes "$(node -p "require('./latest.json').notes")" "sadhana-${GITHUB_REF_NAME#v}.apk" latest.json
+        env:
+          GH_TOKEN: ${{ github.token }}
