@@ -1,6 +1,6 @@
 # .github/workflows/check.yml
 # Runs on every change, and before a release: checks the code, tests the server database on a real Supabase, and proves that the Android app still builds.
-# It also tries the release scripts of ops/ with a throwaway key.
+# It also tries the release and backup scripts of ops/ with throwaway keys.
 # The app file it keeps is signed with the public testing key, so it is for testing only and can never update a real release.
 name: Check
 
@@ -42,7 +42,7 @@ jobs:
   # A throwaway Supabase on GitHub's machine. It needs no secret and never touches the real project.
   database:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -55,6 +55,10 @@ jobs:
       # Starts the database and applies everything in supabase/migrations.
       - run: supabase db start
       - run: supabase test db
+      - run: sudo apt-get update -q && sudo apt-get install -qy age
+      # Backs up test people, restores them into a second, empty Supabase, and compares everything.
+      - run: dev/test-backup.sh
+        timeout-minutes: 10
       # Two connections at the same moment, which the tests above cannot do. It ends with the locks taken away, so it has to come last.
       - run: node dev/test-two-at-once.mjs
         timeout-minutes: 5

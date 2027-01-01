@@ -1,0 +1,47 @@
+# .github/workflows/backup.yml
+# Copies the database every night, encrypts it, and keeps it for 30 days. It belongs in a separate PRIVATE repository and stops anywhere else.
+# The template lies in ops/backup of the app's repository, where GitHub does not run it.
+name: Backup
+
+on:
+  schedule:
+    # 2:17 am in India. Not at a full hour, because GitHub is late then.
+    - cron: '47 20 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency: backup
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      # Everybody could download the files of a public repository.
+      - name: Stop when this repository is not private
+        run: |
+          if [ "$(gh api "repos/$GITHUB_REPOSITORY" --jq .private)" != true ]; then
+            echo '::error::This repository is not private. No backup was made.'
+            exit 1
+          fi
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
+        with:
+          version: 3.8.0
+      - run: sudo apt-get update -q && sudo apt-get install -qy age
+      - name: Dump and encrypt
+        run: ./backup.sh "sadhana-$(date -u +%F).tar.gz.age"
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          BACKUP_ENCRYPTION_KEY: ${{ secrets.BACKUP_ENCRYPTION_KEY }}
+      # Only the encrypted file. GitHub deletes it after 30 days, as the app promises to people who delete their account. Never commit a backup: Git keeps everything for ever.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: backup-${{ github.run_id }}
+          path: '*.tar.gz.age'
+          if-no-files-found: error
+          retention-days: 30
